@@ -14,7 +14,6 @@ from typing import Any
 from .climate import ClimateDriver
 from .params import InitialState, Params
 from .scenarios import Scenario, ScenarioResult, run_scenario
-from .simulate import ENGINE_VERSION
 
 APP_VERSION = "1.0.0"
 API_VERSION = 1
@@ -84,7 +83,7 @@ def result_to_dict(res: ScenarioResult) -> dict:
     out = {
         "api_version": API_VERSION,
         "app_version": APP_VERSION,
-        "engine_version": ENGINE_VERSION,
+        "engine_version": res.engine_version,
         "run_id": res.run_id,
         "name": res.name,
         "days": int(res.days),

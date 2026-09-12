@@ -8,6 +8,7 @@ body{font-family:Tahoma,Verdana,sans-serif;background:#f0f0f0;color:#111;margin:
 header{background:#1a3a5f;color:#fff;padding:8px 14px;font-size:15px}
 #bar{background:#d4d0c8;padding:6px 10px;border-bottom:2px outset #fff}
 button{font-family:inherit;font-size:12px;padding:3px 12px;margin-right:4px}
+button:disabled{color:#888}
 main{padding:10px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:10px}
 section{background:#fff;border:2px outset #fff;padding:10px;flex:1;min-width:0}
@@ -18,6 +19,8 @@ td,th{border:1px solid #999;padding:2px 6px;text-align:right}
 th{background:#1a3a5f;color:#fff}
 #warn{background:#fff3cd;border:1px solid #c90;padding:6px;font-size:12px;display:none;margin:0 10px}
 #err{background:#fdd;border:1px solid #c00;padding:6px;font-size:12px;display:none;margin:0 10px}
+#syn{background:#e7f3ff;border:1px solid #1a3a5f;padding:6px;font-size:12px;display:none;margin:0 10px}
+#status{font-size:12px;margin-left:8px}
 canvas{width:100%;height:200px;border:1px solid #999;background:#fafafa}
 small{color:#555}
 .legend{font-size:11px}
@@ -27,15 +30,21 @@ small{color:#555}
 <body>
 <header>SEIR-QC v1.0 - Dengue SEIR-SEI Engine (local only, no math in browser)</header>
 <div id="bar">
-<button id="bBase">1 Load baseline</button>
-<button id="bRun">2 Run scenario</button>
-<button id="bPin">3 Pin as A</button>
-<button id="bCmp">4 Compare A vs current</button>
+<button id="bBase">Load baseline</button>
+<button id="bOpen">Open config</button>
+<button id="bSave">Save config</button>
+<button id="bRun">Run scenario</button>
+<button id="bCancel" disabled>Cancel</button>
+<button id="bPin">Pin as A</button>
+<button id="bCmp">Compare A vs current</button>
+<button id="bObs">Load QC observed</button>
 <button id="bDl">Download result JSON</button>
-<span><small>Engine computes via <code>POST /api/v1/run</code>. A/B compares expected reported cases.</small></span>
+<input type="file" id="cfgFile" accept="application/json" style="display:none">
+<span id="status">idle</span>
 </div>
 <div id="err"></div>
 <div id="warn"></div>
+<div id="syn"></div>
 <main>
 <div class="row">
 <section>
@@ -63,49 +72,192 @@ small{color:#555}
 <div class="legend"><span style="color:#1a3a5f">S_m</span><span style="color:#c90">E_m</span><span style="color:#c00">I_m</span></div>
 </section>
 </div>
+<div class="row">
+<section>
+<h2>QC observed weekly cases - context only, not fitted</h2>
+<canvas id="plotO" width="520" height="200"></canvas>
+<p><small id="obsMeta">Not loaded. Weekly DC_QC with gaps where source is missing. Scenario weeks are relative (week 0 = run start) and do not align with calendar weeks.</small></p>
+</section>
+</div>
 </main>
 <script>
+'use strict';
+const ML=46,MR=8,MT=6,MB=18;
+function xFor(i,n,W){return ML+(i*(W-ML-MR))/Math.max(n-1,1);}
+function yFor(v,vmax,H){const s=vmax>0?vmax:1;return MT+(1-Math.min(Math.max(v,0),s)/s)*(H-MT-MB);}
+function ticks(vmax){const s=vmax>0?vmax:1;return [0,s/2,s];}
+function drawAxes(ctx,W,H,vmax,n,xlab){
+  ctx.strokeStyle='#999';ctx.beginPath();
+  ctx.moveTo(ML,MT);ctx.lineTo(ML,H-MB);ctx.lineTo(W-MR,H-MB);ctx.stroke();
+  ctx.fillStyle='#333';
+  ticks(vmax).forEach(v=>{const y=yFor(v,vmax,H);ctx.fillText(fmtTick(v),2,y+3);});
+  ctx.fillText('0',ML,H-4);
+  if(n>1){ctx.fillText(String(Math.floor((n-1)/2)),ML+(W-ML-MR)/2,H-4);ctx.fillText(String(n-1),W-MR-14,H-4);}
+  ctx.fillText(xlab||'week',W-MR-30,MT+8);
+}
+function fmtTick(v){return v>=1000?(v/1000).toFixed(1)+'k':(Math.round(v*10)/10)+'';}
+function poly(ctx,ys,vmax,n,color){
+  const W=ctx.canvas.width,H=ctx.canvas.height;
+  ctx.strokeStyle=color;ctx.beginPath();
+  ys.forEach((v,i)=>{const px=xFor(i,n,W),py=yFor(v,vmax,H);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});
+  ctx.stroke();
+}
+const SEIRQ={xFor:xFor,yFor:yFor,ticks:ticks,drawAxes:drawAxes,poly:poly,fmtTick:fmtTick,
+  ML:ML,MR:MR,MT:MT,MB:MB};
+if(typeof window!=='undefined'){window.SEIRQ=SEIRQ;}
+if(typeof document!=='undefined'&&document.getElementById){
 const $=id=>document.getElementById(id);
-let cur=null,pinned=null;
+let cur=null,pinned=null,ctl=null,obsCache=null;
 function show(el,m){const e=$(el);e.style.display=m?'block':'none';e.textContent=m||'';}
-async function post(scn){
-  show('err','');show('warn','');
-  let r=await fetch('/api/v1/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(scn)});
+function setStatus(m){$('status').textContent=m;}
+function clearResults(){
+  cur=null;
+  $('tbl').innerHTML='<tr><th>week</th><th>h_inf</th><th>reported</th></tr>';
+  $('meta').textContent='';
+  $('legW').innerHTML='';
+  ['plotW','plotH','plotM'].forEach(id=>{const c=$(id),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);});
+  show('syn','');show('warn','');
+}
+async function post(scn,signal){
+  let r=await fetch('/api/v1/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(scn),signal:signal});
   let j=await r.json();
   if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
   return j;
 }
-function line(ctx,xs,ys,color){
-  ctx.strokeStyle=color;ctx.beginPath();
-  ys.forEach((v,i)=>{const px=8+i*(ctx.canvas.width-16)/(ys.length-1||1),py=ctx.canvas.height-10-(v/xs)*(ctx.canvas.height-20);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});
-  ctx.stroke();
-}
-function showRes(j,label){
+function showSingle(j,label){
   cur=j;
   $('meta').textContent=`${label||'run'} ${j.run_id.slice(0,8)} · engine ${j.engine_version} · app ${j.app_version} · ${j.days}d dt=${j.dt}`;
+  if(j.name==='baseline-56d')show('syn','SYNTHETIC BASELINE - illustrative parameters, not QC observations. Do not cite as data.');
+  else show('syn','');
   let t='<tr><th>week</th><th>h_inf</th><th>reported</th></tr>';
   j.weekly_h_inf.forEach((v,i)=>{t+=`<tr><td>${i}</td><td>${v.toFixed(1)}</td><td>${j.expected_reported[i].toFixed(1)}</td></tr>`;});
   $('tbl').innerHTML=t;
   const c=$('plotW'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
-  line(x,Math.max(...j.expected_reported,1),j.expected_reported,'#1a3a5f');
-  if(pinned&&label==='B'){line(x,Math.max(...pinned.expected_reported,...j.expected_reported,1),pinned.expected_reported,'#c00');
-    $('legW').innerHTML='<span style="color:#1a3a5f">B current</span><span style="color:#c00">A pinned</span>';}
-  else $('legW').innerHTML='<span style="color:#1a3a5f">expected reported</span>';
-  if(j.trajectories){
-    const T=j.trajectories,h=$('plotH').getContext('2d'),m=$('plotM').getContext('2d');
-    h.clearRect(0,0,520,200);m.clearRect(0,0,520,200);
-    const mh=Math.max(...T.S_h,...T.E_h,...T.I_h,...T.R_h,1),mm=Math.max(...T.S_m,...T.E_m,...T.I_m,1);
-    line(h,mh,T.S_h,'#1a3a5f');line(h,mh,T.E_h,'#c90');line(h,mh,T.I_h,'#c00');line(h,mh,T.R_h,'#2b8a3e');
-    line(m,mm,T.S_m,'#1a3a5f');line(m,mm,T.E_m,'#c90');line(m,mm,T.I_m,'#c00');
-  }
+  const vmax=Math.max(...j.expected_reported,1),n=j.expected_reported.length;
+  drawAxes(x,c.width,c.height,vmax,n,'week');
+  poly(x,j.expected_reported,vmax,n,'#1a3a5f');
+  $('legW').innerHTML='<span style="color:#1a3a5f">expected reported (current)</span>';
+  drawTraj(j);
   if(j.expected_reported.every(v=>v===0))show('warn','Warning: all expected reported cases are zero. Check rho and transmission params.');
 }
-$('bBase').onclick=async()=>{try{const r=await fetch('/api/v1/baseline');const b=await r.json();$('scn').value=JSON.stringify(b,null,1);showRes(await post(b),'baseline');}catch(e){show('err','Error: '+e.message);}};
-$('bRun').onclick=async()=>{try{showRes(await post(JSON.parse($('scn').value)),'run');}catch(e){show('err','Error: '+e.message);}};
+function showCompare(a,b){
+  cur=b;
+  const n=Math.max(a.expected_reported.length,b.expected_reported.length);
+  const vmax=Math.max(...a.expected_reported,...b.expected_reported,1);
+  $('meta').textContent=`A ${a.run_id.slice(0,8)} vs B ${b.run_id.slice(0,8)} · shared week axis 0..${n-1}, shared max ${fmtTick(vmax)}`;
+  if(b.name==='baseline-56d'||a.name==='baseline-56d')show('syn','SYNTHETIC BASELINE in comparison - illustrative parameters, not QC observations.');
+  else show('syn','');
+  const c=$('plotW'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  drawAxes(x,c.width,c.height,vmax,n,'week');
+  poly(x,a.expected_reported,vmax,n,'#c00');
+  poly(x,b.expected_reported,vmax,n,'#1a3a5f');
+  $('legW').innerHTML='<span style="color:#c00">A pinned</span><span style="color:#1a3a5f">B current</span>';
+  drawTraj(b);
+}
+function drawTraj(j){
+  if(!j.trajectories)return;
+  const T=j.trajectories;
+  const pairs=[['plotH',['S_h','E_h','I_h','R_h'],['#1a3a5f','#c90','#c00','#2b8a3e'],'day'],
+               ['plotM',['S_m','E_m','I_m'],['#1a3a5f','#c90','#c00'],'day']];
+  pairs.forEach(([id,keys,cols,lab])=>{
+    const c=$(id),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+    const vmax=Math.max(...keys.flatMap(k=>T[k]),1),n=T.times.length;
+    drawAxes(x,c.width,c.height,vmax,n,lab);
+    keys.forEach((k,i)=>poly(x,T[k],vmax,n,cols[i]));
+  });
+}
+async function runScenario(label){
+  clearResults();show('err','');
+  let scn;
+  try{scn=JSON.parse($('scn').value);}
+  catch(e){show('err','Error: scenario text is not valid JSON.');return;}
+  ctl=new AbortController();
+  $('bRun').disabled=true;$('bCancel').disabled=false;
+  const t0=Date.now();setStatus('running...');
+  const tick=setInterval(()=>setStatus('running... '+((Date.now()-t0)/1000).toFixed(1)+'s'),100);
+  try{
+    const j=await post(scn,ctl.signal);
+    clearInterval(tick);
+    setStatus('done in '+((Date.now()-t0)/1000).toFixed(1)+'s');
+    showSingle(j,label||'run');
+  }catch(e){
+    clearInterval(tick);
+    clearResults();
+    if(e&&e.name==='AbortError'){show('err','Cancelled by user.');setStatus('cancelled');}
+    else{show('err','Error: '+e.message);setStatus('failed');}
+  }finally{
+    ctl=null;$('bRun').disabled=false;$('bCancel').disabled=true;
+  }
+}
+$('bBase').onclick=async()=>{
+  clearResults();show('err','');
+  try{const r=await fetch('/api/v1/baseline');const b=await r.json();
+    if(!r.ok)throw new Error(b.error||('HTTP '+r.status));
+    $('scn').value=JSON.stringify(b,null,1);
+    await runScenario('baseline');
+  }catch(e){clearResults();show('err','Error: '+e.message);}
+};
+$('bRun').onclick=()=>runScenario('run');
+$('bCancel').onclick=()=>{if(ctl)ctl.abort();};
+$('bOpen').onclick=()=>$('cfgFile').click();
+$('cfgFile').onchange=()=>{
+  const f=$('cfgFile').files&&$('cfgFile').files[0];
+  if(!f)return;
+  const rd=new FileReader();
+  rd.onload=()=>{$('scn').value=String(rd.result||'');show('err','');};
+  rd.onerror=()=>show('err','Error: could not read config file.');
+  rd.readAsText(f);
+  $('cfgFile').value='';
+};
+$('bSave').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([$('scn').value],{type:'application/json'}));
+  a.download='seirqc-scenario.json';a.click();
+};
 $('bPin').onclick=()=>{if(!cur){show('err','Error: run something first, then pin as A.');return;}pinned=cur;show('err','');$('meta').textContent+=' · pinned as A';};
-$('bCmp').onclick=async()=>{if(!pinned){show('err','Error: pin a run as A first.');return;}try{showRes(await post(JSON.parse($('scn').value)),'B');}catch(e){show('err','Error: '+e.message);}};
+$('bCmp').onclick=async()=>{
+  if(!pinned){show('err','Error: pin a run as A first.');return;}
+  clearResults();show('err','');
+  let scn;
+  try{scn=JSON.parse($('scn').value);}
+  catch(e){show('err','Error: scenario text is not valid JSON.');return;}
+  ctl=new AbortController();
+  $('bRun').disabled=true;$('bCancel').disabled=false;setStatus('running compare...');
+  try{
+    const j=await post(scn,ctl.signal);
+    setStatus('idle');
+    showCompare(pinned,j);
+  }catch(e){
+    clearResults();
+    if(e&&e.name==='AbortError'){show('err','Cancelled by user.');setStatus('cancelled');}
+    else{show('err','Error: '+e.message);setStatus('failed');}
+  }finally{ctl=null;$('bRun').disabled=false;$('bCancel').disabled=true;}
+};
+$('bObs').onclick=async()=>{
+  show('err','');
+  try{
+    const r=await fetch('/api/v1/observed');
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
+    obsCache=j;
+    const weeks=j.weeks.filter(w=>w.dc_qc!==null&&w.dc_qc!==undefined);
+    const missing=j.weeks.length-weeks.length;
+    $('obsMeta').textContent=`${j.weeks.length} QC weeks (${j.weeks[0].yr}W${j.weeks[0].wn} to ${j.weeks[j.weeks.length-1].yr}W${j.weeks[j.weeks.length-1].wn}), ${missing} missing. Workbook sha256 ${String(j.sha256).slice(0,12)}. Context only; scenario weeks do not align with calendar weeks.`;
+    const c=$('plotO'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+    const vals=j.weeks.map(w=>(w.dc_qc===null||w.dc_qc===undefined)?NaN:w.dc_qc);
+    const vmax=Math.max(...weeks.map(w=>w.dc_qc),1),n=vals.length;
+    drawAxes(x,c.width,c.height,vmax,n,'qc week idx');
+    x.fillStyle='#1a3a5f';
+    vals.forEach((v,i)=>{
+      if(!isFinite(v))return;
+      const px=xFor(i,n,c.width),py=yFor(v,vmax,c.height),base=yFor(0,vmax,c.height);
+      x.fillRect(px-1,py,2,Math.max(base-py,1));
+    });
+  }catch(e){show('err','Error: '+e.message);}
+};
 $('bDl').onclick=()=>{if(!cur){show('err','Error: nothing to download yet.');return;}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cur,null,1)],{type:'application/json'}));a.download='seirqc-result.json';a.click();};
 fetch('/health').then(r=>r.json()).then(h=>{$('meta').textContent=`engine ${h.engine_version} · ${h.status}`;}).catch(()=>show('err','API not reachable. Start: seir-qc serve.'));
+}
 </script>
 </body>
 </html>

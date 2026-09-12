@@ -27,6 +27,9 @@ WORKBOOK = SRC / "Dengue_Environmental Vars_Dataset.xlsx"
 YEARLY = SRC / "QC_YearlyData-Barangay(CSV).csv"
 PSGC = DATA / "PSGC-2Q-2026-Publication-Datafile.csv"
 
+# Suffixes hashed with newline normalization (see sha256 policy).
+TEXT_SUFFIXES = frozenset({".csv", ".md", ".py", ".r", ".txt", ".json", ".yml", ".yaml"})
+
 AUDIT_FILES = [
     DATA / "PSGC-2Q-2026-Metadata.csv",
     DATA / "PSGC-2Q-2026-Notes.csv",
@@ -43,9 +46,20 @@ AUDIT_FILES = [
 
 
 def sha256(path: Path) -> str:
+    """Return the portable canonical hash of a source file.
+
+    Canonical-source-byte policy: text files (by suffix, see
+    TEXT_SUFFIXES) are hashed with CR and CRLF normalized to LF, so a
+    CRLF checkout verifies against hashes recorded on LF and vice
+    versa. Binary files (.xlsx, .7z, ...) are hashed raw, since their
+    CR bytes are content, not line endings. Third-party source files
+    are never modified; normalization applies to the hashed bytes only.
+    """
     h = hashlib.sha256()
     with path.open("rb") as f:
         for chunk in iter(lambda: f.read(1024 * 1024), b""):
+            if path.suffix.lower() in TEXT_SUFFIXES:
+                chunk = chunk.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
             h.update(chunk)
     return h.hexdigest()
 

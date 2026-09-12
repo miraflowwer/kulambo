@@ -5,8 +5,9 @@ observation layer (rho, delay_weeks), an optional climate multiplier, and a
 list of interventions. run_scenario() chains simulate() in 7-day blocks so
 weekly multipliers apply exactly to their intended weeks.
 
-Climate contract: None or {"beta_mult": [one finite positive factor per
-week]} scaling beta_mh of that week. Anything else raises ValueError.
+Climate contract: None, a ClimateDriver, or {"beta_mult": [one factor
+per week]} scaling beta_mh of that week. Factors must lie inside the
+shared climate_factor_bounds(). Anything else raises ValueError.
 
 Intervention kinds:
 
@@ -32,7 +33,7 @@ import numpy as np
 from .observe import expected_cases
 from .climate import ClimateDriver, climate_factor_bounds
 from .params import InitialState, Params
-from .simulate import simulate
+from .simulate import ENGINE_VERSION, MAX_DAYS, simulate
 
 _KINDS = ("reduce_beta", "reduce_recruitment", "reduce_susceptible")
 
@@ -130,10 +131,19 @@ def _check_climate(climate, n_weeks: int) -> list[float]:
         return [1.0] * n_weeks
     if isinstance(climate, ClimateDriver):
         return [float(climate.get_multiplier(w)) for w in range(n_weeks)]
-    if not isinstance(climate, dict) or set(climate) != {"beta_mult"}:
+    if not isinstance(climate, dict) or set(climate) - {"beta_mult", "meta"} \
+            or "beta_mult" not in climate:
         raise ValueError('climate must be None, a ClimateDriver, or {"beta_mult": [...]}')
+    if "meta" in climate and not isinstance(climate["meta"], dict):
+        raise ValueError(f"climate meta must be an object, got {climate['meta']!r}")
     lo, hi = climate_factor_bounds()
-    mults = list(climate["beta_mult"])
+    raw = climate["beta_mult"]
+    if not isinstance(raw, (list, tuple)):
+        raise ValueError(
+            f"climate beta_mult must be an array of {n_weeks} factors, "
+            f"got {type(raw).__name__}"
+        )
+    mults = list(raw)
     if len(mults) != n_weeks:
         raise ValueError(f"climate beta_mult needs {n_weeks} entries, got {len(mults)}")
     out = []
@@ -176,14 +186,22 @@ class Scenario:
                 mults = [float(self.climate.get_multiplier(w)) for w in range(n)]
             except IndexError as exc:
                 raise ValueError(f"climate driver too short for {n} weeks: {exc}") from exc
-            object.__setattr__(self, "climate", {"beta_mult": mults})
+            object.__setattr__(self, "climate",
+                               {"beta_mult": mults, "meta": self.climate.meta()})
 
     def n_weeks(self) -> int:
-        """Return whole weeks in this run. Raises on non-multiple of 7."""
+        """Return whole weeks in this run. Raises on non-multiple of 7.
+
+        Total duration is capped at the core MAX_DAYS before any climate
+        array is allocated or the weekly loop starts, so a scenario can
+        never schedule more work than one simulate() call allows.
+        """
         if isinstance(self.days, bool) or not isinstance(self.days, int):
             raise ValueError(f"days must be an integer, got {self.days!r}")
         if self.days < 7 or self.days % 7 != 0:
             raise ValueError(f"days must be a positive multiple of 7, got {self.days!r}")
+        if self.days > MAX_DAYS:
+            raise ValueError(f"days must be <= {MAX_DAYS}, got {self.days}")
         return self.days // 7
 
     def validate(self) -> int:
@@ -239,7 +257,9 @@ class Scenario:
             "rho": float(self.rho),
             "delay_weeks": int(self.delay_weeks),
             "climate": None if self.climate is None else {
-                "beta_mult": [float(v) for v in self.climate["beta_mult"]]},
+                "beta_mult": [float(v) for v in self.climate["beta_mult"]],
+                **({"meta": dict(self.climate["meta"])}
+                   if "meta" in self.climate else {})},
             "interventions": [iv.to_dict() for iv in self.interventions],
         }
 
@@ -301,6 +321,7 @@ class ScenarioResult:
     expected_reported: np.ndarray
     days: int
     dt: float
+    engine_version: str = ENGINE_VERSION
     scenario: dict = field(default_factory=dict)
     times: np.ndarray = field(default_factory=lambda: np.empty(0))
     S_h: np.ndarray = field(default_factory=lambda: np.empty(0))
@@ -319,6 +340,11 @@ def run_scenario(scenario: Scenario) -> ScenarioResult:
     reduce_recruitment multiplies Lambda_m of its weeks. reduce_susceptible
     moves (1 - factor) of S_h to R_h at its start week. With no climate and
     no interventions the weekly series matches simulate() within solver tol.
+
+    Event semantics: a reduce_susceptible intervention applies at the
+    start of its week, so daily sample 7*start_week holds the POST-event
+    state. The pre-event value is the last sample of the prior week (for
+    start_week 0 the pre-event init is not retained).
     """
     if not isinstance(scenario, Scenario):
         raise ValueError(f"scenario must be a Scenario, got {type(scenario).__name__}")
@@ -343,11 +369,14 @@ def run_scenario(scenario: Scenario) -> ScenarioResult:
     }
     week_inf: list[float] = []
     traj: dict[str, list[np.ndarray]] = {k: [] for k in cur}
+    post_event: dict[int, dict[str, float]] = {}
     for w in range(n_weeks):
         for fac in sus_moves.get(w, []):
             move = (1.0 - fac) * cur["S_h"]
             cur["S_h"] -= move
             cur["R_h"] += move
+        if w in sus_moves:
+            post_event[w] = dict(cur)
         week_params = dataclasses.replace(
             scenario.params,
             beta_mh=scenario.params.beta_mh * beta_mult[w],
@@ -362,6 +391,10 @@ def run_scenario(scenario: Scenario) -> ScenarioResult:
             cur[k] = float(getattr(res, k)[7])
     exp = expected_reported(week_inf, scenario.rho, scenario.delay_weeks)
     cat = np.concatenate
+    daily = {k: cat(traj[k]) for k in cur}
+    for w, state in post_event.items():
+        for k in cur:
+            daily[k][7 * w] = state[k]
     return ScenarioResult(
         run_id=scenario.run_id,
         name=scenario.name,
@@ -369,13 +402,14 @@ def run_scenario(scenario: Scenario) -> ScenarioResult:
         expected_reported=np.asarray(exp, dtype=float),
         days=int(scenario.days),
         dt=float(scenario.dt),
+        engine_version=ENGINE_VERSION,
         times=np.arange(int(scenario.days) + 1, dtype=float),
-        S_h=cat(traj["S_h"]),
-        E_h=cat(traj["E_h"]),
-        I_h=cat(traj["I_h"]),
-        R_h=cat(traj["R_h"]),
-        S_m=cat(traj["S_m"]),
-        E_m=cat(traj["E_m"]),
-        I_m=cat(traj["I_m"]),
+        S_h=daily["S_h"],
+        E_h=daily["E_h"],
+        I_h=daily["I_h"],
+        R_h=daily["R_h"],
+        S_m=daily["S_m"],
+        E_m=daily["E_m"],
+        I_m=daily["I_m"],
         scenario=scenario.to_dict(),
     )

@@ -161,6 +161,8 @@ class ClimateDriver:
     value: float = 1.0
     multipliers: tuple[float, ...] = ()
     lag_weeks: int = 0
+    source: str = ""
+    missing_policy: str = "neutral"
 
     def __post_init__(self) -> None:
         if self.mode not in ("constant", "series"):
@@ -180,14 +182,19 @@ class ClimateDriver:
             if not vals:
                 raise ValueError("series driver needs at least one multiplier")
             object.__setattr__(self, "multipliers", vals)
+        object.__setattr__(self, "missing_policy", _check_missing_policy(self.missing_policy))
+        if not isinstance(self.source, str):
+            raise ValueError(f"source must be a string, got {self.source!r}")
 
     @classmethod
-    def constant(cls, value: float = 1.0) -> ClimateDriver:
+    def constant(cls, value: float = 1.0, source: str = "") -> ClimateDriver:
         """Return a driver with one fixed multiplier for all weeks."""
-        return cls(mode="constant", value=_check_multiplier(value, "value"))
+        return cls(mode="constant", value=_check_multiplier(value, "value"),
+                   source=source)
 
     @classmethod
-    def from_multipliers(cls, values, lag_weeks: int = 0) -> ClimateDriver:
+    def from_multipliers(cls, values, lag_weeks: int = 0,
+                         source: str = "") -> ClimateDriver:
         """Return a series driver from per week multipliers, oldest first."""
         if values is None or isinstance(values, (str, bytes)):
             raise ValueError("values must be a series of multipliers")
@@ -198,7 +205,8 @@ class ClimateDriver:
         if not items:
             raise ValueError("values must hold at least one multiplier")
         vals = tuple(_check_multiplier(v, "values entry") for v in items)
-        return cls(mode="series", multipliers=vals, lag_weeks=_check_lag(lag_weeks))
+        return cls(mode="series", multipliers=vals, lag_weeks=_check_lag(lag_weeks),
+                   source=source)
 
     @classmethod
     def from_series(
@@ -207,8 +215,14 @@ class ClimateDriver:
         rain_weekly,
         lag_weeks: int = 0,
         missing_policy: str = "neutral",
+        source: str = "",
     ) -> ClimateDriver:
-        """Return a series driver from weekly temperature and rainfall."""
+        """Return a series driver from weekly temperature and rainfall.
+
+        The source string records where temp_weekly/rain_weekly came from
+        (dataset name, station or grid cell); it travels with the driver
+        into scenario metadata instead of being discarded.
+        """
         _check_missing_policy(missing_policy)
         if temp_weekly is None or isinstance(temp_weekly, (str, bytes)):
             raise ValueError("temp_weekly must be a series")
@@ -227,7 +241,8 @@ class ClimateDriver:
             combined_multiplier(t, r, missing_policy)
             for t, r in zip(temps, rains, strict=True)
         )
-        return cls(mode="series", multipliers=vals, lag_weeks=_check_lag(lag_weeks))
+        return cls(mode="series", multipliers=vals, lag_weeks=_check_lag(lag_weeks),
+                   source=source, missing_policy=missing_policy)
 
     def get_multiplier(self, week_idx: int) -> float:
         """Return the multiplier for week 0, 1, 2, ... in [0.35, 1.95].
@@ -251,6 +266,54 @@ class ClimateDriver:
                 f"week_idx {week} is past driver length {len(self.multipliers)}"
             )
         return float(self.multipliers[pos])
+
+    def meta(self) -> dict:
+        """Return forcing provenance: mode, lag, missing policy, source."""
+        return {
+            "mode": self.mode,
+            "lag_weeks": int(self.lag_weeks),
+            "missing_policy": self.missing_policy,
+            "source": self.source,
+            "bounds": list(climate_factor_bounds()),
+        }
+
+    def to_dict(self) -> dict:
+        """Return a JSON-serializable dict of this driver."""
+        d: dict = {"mode": self.mode, "lag_weeks": int(self.lag_weeks),
+                   "source": self.source, "missing_policy": self.missing_policy}
+        if self.mode == "constant":
+            d["value"] = float(self.value)
+        else:
+            d["multipliers"] = [float(v) for v in self.multipliers]
+        return d
+
+    @classmethod
+    def from_dict(cls, data: dict) -> ClimateDriver:
+        """Rebuild a driver from to_dict output. Bad input raises."""
+        if not isinstance(data, dict):
+            raise ValueError(f"driver must be a dict, got {type(data).__name__}")
+        known = {"mode", "value", "multipliers", "lag_weeks", "source", "missing_policy"}
+        unknown = set(data) - known
+        if unknown:
+            raise ValueError(f"driver has unknown keys {sorted(unknown)}")
+        try:
+            mode = data.get("mode", "constant")
+            if mode == "constant":
+                return cls(mode="constant", value=data.get("value", 1.0),
+                           lag_weeks=data.get("lag_weeks", 0),
+                           source=data.get("source", ""),
+                           missing_policy=data.get("missing_policy", "neutral"))
+            if mode == "series":
+                return cls(mode="series",
+                           multipliers=data["multipliers"],
+                           lag_weeks=data.get("lag_weeks", 0),
+                           source=data.get("source", ""),
+                           missing_policy=data.get("missing_policy", "neutral"))
+        except KeyError as exc:
+            raise ValueError(f"driver missing key {exc}") from exc
+        except TypeError as exc:
+            raise ValueError(f"driver has bad field types: {exc}") from exc
+        raise ValueError(f"mode must be 'constant' or 'series', got {mode!r}")
 
 
 def disable() -> ClimateDriver:

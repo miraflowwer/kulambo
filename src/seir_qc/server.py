@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import threading
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
@@ -12,6 +13,53 @@ from .simulate import ENGINE_VERSION
 
 _GUI = Path(__file__).parent / "gui" / "index.html"
 _MAX_BODY = 1_000_000
+_DEFAULT_WORKBOOK = (
+    "data/aug2026-upri-noah-dengue-environmental-dataset-main/"
+    "Dengue_Environmental Vars_Dataset.xlsx"
+)
+_obs_lock = threading.Lock()
+_obs_cache: dict = {}
+
+
+def _resolve_workbook(given: str) -> Path:
+    """Return the workbook path, trying cwd then the checkout root.
+
+    The server is usually started from app/, while the workbook lives
+    under the checkout root data/. Both layouts resolve; a missing file
+    surfaces as a loud 503 from /api/v1/observed, never a crash.
+    """
+    direct = Path(given)
+    if direct.is_file():
+        return direct
+    root = Path(__file__).parent.parent.parent.parent / given
+    return root if root.is_file() else direct
+
+
+def _observed(workbook: str) -> dict:
+    """Return cached QC observed-case weeks for the GUI comparison view."""
+    with _obs_lock:
+        if "payload" in _obs_cache:
+            return _obs_cache["payload"]
+        from .data import load_qc_weekly, workbook_sha256
+
+        path = _resolve_workbook(workbook)
+        rows = load_qc_weekly(path)
+        payload = {
+            "workbook": str(path),
+            "sha256": workbook_sha256(path),
+            "weeks": [
+                {
+                    "yr": r["YR"],
+                    "wn": r["WN"],
+                    "dc_qc": r["DC_QC"],
+                    "flag_covid": r["FLAG_COVID"],
+                    "flag_plausibility": r["FLAG_PLAUSIBILITY"],
+                }
+                for r in rows
+            ],
+        }
+        _obs_cache["payload"] = payload
+        return payload
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -41,6 +89,11 @@ class Handler(BaseHTTPRequestHandler):
             })
         elif self.path == "/api/v1/baseline":
             self._send(200, baseline_scenario().to_dict())
+        elif self.path == "/api/v1/observed":
+            try:
+                self._send(200, _observed(self.server.workbook))
+            except (OSError, ValueError) as exc:
+                self._send(503, {"error": f"observed data unavailable: {exc}"})
         elif self.path in ("/", "/index.html"):
             try:
                 self._send(200, _GUI.read_text(encoding="utf-8"), "text/html")
@@ -71,17 +124,25 @@ class Handler(BaseHTTPRequestHandler):
         pass
 
 
-def make_server(host: str = "127.0.0.1", port: int = 8000) -> ThreadingHTTPServer:
+def make_server(
+    host: str = "127.0.0.1",
+    port: int = 8000,
+    workbook: str = _DEFAULT_WORKBOOK,
+) -> ThreadingHTTPServer:
     """Return server bound to host/port. Default host is loopback."""
-    return ThreadingHTTPServer((host, port), Handler)
+    srv = ThreadingHTTPServer((host, port), Handler)
+    srv.workbook = workbook
+    return srv
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="SEIR-QC local API (loopback)")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--workbook", default=_DEFAULT_WORKBOOK,
+                    help="QC workbook for /api/v1/observed")
     args = ap.parse_args(argv)
-    srv = make_server(args.host, args.port)
+    srv = make_server(args.host, args.port, args.workbook)
     print(f"seir-qc serving on http://{args.host}:{srv.server_port} (loopback)")
     try:
         srv.serve_forever()

@@ -23,9 +23,20 @@ data/PSGC-2Q-2026-Publication-Datafile.csv (see docs/DATA_MANIFEST.md).
 Method per episode: fit the first 40 weeks by seeded uniform random
 search over effective transmission coefficients (beta_mh, beta_hm),
 reporting fraction rho, delay, and seeded E_h0/I_h0; hold out the last 12
-weeks. Robustness: three RNG seeds (spread of train score and holdout
-MAE reported) plus one-at-a-time ±10% perturbation of the winning
-effective coefficients, rescored on the train window.
+weeks. Robustness: three RNG seeds (train score AND holdout MAE for every
+seed, plus train/holdout rank agreement), one-at-a-time ±10%
+perturbation of all five fitted params at the winner, ±20% sensitivity of
+each unevidenced fixed rate, vector-scale and Lambda_m assumption checks,
+boundary-hit flags, residual diagnostics, and search-history
+identifiability correlations (per MODEL_SPEC, beta components are
+expected to be practically unidentifiable from incidence alone; Kao and
+Eisenberg).
+
+FIXED rates, vector initial conditions, Lambda_m, and search BOUNDS are
+unevidenced analysis choices, not cited biology: MODEL_SPEC bars
+unsourced production defaults, so they are recorded as choices here and
+their influence is quantified by the sensitivity section instead of
+justified as fact.
 
 Coefficients are effective: beta_mh and beta_hm absorb biting and
 abundance effects without separating them (cf. Kao and Eisenberg, as
@@ -42,6 +53,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import sys
 import time
 from pathlib import Path
@@ -113,18 +125,28 @@ def select_episodes(rows: list[dict]) -> list[int]:
     return good
 
 
-def make_sim(observed: list, n_weeks: int):
-    """Return sim_fn mapping candidate dicts to expected weekly reports."""
+def make_sim(observed: list, n_weeks: int, fixed: dict | None = None,
+               vector_scale: float = 1.0, lambda_scale: float = 1.0):
+    """Return sim_fn mapping candidate dicts to expected weekly reports.
+
+    fixed overrides FIXED rates/assumptions for sensitivity runs;
+    vector_scale multiplies the vector initial conditions; lambda_scale
+    multiplies Lambda_m (equilibrium abundance assumption check).
+    """
+
+    f = dict(FIXED)
+    if fixed:
+        f.update(fixed)
 
     def sim_fn(cand: dict) -> list[float]:
         params = Params(
             beta_mh=cand["beta_mh"],
             beta_hm=cand["beta_hm"],
-            sigma_h=FIXED["sigma_h"],
-            gamma_h=FIXED["gamma_h"],
-            sigma_m=FIXED["sigma_m"],
-            mu_m=FIXED["mu_m"],
-            Lambda_m=FIXED["Lambda_m"],
+            sigma_h=f["sigma_h"],
+            gamma_h=f["gamma_h"],
+            sigma_m=f["sigma_m"],
+            mu_m=f["mu_m"],
+            Lambda_m=f["Lambda_m"] * lambda_scale,
             N_h=N_H,
         )
         e0 = float(cand["E_h0"])
@@ -134,9 +156,9 @@ def make_sim(observed: list, n_weeks: int):
             E_h=e0,
             I_h=i0,
             R_h=0.0,
-            S_m=40000.0,
-            E_m=50.0,
-            I_m=20.0,
+            S_m=40000.0 * vector_scale,
+            E_m=50.0 * vector_scale,
+            I_m=20.0 * vector_scale,
         )
         res = run_scenario(
             Scenario(
@@ -144,14 +166,49 @@ def make_sim(observed: list, n_weeks: int):
                 params=params,
                 init=init,
                 days=n_weeks * 7,
-                dt=FIXED["dt"],
+                dt=f["dt"],
                 rho=float(cand["rho"]),
-                delay_weeks=FIXED["delay_weeks"],
+                delay_weeks=f["delay_weeks"],
             )
         )
         return [float(v) for v in res.expected_reported]
 
     return sim_fn
+
+
+def _pearson(xs: list[float], ys: list[float]) -> float | None:
+    """Return Pearson r or None when either series has zero variance."""
+    n = len(xs)
+    if n != len(ys) or n < 3:
+        return None
+    mx = sum(xs) / n
+    my = sum(ys) / n
+    sxx = sum((x - mx) ** 2 for x in xs)
+    syy = sum((y - my) ** 2 for y in ys)
+    if sxx == 0.0 or syy == 0.0:
+        return None
+    return sum((x - mx) * (y - my) for x, y in zip(xs, ys)) / math.sqrt(sxx * syy)
+
+
+def _residual_diagnostics(obs: list[float], exp: list[float]) -> dict:
+    """Return train-window residual summaries (no distributional claims)."""
+    r = [o - e for o, e in zip(obs, exp)]
+    n = len(r)
+    mean = sum(r) / n
+    mae = sum(abs(v) for v in r) / n
+    var = sum((v - mean) ** 2 for v in r) / n
+    lag1 = None
+    if n > 2:
+        x, y = r[:-1], r[1:]
+        lag1 = _pearson(x, y)
+    return {
+        "n": n,
+        "mean": float(mean),
+        "mae": float(mae),
+        "variance": float(var),
+        "lag1_autocorr": lag1,
+        "frac_positive": float(sum(1 for v in r if v > 0) / n),
+    }
 
 
 def fit_episode(year: int, counts: list[int]) -> dict:
@@ -171,26 +228,81 @@ def fit_episode(year: int, counts: list[int]) -> dict:
     seed_runs = []
     t0 = time.perf_counter()
     for seed in SEEDS:
-        best, score, _ = calibrate_random_search(
+        best, score, history = calibrate_random_search(
             fit_sim, fit_obs, BOUNDS, N_ITER, seed
         )
-        seed_runs.append({"seed": seed, "best": best, "train_score": score})
+        seed_runs.append({"seed": seed, "best": best, "train_score": score,
+                          "history": history})
     fit_s = time.perf_counter() - t0
     winner = min(seed_runs, key=lambda r: r["train_score"])
+    # Identifiability from the winner seed's search history: per-param
+    # correlation with score, plus the beta_mh/beta_hm ridge check among
+    # the top quartile (Kao and Eisenberg predict a product ridge, i.e.
+    # the two effective coefficients trading off with score flat).
+    whist = [r for r in seed_runs if r["seed"] == winner["seed"]][0]["history"]
+    scores = [h["score"] for h in whist]
+    ident = {}
+    for name in BOUNDS:
+        ident[f"corr_{name}_vs_score"] = _pearson(
+            [h["params"][name] for h in whist], scores)
+    top = sorted(whist, key=lambda h: h["score"])[: max(3, len(whist) // 4)]
+    ident["top_quartile_corr_beta_mh_beta_hm"] = _pearson(
+        [h["params"]["beta_mh"] for h in top],
+        [h["params"]["beta_hm"] for h in top])
+    ident["top_quartile_corr_logproduct_vs_score"] = _pearson(
+        [math.log(h["params"]["beta_mh"] * h["params"]["beta_hm"]) for h in top],
+        [h["score"] for h in top])
     full_sim = make_sim(counts, len(counts))
     full_exp = full_sim(dict(winner["best"]))
+    # Holdout skill for EVERY seed (not the winner alone): refits the
+    # full-window trajectory from each seed's best train params.
+    for run in seed_runs:
+        exp_all = make_sim(counts, len(counts))(dict(run["best"]))
+        hm = metrics(test_obs, exp_all[len(train_idx):])
+        run["holdout_mae"] = hm["mae"]
+        run["holdout_total_ratio"] = hm["total_ratio"]
+        del run["history"]  # summarized by ident below; keeps artifact small
+    by_train = sorted(seed_runs, key=lambda r: r["train_score"])
+    by_hold = sorted(seed_runs, key=lambda r: r["holdout_mae"])
+    rank_stable = [r["seed"] for r in by_train] == [r["seed"] for r in by_hold]
     train_m = metrics(train_obs, full_exp[: len(train_idx)])
     hold_m = metrics(test_obs, full_exp[len(train_idx):])
     naive_m = metrics(test_obs, mean_forecast(train_obs, len(test_idx)))
+    resid = _residual_diagnostics(fit_obs, fit_sim(dict(winner["best"])))
+    # (ident computed above from the winner seed's search history)
     base = float(objective(fit_obs, fit_sim(dict(winner["best"]))))
     pert = {}
-    for name in ("beta_mh", "beta_hm"):
+    for name in ("beta_mh", "beta_hm", "rho", "E_h0", "I_h0"):
         row = {"base_deviance": base}
         for sign in (-1.0, 1.0):
             cand = dict(winner["best"])
             cand[name] = float(cand[name]) * (1.0 + sign * PERTURB)
             row[f"{sign:+.0%}"] = float(objective(fit_obs, fit_sim(cand)))
         pert[name] = row
+    # Boundary hits: winner within 2% of a bound edge means the bound,
+    # not the data, may be setting the value.
+    hits = {}
+    for name, (lo, hi) in BOUNDS.items():
+        v = float(winner["best"][name])
+        span = hi - lo
+        hits[name] = bool(v - lo < 0.02 * span or hi - v < 0.02 * span)
+    # Unevidenced-assumption sensitivity at the winner: fixed rates ±20%,
+    # vector initial scale x0.5/x2, equilibrium abundance (Lambda_m) x0.5/x2.
+    sens = {}
+    for name in ("sigma_h", "gamma_h", "sigma_m", "mu_m"):
+        for sign in (-1.0, 1.0):
+            sfn = make_sim(train_obs, len(train_idx),
+                           fixed={name: FIXED[name] * (1.0 + sign * 0.20)})
+            sens[f"{name}{sign:+.0%}"] = float(
+                objective(fit_obs, sfn(dict(winner["best"]))[delay:]))
+    for tag, kw in (("vector_x0.5", {"vector_scale": 0.5}),
+                    ("vector_x2", {"vector_scale": 2.0}),
+                    ("lambda_x0.5", {"lambda_scale": 0.5}),
+                    ("lambda_x2", {"lambda_scale": 2.0})):
+        sfn = make_sim(train_obs, len(train_idx), **kw)
+        sens[tag] = float(objective(fit_obs, sfn(dict(winner["best"]))[delay:]))
+    sens["base_deviance"] = base
+    beats_naive = bool(hold_m["mae"] < naive_m["mae"])
     return {
         "year": year,
         "train_weeks": len(train_idx),
@@ -198,10 +310,16 @@ def fit_episode(year: int, counts: list[int]) -> dict:
         "seeds": seed_runs,
         "winner_seed": winner["seed"],
         "winner_params": winner["best"],
+        "seed_rank_stable_train_vs_holdout": rank_stable,
+        "boundary_hits": hits,
         "train_metrics": train_m,
         "holdout_metrics": hold_m,
         "holdout_naive_mean_metrics": naive_m,
+        "beats_naive_holdout_mae": beats_naive,
+        "identifiability": ident,
+        "train_residuals": resid,
         "perturb_train_sse": pert,
+        "assumption_sensitivity": sens,
         "fit_seconds": fit_s,
     }
 
@@ -224,6 +342,17 @@ def main(argv: list[str] | None = None) -> int:
         counts = [w["DC_QC"] for w in by_year[year]]
         episodes.append(fit_episode(year, counts))
         print(f"episode {year}: holdout MAE {episodes[-1]['holdout_metrics']['mae']:.1f}")
+    n_beat = sum(1 for e in episodes if e["beats_naive_holdout_mae"])
+    n_stable = sum(1 for e in episodes if e["seed_rank_stable_train_vs_holdout"])
+    gate_verdict = (
+        "FAIL: single-serotype episode fits do not demonstrate 12-week "
+        f"holdout skill (beat naive train-mean MAE in {n_beat}/{len(episodes)} "
+        f"episodes; train/holdout seed ranking agrees in {n_stable}/{len(episodes)}). "
+        "Holdout forecasts collapse toward zero as the modeled susceptible "
+        "pool depletes (MODEL_SPEC s42 limitation). This artifact records "
+        "the failure honestly; it does not satisfy a research-grade "
+        "validation gate and must not be cited as one."
+    )
     payload = {
         "engine_version": ENGINE_VERSION,
         "app_version": APP_VERSION,
@@ -246,6 +375,7 @@ def main(argv: list[str] | None = None) -> int:
                    "n_iter": N_ITER, "train_weeks": TRAIN_WEEKS,
                    "holdout_weeks": HOLD_WEEKS, "perturb": PERTURB},
         "episodes": episodes,
+        "gate_verdict": gate_verdict,
         "total_seconds": time.perf_counter() - t0,
     }
     out = Path(args.out)

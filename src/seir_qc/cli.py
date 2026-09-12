@@ -20,6 +20,7 @@ def build_parser() -> argparse.ArgumentParser:
     p_serve = sub.add_parser("serve", help="start loopback API server")
     p_serve.add_argument("--host", default="127.0.0.1", help="bind host (default 127.0.0.1)")
     p_serve.add_argument("--port", type=int, default=8000, help="port (default 8000)")
+    p_serve.add_argument("--workbook", default=None, help="QC workbook for /api/v1/observed")
     return ap
 
 
@@ -47,7 +48,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.cmd == "serve":
             from .server import main as serve_main
 
-            return serve_main(["--host", args.host, "--port", str(args.port)])
+            extra = ["--host", args.host, "--port", str(args.port)]
+            if args.workbook:
+                extra += ["--workbook", args.workbook]
+            return serve_main(extra)
     except (ValueError, KeyError, OSError) as exc:
         print(f"seir-qc: error: {exc}", file=sys.stderr)
         return 2
