@@ -243,4 +243,4 @@ A single irreversible `S_h -> E_h -> I_h -> R_h` trajectory must not be calibrat
 - Aguiar M, et al. Mathematical models for dengue fever epidemiology: A 10-year systematic review. *Physics of Life Reviews*. 2022;40:65-92. https://doi.org/10.1016/j.plrev.2022.02.001
 - Duong V, et al. Asymptomatic humans transmit dengue virus to mosquitoes. *Proceedings of the National Academy of Sciences*. 2015;112(47):14688-14693. https://doi.org/10.1073/pnas.1508114112
 - World Health Organization. Dengue fact sheet. https://www.who.int/news-room/fact-sheets/detail/dengue-and-severe-dengue
-- Kao RR, et al. Practical unidentifiability of a simple vector-borne disease model: implications for parameter estimation and intervention assessment. *Epidemics*. 2018;25:89-100. https://doi.org/10.1016/j.epidem.2018.05.010
+- Kao YH, Eisenberg MC. Practical unidentifiability of a simple vector-borne disease model: implications for parameter estimation and intervention assessment. *Epidemics*. 2018;25:89-100. https://doi.org/10.1016/j.epidem.2018.05.010
