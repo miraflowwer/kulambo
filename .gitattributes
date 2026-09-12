@@ -13,3 +13,5 @@
 # Third-party binary sources are never normalized.
 *.xlsx binary
 *.7z binary
+.gitattributes text eol=lf
+.gitignore text eol=lf
