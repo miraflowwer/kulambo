@@ -1,7 +1,113 @@
-# Dengue SEIR QC
+# Dengue SEIR-QC
 
-Climate-driven dengue transmission simulation for Quezon City, Philippines, using a human–mosquito SEIR model and 15+ years of epidemiological, weather, and demographic data. Includes the simulation engine, data pipeline, validation, and reproducible research workflow.
+[![Study area](https://img.shields.io/badge/study%20area-Quezon%20City-0b7285)](#data)
+[![Data period](https://img.shields.io/badge/data-2010--2025-2b8a3e)](#data)
+[![Model](https://img.shields.io/badge/model-SEIR--SEI-6f42c1)](#scientific-model)
+[![Code license](https://img.shields.io/badge/code%20license-Apache%202.0-blue)](#license)
+[![Dataset license](https://img.shields.io/badge/dataset-ODbL%201.0-orange)](#license)
+
+A climate-forced dengue transmission engine for Quezon City, Philippines.
+
+Dengue SEIR-QC represents dengue transmission as a connected human and mosquito system. It combines weekly dengue surveillance with weather and demographic data so that transmission can change with environmental conditions.
+
+## Scientific model
+
+The engine represents humans with an SEIR model:
+
+$$
+S_h \rightarrow E_h \rightarrow I_h \rightarrow R_h
+$$
+
+where:
+
+- $S_h$ is the susceptible human population
+- $E_h$ is the exposed human population, infected but not yet infectious
+- $I_h$ is the infectious human population
+- $R_h$ is the recovered human population
+
+Mosquitoes use an SEI model:
+
+$$
+S_m \rightarrow E_m \rightarrow I_m
+$$
+
+where:
+
+- $S_m$ is the susceptible mosquito population
+- $E_m$ is the exposed mosquito population, infected but not yet infectious
+- $I_m$ is the infectious mosquito population
+
+Dengue transmission connects the two populations through mosquito bites. Infectious mosquitoes can infect susceptible humans, while susceptible mosquitoes can become infected after biting infectious humans.
+
+$$
+I_m \rightarrow S_h
+$$
+
+$$
+I_h \rightarrow S_m
+$$
+
+Climate variables can affect selected mosquito-side or transmission processes when supported by biological evidence. Available environmental variables include rainfall, temperature, relative humidity, pressure, vapor-pressure measures, and specific humidity.
+
+Reported dengue cases are treated as observations of the transmission process. They are not assumed to be identical to the infectious-human compartment.
+
+## Data
+
+The main Quezon City dataset contains **832 weekly records from 2010 through 2025**. It combines dengue surveillance with environmental measurements and derived weather variables.
+
+The available data include:
+
+- weekly confirmed and probable dengue cases in Quezon City
+- NASA GPM IMERG rainfall
+- ERA5-Land temperature and relative humidity
+- ERA5-Land pressure and derived humidity variables where available
+- PAGASA reference weather observations where available
+- annual dengue totals for all 142 Quezon City barangays
+- Philippine Statistics Authority geographic and 2024 population reference data
+
+The barangay dengue data are annual and do not provide observed weekly transmission for individual barangays. Years 2020 and 2021 are flagged in the source dataset because dengue surveillance during the COVID period may not be directly comparable with other years.
+
+Detailed data definitions, coverage, provenance, and known limitations are documented in [docs/DATA_MANIFEST.md](docs/DATA_MANIFEST.md).
+
+The dengue and environmental dataset is distributed through Zenodo and Project NOAH. Its dataset citation is:
+
+> Matavia, T. O., Pelitro, K. J., Soriano, K., Garcia, G. M., Manzano, J. F., Bilbao, K., Delos Angeles, A. J., Cruz, R., Lagmay, A. M., & Bandoy, D. J. D. (2026). *Weekly dengue incidence linked to meteorological variables at city, regional, and multi-setting scales* [Data set]. Zenodo. https://doi.org/10.5281/zenodo.19448854
+
+The dataset documentation also identifies an associated data descriptor for citation when available. Original source documentation is included at [`data/aug2026-upri-noah-dengue-environmental-dataset-main/README.md`](data/aug2026-upri-noah-dengue-environmental-dataset-main/README.md).
+
+Philippine Standard Geographic Code and population reference data are sourced from the **Philippine Statistics Authority (PSA)**.
+
+## Outputs
+
+The engine is designed to produce:
+
+- human SEIR compartment time series
+- mosquito SEI compartment time series
+- weekly infection flows
+- model-based reported-case estimates
+- climate-sensitive transmission trajectories
+
+These outputs support population-level analysis of dengue transmission over time. The engine does not predict whether a specific person will become infected.
+
+## Scope and limitations
+
+Dengue SEIR-QC is centered on Quezon City and uses city-level weekly surveillance as its main epidemiological time series.
+
+Important data limits include:
+
+- reported dengue cases can differ from the true number of infections
+- the main Quezon City rainfall series uses one IMERG grid cell at the city centroid
+- the exact PAGASA station is not identified in the source workbook
+- some pressure and specific-humidity values are missing near the end of 2025
+- barangay dengue observations are annual rather than weekly
+- weather associations do not by themselves establish a biological cause
+
+Dengue SEIR-QC is a research simulation system. It is not an operational public-health forecasting service and does not replace official health guidance or surveillance decisions.
 
 ## License
 
-Licensed under the Apache License, Version 2.0. See [LICENSE](LICENSE) for details.
+Original project code and project documentation are licensed under the [Apache License 2.0](LICENSE).
+
+The bundled Project NOAH dengue environmental dataset is distributed under the **Open Data Commons Open Database License, ODC-ODbL 1.0**. Its original license is included with the dataset.
+
+Third-party data retain their original licenses and attribution requirements. The repository's Apache license does not replace those terms.
