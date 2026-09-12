@@ -1,0 +1,15 @@
+# Portable line-ending policy (finding F6): canonical bytes are LF.
+# Audit outputs and checksums must hash and diff identically on every
+# checkout, so text files keep LF even on Windows checkouts.
+*.py text eol=lf
+*.csv text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.js text eol=lf
+*.html text eol=lf
+*.yml text eol=lf
+*.lock text eol=lf
+*.txt text eol=lf
+# Third-party binary sources are never normalized.
+*.xlsx binary
+*.7z binary

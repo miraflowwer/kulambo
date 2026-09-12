@@ -19,8 +19,8 @@ QC has 16 complete 1..52 year blocks; every Regional region-year is 1..52; no WN
 
 ## Outputs
 
-- `checksums.csv` — SHA-256 and byte size for audited source files
-- `missingness.csv` — workbook cell missingness by sheet/column
-- `barangay_crosswalk.csv` — dataset-to-PSGC mapping
-- `weekly_*.csv` — year/group week-key diagnostics
-- `audit.json` — machine-readable audit result
+- `checksums.csv` : SHA-256 and byte size for audited source files
+- `missingness.csv` : workbook cell missingness by sheet/column
+- `barangay_crosswalk.csv` : dataset-to-PSGC mapping
+- `weekly_*.csv` : year/group week-key diagnostics
+- `audit.json` : machine-readable audit result

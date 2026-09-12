@@ -4,19 +4,19 @@
     "data/PSGC-2Q-2026-Metadata.csv": {
       "path": "data/PSGC-2Q-2026-Metadata.csv",
       "bytes": 28287,
-      "sha256": "be6f1244d3232325c1060efd237336031c017ed7be2b26028e17f5e15b5a8ff7",
+      "sha256": "c5f855bddba8bedee9e9391763f958683f895b516d3cef40ea96235a6b5e7f15",
       "status": "OK"
     },
     "data/PSGC-2Q-2026-Notes.csv": {
       "path": "data/PSGC-2Q-2026-Notes.csv",
       "bytes": 8759,
-      "sha256": "071222452ecdd7cf44f98dce5b6ac2eac81f0fae6d800cc137485ee2ca517012",
+      "sha256": "00f91d9cfb0fe8f583913b1770ddb07e48778a5edb1c471574e7c0dfd8dc8ce1",
       "status": "OK"
     },
     "data/PSGC-2Q-2026-Publication-Datafile.csv": {
       "path": "data/PSGC-2Q-2026-Publication-Datafile.csv",
       "bytes": 2298070,
-      "sha256": "59612b069cd2f471ad102441bb824bc09d2eabb3c0743fa04e79fae8d120c74e",
+      "sha256": "583889998bca7df3698d9112d3837d5ed27af45d7696269d85870a905b04a45f",
       "status": "OK"
     },
     "data/aug2026-upri-noah-dengue-environmental-dataset-main/DC_Regional-Brgy.7z.001": {
@@ -40,19 +40,19 @@
     "data/aug2026-upri-noah-dengue-environmental-dataset-main/Dengue_Environmental Vars_Validation.R": {
       "path": "data/aug2026-upri-noah-dengue-environmental-dataset-main/Dengue_Environmental Vars_Validation.R",
       "bytes": 80444,
-      "sha256": "2be6cdaa401fb29564b5e1f03914c4abff29d501297f68e7013ae6e3f11bf8d0",
+      "sha256": "c920cc96b84803917b2c025851afab7d29bbcefef2202070cccbc62fd1591757",
       "status": "OK"
     },
     "data/aug2026-upri-noah-dengue-environmental-dataset-main/PH_REGIONS-DC.csv": {
       "path": "data/aug2026-upri-noah-dengue-environmental-dataset-main/PH_REGIONS-DC.csv",
       "bytes": 1583,
-      "sha256": "534425f75d310334584e805ed1dbf6a6f9de74ac9291809e57ddfb25a412fad9",
+      "sha256": "ee092c36af72cc5c426f1256a4588677e41a5ff2dc8a9880966c2a98638199bc",
       "status": "OK"
     },
     "data/aug2026-upri-noah-dengue-environmental-dataset-main/QC_YearlyData-Barangay(CSV).csv": {
       "path": "data/aug2026-upri-noah-dengue-environmental-dataset-main/QC_YearlyData-Barangay(CSV).csv",
       "bytes": 11303,
-      "sha256": "50a26b5395d0a096d895932b82832207946133f3c92b66b2a4a3158c81c5ddbd",
+      "sha256": "368b05a8fce75fa3829ae51f09847bb64c6e0ea8a8078935475c00c7a25f231c",
       "status": "OK"
     },
     "data/aug2026-upri-noah-dengue-environmental-dataset-main/README.md": {
