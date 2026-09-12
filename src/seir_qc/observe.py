@@ -105,11 +105,13 @@ def expected_cases(weekly_flow, rho: float, delay: int) -> np.ndarray:
     return out
 
 
-def _pairs(observed, expected) -> list[tuple[float, float]]:
+def valid_pairs(observed, expected) -> list[tuple[float, float]]:
     """Return valid (observed, expected) pairs, skipping missing observed.
 
     Observed None values are skipped explicitly, never treated as 0.
-    Raises ValueError on length mismatch, bad numbers, or zero valid pairs.
+    Observed NaN raises: use None for missing. Raises ValueError on length
+    mismatch, bad numbers, or zero valid pairs. This is the single shared
+    pairing rule for scoring, calibration, and validation.
     """
     obs = list(observed) if not isinstance(observed, str) else None
     if obs is None:
@@ -143,6 +145,9 @@ def _pairs(observed, expected) -> list[tuple[float, float]]:
     if not pairs:
         raise ValueError("no valid pairs: all observed values are missing")
     return pairs
+
+
+_pairs = valid_pairs
 
 
 def poisson_deviance(observed, expected) -> float:

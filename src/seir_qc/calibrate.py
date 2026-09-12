@@ -5,8 +5,12 @@ weekly human incidence, shifted by an integer reporting delay:
 
     expected[w] = rho * weekly_h_inf[w - delay] for w >= delay, else 0.
 
-This helper lives here locally so calibrate never imports observation code.
-Only the deterministic engine plus numpy and stdlib are used.
+Report mapping and scoring are shared with observe.py: expected_reported
+delegates to observe.expected_cases, and objective pairs values with
+observe.valid_pairs (missing observed is None-skipped, NaN raises).
+Zero-mean Poisson behavior is exact: a positive count with zero
+expectation scores infinity. Only the deterministic engine plus numpy
+and stdlib are used.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ import random
 from dataclasses import dataclass, field
 from typing import Callable, Mapping, Sequence
 
-_EPS = 1e-12
+from .observe import expected_cases, valid_pairs
 
 
 def expected_reported(
@@ -24,32 +28,12 @@ def expected_reported(
 ) -> list[float]:
     """Return expected reported cases from weekly human incidence.
 
-    weekly_h_inf holds true E_h -> I_h flows per week. rho is the reporting
-    fraction in [0, 1]. delay_weeks is an integer >= 0. Weeks before the
-    delay has elapsed report 0.0. Fails loudly on bad rho or delay.
+    Shared implementation: delegates to observe.expected_cases so every
+    entry point uses one report mapping. weekly_h_inf holds true
+    E_h -> I_h flows per week. rho is the reporting fraction in [0, 1].
+    delay_weeks is an integer >= 0. Weeks before the delay report 0.0.
     """
-    try:
-        r = float(rho)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"rho must be a number, got {rho!r}") from exc
-    if not math.isfinite(r) or r < 0.0 or r > 1.0:
-        raise ValueError(f"rho must be in [0, 1], got {rho!r}")
-    try:
-        d = int(delay_weeks)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"delay_weeks must be an integer, got {delay_weeks!r}") from exc
-    if d != delay_weeks and not (isinstance(delay_weeks, float) and d == delay_weeks):
-        raise ValueError(f"delay_weeks must be a whole number, got {delay_weeks!r}")
-    if d < 0:
-        raise ValueError(f"delay_weeks must be >= 0, got {d}")
-    vals = list(weekly_h_inf)
-    for v in vals:
-        if v is None or not math.isfinite(float(v)) or float(v) < 0.0:
-            raise ValueError(f"weekly_h_inf values must be finite and >= 0, got {v!r}")
-    out = [0.0] * len(vals)
-    for w in range(d, len(vals)):
-        out[w] = r * float(vals[w - d])
-    return out
+    return [float(v) for v in expected_cases(weekly_h_inf, rho, delay_weeks)]
 
 
 def objective(
@@ -57,51 +41,25 @@ def objective(
 ) -> float:
     """Return fit score between observed and expected weekly reports.
 
-    Pairs where observed is None or NaN are skipped, so missing weeks never
-    count as zero. Length mismatch raises ValueError. Expected values must
-    be finite and >= 0. kind is "poisson" (deviance, default) or "sse".
-    Lower is better for both.
+    Pairing follows observe.valid_pairs: observed None is skipped (never
+    0), observed NaN raises. Zero-mean Poisson behavior is exact: with
+    kind "poisson", o = 0 scores 2*e and o > 0 with e = 0 scores
+    infinity, matching observe.poisson_deviance. kind "sse" sums squared
+    errors. Lower is better for both.
     """
     if kind not in ("poisson", "sse"):
         raise ValueError(f'kind must be "poisson" or "sse", got {kind!r}')
-    obs = list(observed)
-    exp = list(expected)
-    if len(obs) != len(exp):
-        raise ValueError(f"length mismatch: {len(obs)} observed vs {len(exp)} expected")
+    pairs = valid_pairs(observed, expected)
     total = 0.0
-    used = 0
-    for o, e in zip(obs, exp):
-        if o is None:
-            continue
-        try:
-            of = float(o)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"observed values must be numbers or None, got {o!r}") from exc
-        if not math.isfinite(of):
-            if math.isnan(of):
-                continue
-            raise ValueError(f"observed values must be finite or None, got {o!r}")
-        if e is None:
-            raise ValueError("expected values must not be None")
-        try:
-            ef = float(e)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"expected values must be numbers, got {e!r}") from exc
-        if not math.isfinite(ef) or ef < 0.0:
-            raise ValueError(f"expected values must be finite and >= 0, got {e!r}")
-        if of < 0.0:
-            raise ValueError(f"observed values must be >= 0, got {o!r}")
-        used += 1
+    for of, ef in pairs:
         if kind == "sse":
             total += (of - ef) * (of - ef)
+        elif of == 0.0:
+            total += 2.0 * ef
+        elif ef == 0.0:
+            return float("inf")
         else:
-            ee = ef if ef > _EPS else _EPS
-            if of == 0.0:
-                total += 2.0 * ee
-            else:
-                total += 2.0 * (of * math.log(of / ee) - (of - ee))
-    if used == 0:
-        raise ValueError("no overlapping non-missing weeks to score")
+            total += 2.0 * (of * math.log(of / ef) - (of - ef))
     return float(total)
 
 
@@ -191,5 +149,10 @@ def calibrate_random_search(
         if score < best_score:
             best_score = float(score)
             best = dict(cand)
-    assert best is not None
+    if best is None:
+        raise ValueError(
+            "no candidate scored finite: every draw gave infinite "
+            "deviance (often a positive observed count where the model "
+            "expects exactly 0, e.g. inside the reporting delay)"
+        )
     return best, best_score, history

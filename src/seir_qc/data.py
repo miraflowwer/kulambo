@@ -14,8 +14,6 @@ import hashlib
 import math
 from pathlib import Path
 
-from openpyxl import load_workbook
-
 DATA_VERSION = "v0.3-qc-832"
 QC_SHEET = "QC Data"
 QC_EXPECTED_ROWS = 832
@@ -157,6 +155,13 @@ def load_qc_weekly(workbook_path: str | Path) -> list[dict]:
     path = Path(workbook_path)
     if not path.is_file():
         raise FileNotFoundError(f"workbook not found: {path}")
+    try:
+        from openpyxl import load_workbook
+    except ImportError as exc:
+        raise ValueError(
+            "reading workbooks needs the declared 'openpyxl' dependency; "
+            "install the package with its dependencies"
+        ) from exc
     book = load_workbook(filename=str(path), read_only=True, data_only=True)
     try:
         if QC_SHEET not in book.sheetnames:

@@ -148,7 +148,54 @@ def write_csv(path: Path, rows, fields=None):
         w.writerows(rows)
 
 
-def main():
+def check_recorded() -> int:
+    """Verify recorded audit outputs without regenerating them.
+
+    Recomputes source-file hashes and compares them to the recorded
+    checksums.csv, and requires audit.json status PASS. CSV input is
+    read with universal newlines so CRLF/LF platform differences never
+    count as verification failures.
+    """
+    failures = []
+    recorded = {}
+    cpath = OUT / "checksums.csv"
+    if not cpath.is_file():
+        return _fail(["checksums.csv not recorded; run the audit once to generate it"])
+    with cpath.open("r", encoding="utf-8", newline="") as f:
+        for row in csv.DictReader(f):
+            recorded[row["path"]] = row
+    for rel, row in recorded.items():
+        if row.get("status") == "MISSING":
+            failures.append(f"recorded missing file: {rel}")
+            continue
+        path = ROOT / rel
+        if not path.is_file():
+            failures.append(f"file vanished: {rel}")
+        elif sha256(path) != row.get("sha256", ""):
+            failures.append(f"hash mismatch: {rel}")
+    aj = OUT / "audit.json"
+    if not aj.is_file():
+        failures.append("audit.json not recorded")
+    else:
+        try:
+            status = json.loads(aj.read_text(encoding="utf-8"))["status"]
+        except (ValueError, KeyError) as exc:
+            failures.append(f"audit.json unreadable: {exc}")
+        else:
+            if status != "PASS":
+                failures.append(f"recorded audit status is {status}, not PASS")
+    return _fail(failures)
+
+
+def _fail(failures) -> int:
+    print(json.dumps({"status": "PASS" if not failures else "FAIL", "failures": failures}, indent=2))
+    return 0 if not failures else 1
+
+
+def main(argv=None):
+    check_only = "--check" in (argv or sys.argv[1:])
+    if check_only:
+        return check_recorded()
     failures = []
     report = {"audit_version": "v0.1", "files": {}, "workbook": {}, "crosswalk": {}, "weekly_index": {}}
 
@@ -293,7 +340,9 @@ def main():
 
     report["failures"] = failures
     report["status"] = "PASS" if not failures else "FAIL"
-    (OUT / "audit.json").write_text(json.dumps(report, indent=2, ensure_ascii=False), encoding="utf-8")
+    (OUT / "audit.json").write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8", newline="\n")
 
     md = [
         "# v0.1 machine audit", "",
@@ -308,15 +357,15 @@ def main():
         f"- Official Quezon City PSGC barangays: {len(qc_official):,}",
         f"- Crosswalk matches: {len(crosswalk) - len(unmatched_dataset):,}/142", "",
         "## Outputs", "",
-        "- `checksums.csv` — SHA-256 and byte size for audited source files",
-        "- `missingness.csv` — workbook cell missingness by sheet/column",
-        "- `barangay_crosswalk.csv` — dataset-to-PSGC mapping",
-        "- `weekly_*.csv` — year/group week-key diagnostics",
-        "- `audit.json` — machine-readable audit result", "",
+        "- `checksums.csv` : SHA-256 and byte size for audited source files",
+        "- `missingness.csv` : workbook cell missingness by sheet/column",
+        "- `barangay_crosswalk.csv` : dataset-to-PSGC mapping",
+        "- `weekly_*.csv` : year/group week-key diagnostics",
+        "- `audit.json` : machine-readable audit result", "",
     ]
     if failures:
         md += ["## Failures", ""] + [f"- {x}" for x in failures] + [""]
-    (OUT / "README.md").write_text("\n".join(md), encoding="utf-8")
+    (OUT / "README.md").write_text("\n".join(md), encoding="utf-8", newline="\n")
 
     print(json.dumps(report, indent=2, ensure_ascii=False))
     return 0 if not failures else 1

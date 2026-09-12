@@ -29,6 +29,8 @@ from typing import Sequence
 
 import numpy as np
 
+from .observe import expected_cases
+from .climate import ClimateDriver, climate_factor_bounds
 from .params import InitialState, Params
 from .simulate import simulate
 
@@ -40,32 +42,11 @@ def expected_reported(
 ) -> list[float]:
     """Return expected reported cases from weekly human incidence.
 
-    Local copy of the calibrate helper so scenarios never import
-    observation code. Weeks before delay report 0.0. Bad rho or delay
-    raises ValueError.
+    Shared implementation: delegates to observe.expected_cases so every
+    entry point uses one report mapping. Weeks before delay report 0.0.
+    Bad rho or delay raises ValueError.
     """
-    try:
-        r = float(rho)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"rho must be a number, got {rho!r}") from exc
-    if not math.isfinite(r) or r < 0.0 or r > 1.0:
-        raise ValueError(f"rho must be in [0, 1], got {rho!r}")
-    try:
-        d = int(delay_weeks)
-    except (TypeError, ValueError) as exc:
-        raise ValueError(f"delay_weeks must be an integer, got {delay_weeks!r}") from exc
-    if d != delay_weeks and not (isinstance(delay_weeks, float) and d == delay_weeks):
-        raise ValueError(f"delay_weeks must be a whole number, got {delay_weeks!r}")
-    if d < 0:
-        raise ValueError(f"delay_weeks must be >= 0, got {d}")
-    vals = list(weekly_h_inf)
-    out = [0.0] * len(vals)
-    for w, v in enumerate(vals):
-        if v is None or not math.isfinite(float(v)) or float(v) < 0.0:
-            raise ValueError(f"weekly values must be finite and >= 0, got {v!r}")
-        if w >= d:
-            out[w] = r * float(vals[w - d])
-    return out
+    return [float(v) for v in expected_cases(weekly_h_inf, rho, delay_weeks)]
 
 
 @dataclass(frozen=True)
@@ -116,6 +97,9 @@ class Intervention:
         """Rebuild an Intervention from to_dict output. Bad input raises."""
         if not isinstance(data, dict):
             raise ValueError(f"intervention must be a dict, got {data!r}")
+        unknown = set(data) - {"kind", "start_week", "end_week", "factor"}
+        if unknown:
+            raise ValueError(f"intervention has unknown keys {sorted(unknown)}")
         try:
             return cls(
                 kind=data["kind"],
@@ -125,14 +109,30 @@ class Intervention:
             )
         except KeyError as exc:
             raise ValueError(f"intervention missing key {exc}") from exc
+        except TypeError as exc:
+            raise ValueError(f"intervention has bad field types: {exc}") from exc
+
+
+def _in_bounds(f: float) -> bool:
+    """Return True when f lies inside the shared climate factor bounds."""
+    lo, hi = climate_factor_bounds()
+    return lo <= f <= hi
 
 
 def _check_climate(climate, n_weeks: int) -> list[float]:
-    """Return per-week climate beta factors or raise ValueError."""
+    """Return per-week climate beta factors or raise ValueError.
+
+    Bounds are the shared climate factor bounds from climate.py, so a
+    Scenario climate can never smuggle a multiplier the ClimateDriver
+    would reject. Anything else raises ValueError.
+    """
     if climate is None:
         return [1.0] * n_weeks
+    if isinstance(climate, ClimateDriver):
+        return [float(climate.get_multiplier(w)) for w in range(n_weeks)]
     if not isinstance(climate, dict) or set(climate) != {"beta_mult"}:
-        raise ValueError('climate must be None or {"beta_mult": [...]}')
+        raise ValueError('climate must be None, a ClimateDriver, or {"beta_mult": [...]}')
+    lo, hi = climate_factor_bounds()
     mults = list(climate["beta_mult"])
     if len(mults) != n_weeks:
         raise ValueError(f"climate beta_mult needs {n_weeks} entries, got {len(mults)}")
@@ -142,8 +142,8 @@ def _check_climate(climate, n_weeks: int) -> list[float]:
             f = float(m)
         except (TypeError, ValueError) as exc:
             raise ValueError(f"climate factors must be numbers, got {m!r}") from exc
-        if not math.isfinite(f) or f <= 0.0:
-            raise ValueError(f"climate factors must be finite and > 0, got {m!r}")
+        if not math.isfinite(f) or not _in_bounds(f):
+            raise ValueError(f"climate factors must lie in [{lo}, {hi}], got {m!r}")
         out.append(f)
     return out
 
@@ -161,6 +161,22 @@ class Scenario:
     delay_weeks: int = 0
     climate: dict | None = None
     interventions: list = field(default_factory=list)
+
+    def __post_init__(self) -> None:
+        """Normalize a ClimateDriver climate to a beta_mult dict once.
+
+        Drivers carry their own lag, so expanding them here keeps every
+        downstream path (validate, to_dict, run_id, run) on the single
+        _check_climate bounds contract. A driver shorter than the run
+        raises here instead of mid-run.
+        """
+        if isinstance(self.climate, ClimateDriver):
+            n = self.n_weeks()
+            try:
+                mults = [float(self.climate.get_multiplier(w)) for w in range(n)]
+            except IndexError as exc:
+                raise ValueError(f"climate driver too short for {n} weeks: {exc}") from exc
+            object.__setattr__(self, "climate", {"beta_mult": mults})
 
     def n_weeks(self) -> int:
         """Return whole weeks in this run. Raises on non-multiple of 7."""
@@ -229,9 +245,19 @@ class Scenario:
 
     @classmethod
     def from_dict(cls, data: dict) -> "Scenario":
-        """Rebuild a Scenario from to_dict output. Bad input raises."""
+        """Rebuild a Scenario from to_dict output. Bad input raises.
+
+        Unknown top-level keys are rejected: silently ignoring a
+        misspelled field (for example rho vs reporting_fraction) would
+        run a different model than the author intended.
+        """
         if not isinstance(data, dict):
             raise ValueError(f"scenario must be a dict, got {type(data).__name__}")
+        known = {"name", "params", "init", "days", "dt", "rho",
+                 "delay_weeks", "climate", "interventions"}
+        unknown = set(data) - known
+        if unknown:
+            raise ValueError(f"scenario has unknown keys {sorted(unknown)}")
         try:
             params = Params(**data["params"])
             init = InitialState(**data["init"])
@@ -249,6 +275,8 @@ class Scenario:
             )
         except KeyError as exc:
             raise ValueError(f"scenario missing key {exc}") from exc
+        except TypeError as exc:
+            raise ValueError(f"scenario has a non-object section: {exc}") from exc
 
     @property
     def run_id(self) -> str:
@@ -259,7 +287,13 @@ class Scenario:
 
 @dataclass
 class ScenarioResult:
-    """Outputs of one scenario run."""
+    """Outputs of one scenario run.
+
+    weekly_h_inf and expected_reported are the headline series. The daily
+    compartment trajectories (times plus S_h .. I_m, one row per day
+    0..days) are kept so clients never need to re-derive state paths
+    from weekly flows.
+    """
 
     run_id: str
     name: str
@@ -267,6 +301,15 @@ class ScenarioResult:
     expected_reported: np.ndarray
     days: int
     dt: float
+    scenario: dict = field(default_factory=dict)
+    times: np.ndarray = field(default_factory=lambda: np.empty(0))
+    S_h: np.ndarray = field(default_factory=lambda: np.empty(0))
+    E_h: np.ndarray = field(default_factory=lambda: np.empty(0))
+    I_h: np.ndarray = field(default_factory=lambda: np.empty(0))
+    R_h: np.ndarray = field(default_factory=lambda: np.empty(0))
+    S_m: np.ndarray = field(default_factory=lambda: np.empty(0))
+    E_m: np.ndarray = field(default_factory=lambda: np.empty(0))
+    I_m: np.ndarray = field(default_factory=lambda: np.empty(0))
 
 
 def run_scenario(scenario: Scenario) -> ScenarioResult:
@@ -299,6 +342,7 @@ def run_scenario(scenario: Scenario) -> ScenarioResult:
         for k in ("S_h", "E_h", "I_h", "R_h", "S_m", "E_m", "I_m")
     }
     week_inf: list[float] = []
+    traj: dict[str, list[np.ndarray]] = {k: [] for k in cur}
     for w in range(n_weeks):
         for fac in sus_moves.get(w, []):
             move = (1.0 - fac) * cur["S_h"]
@@ -312,9 +356,12 @@ def run_scenario(scenario: Scenario) -> ScenarioResult:
         week_init = InitialState(**cur)
         res = simulate(week_params, week_init, days=7, dt=float(scenario.dt))
         week_inf.append(float(res.weekly_h_inf[0]))
+        skip = 0 if w == 0 else 1  # drop the duplicated joint day
         for k in cur:
+            traj[k].append(getattr(res, k)[skip:])
             cur[k] = float(getattr(res, k)[7])
     exp = expected_reported(week_inf, scenario.rho, scenario.delay_weeks)
+    cat = np.concatenate
     return ScenarioResult(
         run_id=scenario.run_id,
         name=scenario.name,
@@ -322,4 +369,13 @@ def run_scenario(scenario: Scenario) -> ScenarioResult:
         expected_reported=np.asarray(exp, dtype=float),
         days=int(scenario.days),
         dt=float(scenario.dt),
+        times=np.arange(int(scenario.days) + 1, dtype=float),
+        S_h=cat(traj["S_h"]),
+        E_h=cat(traj["E_h"]),
+        I_h=cat(traj["I_h"]),
+        R_h=cat(traj["R_h"]),
+        S_m=cat(traj["S_m"]),
+        E_m=cat(traj["E_m"]),
+        I_m=cat(traj["I_m"]),
+        scenario=scenario.to_dict(),
     )

@@ -104,6 +104,23 @@ Important data limits include:
 
 Dengue SEIR-QC is a research simulation system. It is not an operational public-health forecasting service and does not replace official health guidance or surveillance decisions.
 
+## Install and run
+
+Requires Python 3.12 or later. Pinned verification versions live in
+`requirements.lock`.
+
+```
+pip install -e .[dev]
+python -m pytest tests/ -q
+seir-qc demo
+seir-qc run examples/baseline.json
+seir-qc serve
+```
+
+`seir-qc serve` binds loopback (`127.0.0.1:8000`) and exposes the same
+engine through `GET /health`, `GET /api/v1/baseline`,
+`POST /api/v1/run`, and the static GUI at `/`.
+
 ## License
 
 Original project code and project documentation are licensed under the [Apache License 2.0](LICENSE).

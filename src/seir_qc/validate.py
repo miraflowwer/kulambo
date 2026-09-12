@@ -1,13 +1,17 @@
 """Holdout and error metrics for the v0.6 milestone.
 
 Splits respect chronology: the fit window always ends before the test
-window starts. Only stdlib plus numpy are used.
+window starts. Pairing of observed and expected values follows the single
+shared rule in observe.valid_pairs (observed None skipped, NaN raises).
+Only stdlib plus numpy are used.
 """
 
 from __future__ import annotations
 
 import math
 from typing import Iterator, Sequence
+
+from .observe import valid_pairs
 
 
 def temporal_holdout_split(n_weeks: int, n_hold: int) -> tuple[list, list]:
@@ -69,40 +73,28 @@ def rolling_origin(
         yield list(range(end)), [end]
 
 
-def _overlap(observed: Sequence, expected: Sequence) -> tuple[list, list]:
-    """Return (obs, exp) float pairs skipping missing observed entries."""
+def _overlap(observed: Sequence, expected: Sequence) -> tuple[list, list, list]:
+    """Return (obs, exp) floats plus original week indexes of valid pairs.
+
+    Uses the shared observe.valid_pairs rule. Returns (obs, exp, idx)
+    where idx holds the original positions, so timing metrics stay on the
+    source axis when weeks are missing.
+    """
     obs = list(observed)
     exp = list(expected)
-    if len(obs) != len(exp):
-        raise ValueError(f"length mismatch: {len(obs)} observed vs {len(exp)} expected")
+    pairs = valid_pairs(obs, exp)
     o_out: list[float] = []
     e_out: list[float] = []
-    for o, e in zip(obs, exp):
+    idx: list[int] = []
+    pos = 0
+    for i, o in enumerate(obs):
         if o is None:
             continue
-        try:
-            of = float(o)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"observed values must be numbers or None, got {o!r}") from exc
-        if not math.isfinite(of):
-            if math.isnan(of):
-                continue
-            raise ValueError(f"observed values must be finite or None, got {o!r}")
-        if of < 0.0:
-            raise ValueError(f"observed values must be >= 0, got {o!r}")
-        if e is None:
-            raise ValueError("expected values must not be None")
-        try:
-            ef = float(e)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"expected values must be numbers, got {e!r}") from exc
-        if not math.isfinite(ef) or ef < 0.0:
-            raise ValueError(f"expected values must be finite and >= 0, got {e!r}")
-        o_out.append(of)
-        e_out.append(ef)
-    if not o_out:
-        raise ValueError("no overlapping non-missing weeks")
-    return o_out, e_out
+        o_out.append(pairs[pos][0])
+        e_out.append(pairs[pos][1])
+        idx.append(i)
+        pos += 1
+    return o_out, e_out, idx
 
 
 def _ranks(vals: Sequence[float]) -> list[float]:
@@ -144,11 +136,15 @@ def metrics(observed: Sequence, expected: Sequence) -> dict:
     """Return forecast error metrics over overlapping non-missing weeks.
 
     Keys: mae and rmse in cases per week, total_ratio (sum expected over
-    sum observed), peak_week_error in weeks (pred peak minus true peak),
-    peak_magnitude_error in cases, spearman rank correlation, n weeks used.
-    A perfect forecast gives mae 0, rmse 0, ratio 1, peak errors 0.
+    sum observed), peak_week_error in weeks (pred peak minus true peak,
+    measured on the original week axis so missing weeks never compress
+    timing), peak_magnitude_error in cases, spearman rank correlation,
+    n weeks used. Peaks are located among observed weeks only; a
+    prediction whose maximum falls in an unobserved week is assessed at
+    its maximum over observed weeks, which is documented here. A perfect
+    forecast gives mae 0, rmse 0, ratio 1, peak errors 0.
     """
-    o, e = _overlap(observed, expected)
+    o, e, idx = _overlap(observed, expected)
     n = len(o)
     err = [x - y for x, y in zip(e, o)]
     mae = sum(abs(v) for v in err) / n
@@ -165,7 +161,7 @@ def metrics(observed: Sequence, expected: Sequence) -> dict:
         "mae": float(mae),
         "rmse": float(rmse),
         "total_ratio": float(ratio),
-        "peak_week_error": int(peak_e - peak_o),
+        "peak_week_error": int(idx[peak_e] - idx[peak_o]),
         "peak_magnitude_error": float(e[peak_e] - o[peak_o]),
         "spearman": float(_spearman(o, e)),
         "n": int(n),
@@ -204,6 +200,6 @@ def mean_forecast(train: Sequence, n: int) -> list[float]:
 
 
 def residuals(observed: Sequence, expected: Sequence) -> list[float]:
-    """Return observed minus expected per week, skipping missing weeks."""
-    o, e = _overlap(observed, expected)
+    """Return observed minus expected per valid week, on the shared rule."""
+    o, e, _ = _overlap(observed, expected)
     return [float(x - y) for x, y in zip(o, e)]

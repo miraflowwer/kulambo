@@ -2,76 +2,110 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>SEIR-QC v1.0 — Dengue Engine</title>
+<title>SEIR-QC v1.0 - Dengue Engine</title>
 <style>
 body{font-family:Tahoma,Verdana,sans-serif;background:#f0f0f0;color:#111;margin:0}
 header{background:#1a3a5f;color:#fff;padding:8px 14px;font-size:15px}
 #bar{background:#d4d0c8;padding:6px 10px;border-bottom:2px outset #fff}
-button{font-family:inherit;font-size:12px;padding:3px 12px}
-main{display:flex;gap:10px;padding:10px}
-section{background:#fff;border:2px outset #fff;padding:10px;flex:1}
+button{font-family:inherit;font-size:12px;padding:3px 12px;margin-right:4px}
+main{padding:10px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;gap:10px}
+section{background:#fff;border:2px outset #fff;padding:10px;flex:1;min-width:0}
 h2{font-size:13px;margin:0 0 8px;color:#1a3a5f}
-textarea{width:100%;height:180px;font-family:Consolas,monospace;font-size:11px}
-table{border-collapse:collapse;font-size:11px;width:100%}
+textarea{width:100%;height:220px;font-family:Consolas,monospace;font-size:11px;box-sizing:border-box}
+table{border-collapse:collapse;font-size:11px}
 td,th{border:1px solid #999;padding:2px 6px;text-align:right}
 th{background:#1a3a5f;color:#fff}
-#warn{background:#fff3cd;border:1px solid #c90;padding:6px;font-size:12px;display:none}
-canvas{width:100%;height:180px;border:1px solid #999;background:#fafafa}
- small{color:#555}
+#warn{background:#fff3cd;border:1px solid #c90;padding:6px;font-size:12px;display:none;margin:0 10px}
+#err{background:#fdd;border:1px solid #c00;padding:6px;font-size:12px;display:none;margin:0 10px}
+canvas{width:100%;height:200px;border:1px solid #999;background:#fafafa}
+small{color:#555}
+.legend{font-size:11px}
+.legend span{margin-right:10px}
 </style>
 </head>
 <body>
-<header>SEIR-QC v1.0 — Dengue SEIR-SEI Engine (local only)</header>
+<header>SEIR-QC v1.0 - Dengue SEIR-SEI Engine (local only, no math in browser)</header>
 <div id="bar">
-<button id="run">Run</button>
-<button id="demo">Demo baseline</button>
-<span><small>POSTs scenario JSON to <code>/api/v1/run</code>. No math in browser; engine computes.</small></span>
+<button id="bBase">1 Load baseline</button>
+<button id="bRun">2 Run scenario</button>
+<button id="bPin">3 Pin as A</button>
+<button id="bCmp">4 Compare A vs current</button>
+<button id="bDl">Download result JSON</button>
+<span><small>Engine computes via <code>POST /api/v1/run</code>. A/B compares expected reported cases.</small></span>
 </div>
+<div id="err"></div>
 <div id="warn"></div>
 <main>
+<div class="row">
 <section>
-<h2>Setup — scenario JSON (units in labels)</h2>
+<h2>Setup - scenario JSON (units in labels)</h2>
 <textarea id="scn" spellcheck="false">{}</textarea>
-<p><small>params: beta_mh, beta_hm (1/day), sigma_h, gamma_h, sigma_m, mu_m (1/day), Lambda_m (mosquitoes/day), N_h (persons). init: persons/mosquitoes. rho in [0,1], delay_weeks whole weeks, climate beta_mult per week or null.</small></p>
+<p><small>params: beta_mh, beta_hm (1/day), sigma_h, gamma_h, sigma_m, mu_m (1/day), Lambda_m (mosquitoes/day), N_h (persons). init counts in persons/mosquitoes. rho in [0,1], delay_weeks whole weeks. climate: null or {"beta_mult": [...]}, each factor within engine bounds. interventions: reduce_beta / reduce_recruitment / reduce_susceptible with [start_week, end_week) and factor in (0,1]. Unknown keys are rejected.</small></p>
 </section>
 <section>
-<h2>Results — weekly expected reported cases</h2>
-<canvas id="plot" width="520" height="180"></canvas>
+<h2>Results - weekly expected reported cases</h2>
+<canvas id="plotW" width="520" height="200"></canvas>
+<div class="legend" id="legW"></div>
 <table id="tbl"><tr><th>week</th><th>h_inf</th><th>reported</th></tr></table>
 <p><small id="meta"></small></p>
 </section>
+</div>
+<div class="row">
+<section>
+<h2>Trajectories - humans S/E/I/R (persons by day)</h2>
+<canvas id="plotH" width="520" height="200"></canvas>
+<div class="legend"><span style="color:#1a3a5f">S_h</span><span style="color:#c90">E_h</span><span style="color:#c00">I_h</span><span style="color:#2b8a3e">R_h</span></div>
+</section>
+<section>
+<h2>Trajectories - mosquitoes S/E/I (counts by day)</h2>
+<canvas id="plotM" width="520" height="200"></canvas>
+<div class="legend"><span style="color:#1a3a5f">S_m</span><span style="color:#c90">E_m</span><span style="color:#c00">I_m</span></div>
+</section>
+</div>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-function warn(m){const w=$('warn');w.style.display=m?'block':'none';w.textContent=m||'';}
+let cur=null,pinned=null;
+function show(el,m){const e=$(el);e.style.display=m?'block':'none';e.textContent=m||'';}
 async function post(scn){
-  warn('');
+  show('err','');show('warn','');
   let r=await fetch('/api/v1/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(scn)});
   let j=await r.json();
   if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
   return j;
 }
-function show(j){
-  $('meta').textContent=`run ${j.run_id.slice(0,8)} · engine ${j.engine_version} · app ${j.app_version} · ${j.days}d dt=${j.dt}`;
+function line(ctx,xs,ys,color){
+  ctx.strokeStyle=color;ctx.beginPath();
+  ys.forEach((v,i)=>{const px=8+i*(ctx.canvas.width-16)/(ys.length-1||1),py=ctx.canvas.height-10-(v/xs)*(ctx.canvas.height-20);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});
+  ctx.stroke();
+}
+function showRes(j,label){
+  cur=j;
+  $('meta').textContent=`${label||'run'} ${j.run_id.slice(0,8)} · engine ${j.engine_version} · app ${j.app_version} · ${j.days}d dt=${j.dt}`;
   let t='<tr><th>week</th><th>h_inf</th><th>reported</th></tr>';
   j.weekly_h_inf.forEach((v,i)=>{t+=`<tr><td>${i}</td><td>${v.toFixed(1)}</td><td>${j.expected_reported[i].toFixed(1)}</td></tr>`;});
   $('tbl').innerHTML=t;
-  const c=$('plot'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
-  const s=j.expected_reported,mx=Math.max(...s,1);
-  x.strokeStyle='#1a3a5f';x.beginPath();
-  s.forEach((v,i)=>{const px=8+i*(c.width-16)/(s.length-1||1),py=c.height-10-(v/mx)*(c.height-20);i?x.lineTo(px,py):x.moveTo(px,py);});
-  x.stroke();
-  if(s.every(v=>v===0))warn('Warning: all expected reported cases are zero. Check rho and transmission params.');
+  const c=$('plotW'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  line(x,Math.max(...j.expected_reported,1),j.expected_reported,'#1a3a5f');
+  if(pinned&&label==='B'){line(x,Math.max(...pinned.expected_reported,...j.expected_reported,1),pinned.expected_reported,'#c00');
+    $('legW').innerHTML='<span style="color:#1a3a5f">B current</span><span style="color:#c00">A pinned</span>';}
+  else $('legW').innerHTML='<span style="color:#1a3a5f">expected reported</span>';
+  if(j.trajectories){
+    const T=j.trajectories,h=$('plotH').getContext('2d'),m=$('plotM').getContext('2d');
+    h.clearRect(0,0,520,200);m.clearRect(0,0,520,200);
+    const mh=Math.max(...T.S_h,...T.E_h,...T.I_h,...T.R_h,1),mm=Math.max(...T.S_m,...T.E_m,...T.I_m,1);
+    line(h,mh,T.S_h,'#1a3a5f');line(h,mh,T.E_h,'#c90');line(h,mh,T.I_h,'#c00');line(h,mh,T.R_h,'#2b8a3e');
+    line(m,mm,T.S_m,'#1a3a5f');line(m,mm,T.E_m,'#c90');line(m,mm,T.I_m,'#c00');
+  }
+  if(j.expected_reported.every(v=>v===0))show('warn','Warning: all expected reported cases are zero. Check rho and transmission params.');
 }
-$('run').onclick=async()=>{try{show(await post(JSON.parse($('scn').value)));}catch(e){warn('Error: '+e.message);}};
-$('demo').onclick=async()=>{
-  try{
-    const r=await fetch('/api/v1/baseline');const b=await r.json();
-    $('scn').value=JSON.stringify(b,null,1);
-    show(await post(b));
-  }catch(e){warn('Demo failed: '+e.message);}
-};
-fetch('/health').then(r=>r.json()).then(h=>{$('scn').dataset.base='';$('meta').textContent=`engine ${h.engine_version} · ${h.status}`;}).catch(()=>warn('API not reachable. Start: seir-qc serve.'));
+$('bBase').onclick=async()=>{try{const r=await fetch('/api/v1/baseline');const b=await r.json();$('scn').value=JSON.stringify(b,null,1);showRes(await post(b),'baseline');}catch(e){show('err','Error: '+e.message);}};
+$('bRun').onclick=async()=>{try{showRes(await post(JSON.parse($('scn').value)),'run');}catch(e){show('err','Error: '+e.message);}};
+$('bPin').onclick=()=>{if(!cur){show('err','Error: run something first, then pin as A.');return;}pinned=cur;show('err','');$('meta').textContent+=' · pinned as A';};
+$('bCmp').onclick=async()=>{if(!pinned){show('err','Error: pin a run as A first.');return;}try{showRes(await post(JSON.parse($('scn').value)),'B');}catch(e){show('err','Error: '+e.message);}};
+$('bDl').onclick=()=>{if(!cur){show('err','Error: nothing to download yet.');return;}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cur,null,1)],{type:'application/json'}));a.download='seirqc-result.json';a.click();};
+fetch('/health').then(r=>r.json()).then(h=>{$('meta').textContent=`engine ${h.engine_version} · ${h.status}`;}).catch(()=>show('err','API not reachable. Start: seir-qc serve.'));
 </script>
 </body>
 </html>

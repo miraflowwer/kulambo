@@ -8,6 +8,7 @@ not the I_h compartment. See docs/MODEL_SPEC.md for approved equations.
 from .calibrate import FitConfig, calibrate_random_search, expected_reported, objective
 from .climate import (
     ClimateDriver,
+    climate_factor_bounds,
     combined_multiplier,
     disable,
     rain_multiplier,
@@ -59,6 +60,7 @@ __all__ = [
     "baseline_scenario",
     "basic_reproduction_number",
     "calibrate_random_search",
+    "climate_factor_bounds",
     "combined_multiplier",
     "derivatives",
     "disable",

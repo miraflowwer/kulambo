@@ -5,6 +5,15 @@ All multipliers are bounded. Missing climate values become 1.0 only when
 missing_policy is "neutral", else they raise. Missing values are never
 silently set to 0.
 
+Status of the response shapes: the temperature logistic and the rainfall
+saturating curve are provisional illustrative forms, not fitted or cited
+vector-biology relationships (MODEL_SPEC defers temperature dependence of
+vector traits to a future layer). They scale one effective beta_mh, which
+absorbs biting and abundance effects without separating them (cf. Kao and
+Eisenberg 2018, MODEL_SPEC ref 7: practical unidentifiability). Evidence
+workflows requiring an audited basis (for example scripts under scripts/)
+run neutral (disable()) and say so in their outputs.
+
 Lag shifts climate backward only: week i uses climate week i - lag. Weeks
 before the series start use 1.0. Future climate never leaks into past
 weeks. Use disable() for a neutral driver and simulate_with_climate() to
@@ -118,6 +127,16 @@ def rain_multiplier(R, missing_policy: str = "neutral") -> float:
         raise ValueError(f"R must be >= 0 mm/week, got {R!r}")
     val = RAIN_LO + (RAIN_HI - RAIN_LO) * (1.0 - math.exp(-r / RAIN_SCALE_MM))
     return float(min(RAIN_HI, max(RAIN_LO, val)))
+
+
+def climate_factor_bounds() -> tuple[float, float]:
+    """Return the single shared (lo, hi) bounds for climate beta factors.
+
+    Every climate input path (ClimateDriver entries and Scenario
+    {"beta_mult": [...]} dicts) is checked against these bounds, so no
+    caller can smuggle an out-of-range multiplier past the other.
+    """
+    return (MULT_LO, MULT_HI)
 
 
 def combined_multiplier(T, R, missing_policy: str = "neutral") -> float:

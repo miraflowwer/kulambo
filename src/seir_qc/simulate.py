@@ -21,6 +21,14 @@ from .params import InitialState, Params
 ENGINE_VERSION = "0.2.0"
 
 _DEFAULT_DT = 0.25
+MAX_DAYS = 3650
+MIN_DT = 0.01
+# Human conservation tolerance during integration, relative to N_h.
+_CONSERVE_RTOL = 1e-6
+
+
+class NumericalError(ValueError):
+    """Raised when integration leaves the valid numerical domain."""
 
 
 @dataclass
@@ -63,6 +71,8 @@ def _check_days(days: float) -> int:
     n_days = int(round(val))
     if n_days < 1 or abs(val - n_days) > 1e-9:
         raise ValueError(f"days must be a whole number of days, got {days!r}")
+    if n_days > MAX_DAYS:
+        raise ValueError(f"days must be <= {MAX_DAYS}, got {n_days}")
     return n_days
 
 
@@ -78,6 +88,8 @@ def _check_dt(dt: float) -> tuple[float, int]:
         raise ValueError(f"dt must be a number, got {dt!r}") from exc
     if not math.isfinite(val) or val <= 0 or val > 1.0:
         raise ValueError(f"dt must be in (0, 1], got {dt!r}")
+    if val < MIN_DT:
+        raise ValueError(f"dt must be >= {MIN_DT} days, got {val}")
     steps_per_day = int(round(1.0 / val))
     if steps_per_day < 1:
         raise ValueError(f"dt must be in (0, 1], got {dt!r}")
@@ -94,12 +106,44 @@ def _clip_small_negatives(y: np.ndarray) -> None:
     comp[mask] = 0.0
 
 
+def _check_state(
+    y: np.ndarray, prev_cum: np.ndarray, n_h: float, day: int
+) -> None:
+    """Raise NumericalError when the state left the valid domain at a day."""
+    comp = y[:7]
+    if not np.all(np.isfinite(y)):
+        raise NumericalError(f"non-finite state on day {day}; reduce dt or check rates")
+    if np.any(comp < 0.0):
+        names = ("S_h", "E_h", "I_h", "R_h", "S_m", "E_m", "I_m")
+        bad = [name for name, v in zip(names, comp) if v < 0.0]
+        raise NumericalError(
+            f"negative compartments {bad} on day {day}; "
+            "step is unstable for these rates, use a smaller dt"
+        )
+    total = float(comp[0] + comp[1] + comp[2] + comp[3])
+    if abs(total - n_h) > _CONSERVE_RTOL * max(1.0, n_h):
+        raise NumericalError(
+            f"human total {total} drifted from N_h={n_h} on day {day}; "
+            "use a smaller dt"
+        )
+    if np.any(y[7:] < 0.0) or np.any(y[7:] < prev_cum):
+        raise NumericalError(f"flow counters went backward on day {day}")
+
+
 def simulate(params: Params, init: InitialState, days: float, dt: float = _DEFAULT_DT) -> SimResult:
     """Run the deterministic core and return daily plus weekly outputs.
 
     params holds rates and N_h. init holds starting counts. days is the run
-    length in whole days. dt is the fixed RK4 step in days (default 0.25).
+    length in whole days (at most MAX_DAYS). dt is the fixed RK4 step in
+    days (default 0.25, at least MIN_DT, must split one day evenly).
     Same inputs always give identical outputs.
+
+    Numerical domain: explicit fixed-step RK4 is only conditionally stable.
+    Fast rates with a coarse step can overshoot to impossible states. Every
+    daily point is therefore checked for finite nonnegative compartments,
+    human conservation, and monotone flow counters; violations raise
+    NumericalError (a ValueError) naming the day and suggesting a smaller
+    dt. Tiny roundoff in [-NEG_TOL, 0) is still clipped to 0.
     """
     if not isinstance(params, Params):
         raise ValueError(f"params must be a Params, got {type(params).__name__}")
@@ -119,8 +163,10 @@ def simulate(params: Params, init: InitialState, days: float, dt: float = _DEFAU
     n_out = n_days + 1
     hist = np.empty((n_out, N_STATE), dtype=float)
     hist[0] = y
+    n_h = float(params.N_h)
 
     for day in range(1, n_out):
+        prev_cum = y[7:].copy()
         for _ in range(steps_per_day):
             k1 = derivatives(y, params)
             k2 = derivatives(y + 0.5 * step * k1, params)
@@ -128,6 +174,7 @@ def simulate(params: Params, init: InitialState, days: float, dt: float = _DEFAU
             k4 = derivatives(y + step * k3, params)
             y = y + (step / 6.0) * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
             _clip_small_negatives(y)
+        _check_state(y, prev_cum, n_h, day)
         hist[day] = y
 
     times = np.arange(n_out, dtype=float)

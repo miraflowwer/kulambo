@@ -9,7 +9,7 @@ description = "Deterministic SEIR-SEI dengue transmission engine for Quezon City
 readme = "README.md"
 requires-python = ">=3.12"
 license = { text = "Apache-2.0" }
-dependencies = ["numpy"]
+dependencies = ["numpy", "openpyxl"]
 
 [project.optional-dependencies]
 dev = ["pytest"]

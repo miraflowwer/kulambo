@@ -81,7 +81,7 @@ def result_to_dict(res: ScenarioResult) -> dict:
     """Return versioned serializable dict for a ScenarioResult."""
     if not isinstance(res, ScenarioResult):
         raise ValueError("res must be a ScenarioResult")
-    return {
+    out = {
         "api_version": API_VERSION,
         "app_version": APP_VERSION,
         "engine_version": ENGINE_VERSION,
@@ -91,7 +91,15 @@ def result_to_dict(res: ScenarioResult) -> dict:
         "dt": float(res.dt),
         "weekly_h_inf": [float(v) for v in res.weekly_h_inf],
         "expected_reported": [float(v) for v in res.expected_reported],
+        "scenario": dict(res.scenario),
     }
+    if res.times.size:
+        out["trajectories"] = {
+            "times": [float(v) for v in res.times],
+            **{k: [float(v) for v in getattr(res, k)] for k in (
+                "S_h", "E_h", "I_h", "R_h", "S_m", "E_m", "I_m")},
+        }
+    return out
 
 
 def run_dict(data: dict) -> dict:
