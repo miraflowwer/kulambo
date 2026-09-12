@@ -1,0 +1,325 @@
+"""Scenario and intervention runner for the v0.8 milestone.
+
+A Scenario bundles engine inputs (params, init, days, dt) with an
+observation layer (rho, delay_weeks), an optional climate multiplier, and a
+list of interventions. run_scenario() chains simulate() in 7-day blocks so
+weekly multipliers apply exactly to their intended weeks.
+
+Climate contract: None or {"beta_mult": [one finite positive factor per
+week]} scaling beta_mh of that week. Anything else raises ValueError.
+
+Intervention kinds:
+
+- reduce_beta: scale beta_mh by factor during [start_week, end_week).
+- reduce_recruitment: scale Lambda_m by factor during the window.
+- reduce_susceptible: at start_week move (1 - factor) of S_h into R_h once.
+  factor is the fraction kept, in (0, 1]. Human total stays at N_h.
+
+Only stdlib plus numpy are used.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import hashlib
+import json
+import math
+from dataclasses import dataclass, field
+from typing import Sequence
+
+import numpy as np
+
+from .params import InitialState, Params
+from .simulate import simulate
+
+_KINDS = ("reduce_beta", "reduce_recruitment", "reduce_susceptible")
+
+
+def expected_reported(
+    weekly_h_inf: Sequence[float], rho: float, delay_weeks: int
+) -> list[float]:
+    """Return expected reported cases from weekly human incidence.
+
+    Local copy of the calibrate helper so scenarios never import
+    observation code. Weeks before delay report 0.0. Bad rho or delay
+    raises ValueError.
+    """
+    try:
+        r = float(rho)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"rho must be a number, got {rho!r}") from exc
+    if not math.isfinite(r) or r < 0.0 or r > 1.0:
+        raise ValueError(f"rho must be in [0, 1], got {rho!r}")
+    try:
+        d = int(delay_weeks)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"delay_weeks must be an integer, got {delay_weeks!r}") from exc
+    if d != delay_weeks and not (isinstance(delay_weeks, float) and d == delay_weeks):
+        raise ValueError(f"delay_weeks must be a whole number, got {delay_weeks!r}")
+    if d < 0:
+        raise ValueError(f"delay_weeks must be >= 0, got {d}")
+    vals = list(weekly_h_inf)
+    out = [0.0] * len(vals)
+    for w, v in enumerate(vals):
+        if v is None or not math.isfinite(float(v)) or float(v) < 0.0:
+            raise ValueError(f"weekly values must be finite and >= 0, got {v!r}")
+        if w >= d:
+            out[w] = r * float(vals[w - d])
+    return out
+
+
+@dataclass(frozen=True)
+class Intervention:
+    """One dated control action inside a scenario run.
+
+    kind is one of reduce_beta, reduce_recruitment, reduce_susceptible.
+    start_week is inclusive, end_week exclusive, 0-indexed. factor in
+    (0, 1] is the fraction kept (1.0 is a no-op).
+    """
+
+    kind: str
+    start_week: int
+    end_week: int
+    factor: float
+
+    def validate(self, n_weeks: int) -> None:
+        """Check kind, timing, and factor against a run of n_weeks."""
+        if self.kind not in _KINDS:
+            raise ValueError(f"kind must be one of {_KINDS}, got {self.kind!r}")
+        for label, v in (("start_week", self.start_week), ("end_week", self.end_week)):
+            if isinstance(v, bool) or not isinstance(v, int):
+                raise ValueError(f"{label} must be an integer, got {v!r}")
+        try:
+            f = float(self.factor)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"factor must be a number, got {self.factor!r}") from exc
+        if not math.isfinite(f) or f <= 0.0 or f > 1.0:
+            raise ValueError(f"factor must be in (0, 1], got {self.factor!r}")
+        if not isinstance(n_weeks, int) or n_weeks < 1:
+            raise ValueError(f"n_weeks must be an int >= 1, got {n_weeks!r}")
+        if not 0 <= self.start_week < self.end_week <= n_weeks:
+            raise ValueError(
+                f"window [{self.start_week}, {self.end_week}) out of run [0, {n_weeks})"
+            )
+
+    def to_dict(self) -> dict:
+        """Return a JSON-serializable dict of this intervention."""
+        return {
+            "kind": self.kind,
+            "start_week": int(self.start_week),
+            "end_week": int(self.end_week),
+            "factor": float(self.factor),
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Intervention":
+        """Rebuild an Intervention from to_dict output. Bad input raises."""
+        if not isinstance(data, dict):
+            raise ValueError(f"intervention must be a dict, got {data!r}")
+        try:
+            return cls(
+                kind=data["kind"],
+                start_week=data["start_week"],
+                end_week=data["end_week"],
+                factor=data["factor"],
+            )
+        except KeyError as exc:
+            raise ValueError(f"intervention missing key {exc}") from exc
+
+
+def _check_climate(climate, n_weeks: int) -> list[float]:
+    """Return per-week climate beta factors or raise ValueError."""
+    if climate is None:
+        return [1.0] * n_weeks
+    if not isinstance(climate, dict) or set(climate) != {"beta_mult"}:
+        raise ValueError('climate must be None or {"beta_mult": [...]}')
+    mults = list(climate["beta_mult"])
+    if len(mults) != n_weeks:
+        raise ValueError(f"climate beta_mult needs {n_weeks} entries, got {len(mults)}")
+    out = []
+    for m in mults:
+        try:
+            f = float(m)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"climate factors must be numbers, got {m!r}") from exc
+        if not math.isfinite(f) or f <= 0.0:
+            raise ValueError(f"climate factors must be finite and > 0, got {m!r}")
+        out.append(f)
+    return out
+
+
+@dataclass(frozen=True)
+class Scenario:
+    """Full dated configuration for one scenario run."""
+
+    name: str
+    params: Params
+    init: InitialState
+    days: int
+    dt: float = 0.25
+    rho: float = 1.0
+    delay_weeks: int = 0
+    climate: dict | None = None
+    interventions: list = field(default_factory=list)
+
+    def n_weeks(self) -> int:
+        """Return whole weeks in this run. Raises on non-multiple of 7."""
+        if isinstance(self.days, bool) or not isinstance(self.days, int):
+            raise ValueError(f"days must be an integer, got {self.days!r}")
+        if self.days < 7 or self.days % 7 != 0:
+            raise ValueError(f"days must be a positive multiple of 7, got {self.days!r}")
+        return self.days // 7
+
+    def validate(self) -> int:
+        """Check all fields. Return n_weeks. Raises ValueError loudly."""
+        if not isinstance(self.name, str) or not self.name:
+            raise ValueError("name must be a non-empty string")
+        if not isinstance(self.params, Params):
+            raise ValueError("params must be a Params")
+        if not isinstance(self.init, InitialState):
+            raise ValueError("init must be an InitialState")
+        self.init.validate(self.params.N_h)
+        n_weeks = self.n_weeks()
+        try:
+            dt = float(self.dt)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"dt must be a number, got {self.dt!r}") from exc
+        if not math.isfinite(dt) or dt <= 0.0 or dt > 1.0:
+            raise ValueError(f"dt must be in (0, 1], got {self.dt!r}")
+        try:
+            r = float(self.rho)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"rho must be a number, got {self.rho!r}") from exc
+        if not math.isfinite(r) or r < 0.0 or r > 1.0:
+            raise ValueError(f"rho must be in [0, 1], got {self.rho!r}")
+        if isinstance(self.delay_weeks, bool) or not isinstance(self.delay_weeks, int):
+            raise ValueError(f"delay_weeks must be an integer, got {self.delay_weeks!r}")
+        if self.delay_weeks < 0 or self.delay_weeks >= n_weeks:
+            raise ValueError(
+                f"delay_weeks must satisfy 0 <= delay < n_weeks={n_weeks}, "
+                f"got {self.delay_weeks!r}"
+            )
+        _check_climate(self.climate, n_weeks)
+        if not isinstance(self.interventions, list):
+            raise ValueError("interventions must be a list")
+        for iv in self.interventions:
+            if not isinstance(iv, Intervention):
+                raise ValueError("interventions must hold Intervention items")
+            iv.validate(n_weeks)
+        return n_weeks
+
+    def to_dict(self) -> dict:
+        """Return a JSON-serializable dict of this scenario."""
+        self.validate()
+        return {
+            "name": self.name,
+            "params": {k: float(getattr(self.params, k)) for k in (
+                "beta_mh", "beta_hm", "sigma_h", "gamma_h",
+                "sigma_m", "mu_m", "Lambda_m", "N_h")},
+            "init": {k: float(getattr(self.init, k)) for k in (
+                "S_h", "E_h", "I_h", "R_h", "S_m", "E_m", "I_m")},
+            "days": int(self.days),
+            "dt": float(self.dt),
+            "rho": float(self.rho),
+            "delay_weeks": int(self.delay_weeks),
+            "climate": None if self.climate is None else {
+                "beta_mult": [float(v) for v in self.climate["beta_mult"]]},
+            "interventions": [iv.to_dict() for iv in self.interventions],
+        }
+
+    @classmethod
+    def from_dict(cls, data: dict) -> "Scenario":
+        """Rebuild a Scenario from to_dict output. Bad input raises."""
+        if not isinstance(data, dict):
+            raise ValueError(f"scenario must be a dict, got {type(data).__name__}")
+        try:
+            params = Params(**data["params"])
+            init = InitialState(**data["init"])
+            ivs = [Intervention.from_dict(d) for d in data.get("interventions", [])]
+            return cls(
+                name=data["name"],
+                params=params,
+                init=init,
+                days=data["days"],
+                dt=data.get("dt", 0.25),
+                rho=data.get("rho", 1.0),
+                delay_weeks=data.get("delay_weeks", 0),
+                climate=data.get("climate"),
+                interventions=ivs,
+            )
+        except KeyError as exc:
+            raise ValueError(f"scenario missing key {exc}") from exc
+
+    @property
+    def run_id(self) -> str:
+        """Return sha1 of canonical JSON of to_dict."""
+        canon = json.dumps(self.to_dict(), sort_keys=True, separators=(",", ":"))
+        return hashlib.sha1(canon.encode("utf-8")).hexdigest()
+
+
+@dataclass
+class ScenarioResult:
+    """Outputs of one scenario run."""
+
+    run_id: str
+    name: str
+    weekly_h_inf: np.ndarray
+    expected_reported: np.ndarray
+    days: int
+    dt: float
+
+
+def run_scenario(scenario: Scenario) -> ScenarioResult:
+    """Run a scenario by chaining simulate() in 7-day blocks.
+
+    Climate and reduce_beta multiply beta_mh of their week.
+    reduce_recruitment multiplies Lambda_m of its weeks. reduce_susceptible
+    moves (1 - factor) of S_h to R_h at its start week. With no climate and
+    no interventions the weekly series matches simulate() within solver tol.
+    """
+    if not isinstance(scenario, Scenario):
+        raise ValueError(f"scenario must be a Scenario, got {type(scenario).__name__}")
+    n_weeks = scenario.validate()
+    clim = _check_climate(scenario.climate, n_weeks)
+    beta_mult = list(clim)
+    lam_mult = [1.0] * n_weeks
+    sus_moves: dict[int, list[float]] = {}
+    for iv in scenario.interventions:
+        if iv.kind == "reduce_beta":
+            for w in range(iv.start_week, iv.end_week):
+                beta_mult[w] *= float(iv.factor)
+        elif iv.kind == "reduce_recruitment":
+            for w in range(iv.start_week, iv.end_week):
+                lam_mult[w] *= float(iv.factor)
+        else:
+            sus_moves.setdefault(iv.start_week, []).append(float(iv.factor))
+
+    cur = {
+        k: float(getattr(scenario.init, k))
+        for k in ("S_h", "E_h", "I_h", "R_h", "S_m", "E_m", "I_m")
+    }
+    week_inf: list[float] = []
+    for w in range(n_weeks):
+        for fac in sus_moves.get(w, []):
+            move = (1.0 - fac) * cur["S_h"]
+            cur["S_h"] -= move
+            cur["R_h"] += move
+        week_params = dataclasses.replace(
+            scenario.params,
+            beta_mh=scenario.params.beta_mh * beta_mult[w],
+            Lambda_m=scenario.params.Lambda_m * lam_mult[w],
+        )
+        week_init = InitialState(**cur)
+        res = simulate(week_params, week_init, days=7, dt=float(scenario.dt))
+        week_inf.append(float(res.weekly_h_inf[0]))
+        for k in cur:
+            cur[k] = float(getattr(res, k)[7])
+    exp = expected_reported(week_inf, scenario.rho, scenario.delay_weeks)
+    return ScenarioResult(
+        run_id=scenario.run_id,
+        name=scenario.name,
+        weekly_h_inf=np.asarray(week_inf, dtype=float),
+        expected_reported=np.asarray(exp, dtype=float),
+        days=int(scenario.days),
+        dt=float(scenario.dt),
+    )
