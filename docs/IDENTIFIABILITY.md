@@ -66,6 +66,13 @@ For each episode and each `rho` value we run a grid of R0 values from
 means a small outbreak that fades. R0 above 1 means an outbreak that can
 grow.
 
+Counting rule: the complete grid holds 84 profiles (14 episodes times 2
+rho scenarios times 3 ratios) with 59 R0 points each, for 4,956 unique
+evaluations. The 28 primary profiles at ratio 1.0 are the ratio-1.0
+subset of those 84 and are reused from the primary cache, not additional
+runs. Do not sum 4,956 and 1,652 to 6,608; that double-counts the shared
+subset.
+
 For each R0 we:
 
 1. compute the product `B` from the engine R0 formula,

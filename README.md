@@ -121,7 +121,10 @@ A follow-up diagnostic profiles the transmission product
 uses every qualifying episode selected by
 `scripts/fit_qc_episodes.py:select_episodes`, both named reporting
 scenarios (`low_reporting_sensitivity` rho 0.05 and `hospital_biased` rho
-0.20), and beta-ratio sensitivity values 0.1, 1.0, and 10.0. No R0 above
+0.20), and beta-ratio sensitivity values 0.1, 1.0, and 10.0. The complete
+grid is 84 profiles (14 episodes times 2 scenarios times 3 ratios) with
+59 R0 points each, for 4,956 unique evaluations. The 28 primary ratio-1.0
+profiles are the reused ratio-1.0 subset, not additional runs. No R0 above
 1 can reproduce the observed episode size and timing together. Some
 levels match the size and others match the timing, but none matches both at
 the same level. The saved evidence is

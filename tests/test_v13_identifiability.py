@@ -581,3 +581,35 @@ def test_saved_artifact_conclusion_is_stable_under_recomputation():
         fit_weeks=payload["fixed_assumptions"]["fit_weeks"],
     )
     assert recomputed == point
+
+
+def test_evaluation_counts_use_unique_grid_not_double_count():
+    """Lock the unique grid count: 84 profiles times 59 points is 4,956.
+
+    The 28 primary ratio-1.0 profiles are the ratio-1.0 subset reused
+    from the primary cache, not additional evaluations. Summing 4,956
+    and 1,652 to 6,608 would double-count that shared subset.
+    """
+    payload = json.loads(ARTIFACT.read_text(encoding="utf-8"))
+    expected_years = _expected_qualifying_years()
+    n_episodes = len(expected_years)
+    counts = payload["evaluation_counts"]
+    assert counts["primary_profiles"] == n_episodes * len(RHO_SCENARIOS)
+    assert counts["primary_grid_points"] == n_episodes * len(RHO_SCENARIOS) * 59
+    assert counts["ratio_sensitivity_profiles"] == (
+        n_episodes * len(RHO_SCENARIOS) * len(RATIO_SET)
+    )
+    assert counts["ratio_sensitivity_grid_points"] == (
+        n_episodes * len(RHO_SCENARIOS) * len(RATIO_SET) * 59
+    )
+    assert counts["all_ratio_grid_points"] == counts["ratio_sensitivity_grid_points"]
+    assert payload["coverage"]["n_grid_evaluations"] == counts["all_ratio_grid_points"]
+    assert payload["ratio_sensitivity"]["n_grid_evaluations"] == counts[
+        "all_ratio_grid_points"
+    ]
+    # The unique complete grid for the current 14 episodes is 4,956.
+    # The summed 6,608 figure is rejected here because it double-counts.
+    assert counts["all_ratio_grid_points"] == 4956
+    assert counts["all_ratio_grid_points"] != (
+        counts["primary_grid_points"] + counts["ratio_sensitivity_grid_points"]
+    )

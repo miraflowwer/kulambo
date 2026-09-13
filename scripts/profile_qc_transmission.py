@@ -36,6 +36,10 @@ Primary profiles use every complete qualifying calendar year returned by
 the authoritative selection function in scripts/fit_qc_episodes.py. The
 default beta ratio is used for primary profiles. Full ratio sensitivity
 uses every qualifying year, reporting scenario, and ratio in RATIO_SET.
+Counting rule: 14 episodes times 2 rho scenarios times 3 ratios gives 84
+profiles with 59 R0 points each, for 4,956 unique evaluations. The 28
+primary profiles at ratio 1.0 are the ratio-1.0 subset reused from
+primary_cache, not additional runs; 6,608 would double-count that subset.
 
 Available data limits: the repository holds weekly case counts, climate
 variables, and population. It holds no serology, no entomology, and no
