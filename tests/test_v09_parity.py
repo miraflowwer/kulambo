@@ -83,7 +83,10 @@ def test_driver_adapter_feeds_scenario():
     sc = baseline_scenario()
     driver = ClimateDriver.constant(1.2)
     adapted = scenario_with_driver(sc, driver)
-    assert adapted.climate == {"beta_mult": driver_to_beta_mult(driver, sc.n_weeks())}
+    assert adapted.climate == {
+        "beta_mult": driver_to_beta_mult(driver, sc.n_weeks()),
+        "meta": driver.meta(),
+    }
     res = run_scenario(adapted)
     assert res.weekly_h_inf[0] > 0
 

@@ -168,10 +168,10 @@ Final climate forcing variables are defined in the model specification rather th
 |---|---|
 | Source workbook sheet names and documented row counts | Documented by the source dataset; independent pipeline verification pending |
 | Quezon City year-week uniqueness | Documented as 832 weekly rows; independent pipeline verification pending |
-| Source-file checksums | Pending project-level checksum manifest |
+| Source-file checksums | Recorded and verified in `audit/v0.1/checksums.csv` using the canonical text-byte policy |
 | Missing-value counts | Documented by the source dataset; independent pipeline verification pending |
 | 142-barangay code crosswalk | Required before combined PSGC and dengue spatial analysis |
-| Week-index interpretation | Unresolved in the source metadata and required before climate-lag implementation |
+| Week-index interpretation | Fixed 52-block dataset index `WN`, not a strict ISO-week key; climate-lag use still requires a separately selected forcing source |
 | Primary climate variables | Not fixed in the data manifest; defined by the model specification |
 
 ## 13. Source records

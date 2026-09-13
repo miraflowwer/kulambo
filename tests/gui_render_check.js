@@ -25,7 +25,8 @@ function makeCtx(w, h) {
     fillRect(x, y, w2, h2) { this.calls.push({ t: 'call', m: 'fillRect', x, y, w: w2, h: h2 }); } };
 }
 function makeEl(id) {
-  return { id, value: '{}', innerHTML: '', textContent: '', disabled: false,
+  return { id, value: id === 'obsYear' ? '2010' : (id === 'obsWeek' ? '1' : '{}'), innerHTML: '', textContent: '',
+    disabled: id === 'bCancel' || id === 'bAlign',
     style: {}, onclick: null, onchange: null, files: [], width: 520, height: 200,
     _ctx: null, getContext() { this._ctx = makeCtx(520, 200); return this._ctx; },
     click() { if (this.onclick) return this.onclick(); } };
@@ -42,9 +43,9 @@ function pathsOf(ctx) {
 
 async function freshPage(route) {
   const els = {};
-  const ids = ['scn', 'tbl', 'meta', 'legW', 'plotW', 'plotH', 'plotM', 'plotO',
+  const ids = ['scn', 'tbl', 'meta', 'legW', 'legO', 'plotW', 'plotH', 'plotM', 'plotO',
     'err', 'warn', 'syn', 'status', 'bBase', 'bOpen', 'bSave', 'bRun', 'bCancel',
-    'bPin', 'bCmp', 'bObs', 'bDl', 'cfgFile', 'obsMeta'];
+    'bPin', 'bCmp', 'bObs', 'bAlign', 'bDl', 'cfgFile', 'obsYear', 'obsWeek', 'obsMeta'];
   ids.forEach(id => { els[id] = makeEl(id); });
   const seen = [];
   const sandbox = {
@@ -131,6 +132,8 @@ async function main() {
   }));
   const runP = p3.els.bRun.onclick();
   assert.strictEqual(p3.els.bCancel.disabled, false, 'cancel enabled while running');
+  assert.strictEqual(p3.els.bBase.disabled, true, 'baseline disabled while running');
+  assert.strictEqual(p3.els.bCmp.disabled, true, 'compare disabled while running');
   p3.els.bCancel.onclick();
   await runP;
   const runSeen = p3.seen.filter(s => String(s.url).endsWith('/api/v1/run'));
@@ -140,6 +143,7 @@ async function main() {
   assert.ok(abortFired, 'stub observed the abort event');
   assert.ok(/ancell/.test(p3.els.err.textContent), 'cancellation reported');
   assert.strictEqual(p3.els.status.textContent, 'cancelled');
+  assert.strictEqual(p3.els.bBase.disabled, false, 'controls re-enable after cancellation');
   assert.ok(!abortFired || true);
 
   // --- 4. synthetic baseline badge ---
@@ -150,6 +154,23 @@ async function main() {
   assert.ok(/SYNTHETIC BASELINE/.test(p4.els.syn.textContent), 'synthetic badge shown');
   assert.strictEqual(p4.els.syn.style.display, 'block');
 
-  console.log('GUI rendered-comparison checks passed: shared scale, shared axis, stale-clear, cancel, badge.');
+  // --- 5. observed weeks align to the selected calendar start and run axis ---
+  const observed = { sha256: 'c'.repeat(64), weeks: Array.from({ length: 8 }, (_, i) => ({
+    yr: 2010, wn: i + 1, dc_qc: i * 10, flag_covid: 0, flag_plausibility: 0,
+  })) };
+  const p5 = await freshPage(url => {
+    if (String(url).endsWith('/api/v1/run')) return okJson(A);
+    if (String(url).endsWith('/api/v1/observed')) return okJson(observed);
+    return okJson({ status: 'ok', engine_version: '0.2.0' });
+  });
+  p5.els.scn.value = JSON.stringify(A);
+  await p5.els.bRun.onclick();
+  await p5.els.bObs.onclick();
+  assert.ok(/Aligned 8 weeks from 2010W1/.test(p5.els.obsMeta.textContent),
+    'observed data must align to selected calendar start');
+  assert.ok(p5.els.legO.innerHTML.includes('observed DC_QC'),
+    'aligned chart must label observed data');
+
+  console.log('GUI rendered-comparison checks passed: shared scale, shared axis, stale-clear, cancel, badge, aligned observations.');
 }
 main().catch(e => { console.error('GUI CHECK FAILED:', e.message); process.exit(1); });

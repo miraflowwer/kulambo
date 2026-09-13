@@ -1,10 +1,13 @@
-"""Follow-up review regressions: F2/F3/F6/F7/F8 plus NumericalError HTTP path."""
+"""Follow-up review regressions and NumericalError HTTP path."""
 
 import dataclasses
+import importlib.util
 import json
+import shutil
 import threading
 import urllib.error
 import urllib.request
+from pathlib import Path
 
 import pytest
 
@@ -16,7 +19,9 @@ from seir_qc import (
     run_scenario,
 )
 from seir_qc.interface import baseline_scenario, result_to_dict
+from seir_qc.interface import scenario_with_driver
 from seir_qc.scenarios import _check_climate
+import seir_qc.server as server_module
 from seir_qc.server import make_server
 from seir_qc.simulate import MAX_DAYS, NumericalError, simulate
 
@@ -109,6 +114,92 @@ def test_driver_meta_roundtrip_and_scenario_carry():
     sc = dataclasses.replace(baseline_scenario(), days=14, climate=d)
     assert sc.climate["meta"]["source"] == "probe"
     assert sc.climate["beta_mult"] == [1.0, 1.0]
+
+
+def test_driver_adapter_preserves_metadata_in_serialized_result():
+    driver = ClimateDriver.from_multipliers(
+        [1.0] * 8, lag_weeks=1, source="test-source"
+    )
+    result = result_to_dict(
+        run_scenario(scenario_with_driver(baseline_scenario(), driver))
+    )
+    assert result["scenario"]["climate"]["meta"] == driver.meta()
+
+
+def test_audit_hash_normalizes_crlf_split_at_chunk_boundary(tmp_path):
+    path = Path(__file__).resolve().parents[1] / "scripts" / "audit_v0_1.py"
+    spec = importlib.util.spec_from_file_location("audit_v0_1_for_test", path)
+    audit = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(audit)
+
+    ordinary = b"alpha\r\nbeta\r\ngamma\r\n"
+    ordinary_crlf = tmp_path / "ordinary.csv"
+    ordinary_lf = tmp_path / "ordinary-lf.csv"
+    ordinary_crlf.write_bytes(ordinary)
+    ordinary_lf.write_bytes(ordinary.replace(b"\r\n", b"\n"))
+    assert audit.sha256(ordinary_crlf) == audit.sha256(ordinary_lf)
+
+    boundary = b"x" * (1024 * 1024 - 1) + b"\r\nend\r\n"
+    crlf = tmp_path / "boundary.csv"
+    lf = tmp_path / "boundary-lf.csv"
+    crlf.write_bytes(boundary)
+    lf.write_bytes(boundary.replace(b"\r\n", b"\n"))
+    assert audit.sha256(crlf) == audit.sha256(lf)
+
+
+def test_observed_cache_uses_workbook_identity_and_rejects_missing(tmp_path):
+    source = server_module._resolve_workbook(server_module._DEFAULT_WORKBOOK)
+    first_path = tmp_path / "first.xlsx"
+    second_path = tmp_path / "second.xlsx"
+    shutil.copyfile(source, first_path)
+    shutil.copyfile(source, second_path)
+
+    from openpyxl import load_workbook
+
+    book = load_workbook(second_path)
+    try:
+        sheet = book["QC Data"]
+        sheet["C2"] = int(sheet["C2"].value or 0) + 1
+        book.save(second_path)
+    finally:
+        book.close()
+
+    server_module._obs_cache.clear()
+    try:
+        first = server_module._observed(str(first_path))
+        second = server_module._observed(str(second_path))
+        assert first is not second
+        assert first["workbook"] != second["workbook"]
+        assert first["sha256"] != second["sha256"]
+        assert first["weeks"][0]["dc_qc"] != second["weeks"][0]["dc_qc"]
+
+        book = load_workbook(first_path)
+        try:
+            sheet = book["QC Data"]
+            sheet["C2"] = int(sheet["C2"].value or 0) + 2
+            book.save(first_path)
+        finally:
+            book.close()
+        changed = server_module._observed(str(first_path))
+        assert changed["sha256"] != first["sha256"]
+        assert changed["weeks"][0]["dc_qc"] != first["weeks"][0]["dc_qc"]
+
+        with pytest.raises(FileNotFoundError):
+            server_module._observed(str(tmp_path / "missing.xlsx"))
+    finally:
+        server_module._obs_cache.clear()
+
+
+def test_fit_artifact_explains_failed_gate_without_susceptible_depletion():
+    path = Path(__file__).resolve().parents[1] / "reference" / "qc_episodes_fit.json"
+    payload = json.loads(path.read_text(encoding="utf-8"))
+    assert payload["gate_verdict"].startswith("FAIL:")
+    assert "subcritical" in payload["interpretation"]
+    assert "not with depletion of the susceptible pool" in payload["interpretation"]
+    assert payload["diagnostics"]["winner_basic_reproduction_number_max"] < 1.0
+    assert payload["diagnostics"]["winner_holdout_susceptible_fraction_min"] > 0.998
+    assert all("trajectory_diagnostics" in episode for episode in payload["episodes"])
 
 
 def test_result_dict_carries_engine_version_and_scenario():

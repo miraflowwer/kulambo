@@ -34,7 +34,8 @@ tests/test_v11_gui_render.py):
 - Scenario duration capped at the core 3650-day maximum before any
   allocation or looping (F3)
 - Daily trajectories record post-intervention boundary states, so
-  susceptible-removal events appear at their actual week (F8)
+  susceptible-removal events appear at their actual week; no separate
+  pre-event event record is exported (F8)
 - Episode fit protocol completed: all-seed holdout, train/holdout rank
   stability, residual diagnostics, search-history identifiability
   correlations, boundary-hit flags, full OAT plus fixed-rate and
@@ -48,16 +49,33 @@ tests/test_v11_gui_render.py):
   to_dict/from_dict roundtrip; scenario climate records driver meta;
   results carry their own engine_version; requirements.lock is the full
   transitive closure (F7)
+- The public climate adapter now preserves driver metadata in serialized
+  effective scenarios (R1)
+- Text checksum normalization carries a boundary CR across streaming chunks,
+  and the boundary case has a regression test (R2)
+- Observed-workbook caching is keyed by canonical path and current content
+  hash, with distinct-source, source-change, and missing-source coverage (R3)
+- QC fit artifacts report subcritical-transmission trajectory diagnostics;
+  the explanation no longer attributes holdout decay to susceptible-pool
+  depletion, and the validation gate remains FAIL (R4)
+- The GUI can align observed QC weeks to a selected calendar start and
+  disables competing run controls while a request is active
 
 Honest gate status: the episode fits beat the naive holdout baseline in
-1/14 episodes and the saved gate_verdict is FAIL (single-serotype
-episodes collapse toward zero on 12-week holdout per MODEL_SPEC s42).
-The artifact documents the failure; it is not claimed as a passed
-validation gate.
+1/14 episodes and the saved gate_verdict is FAIL. Winner replay
+diagnostics show subcritical transmission under the configured fixed
+rates and search bounds, while more than 99.87% of the modeled human
+population remains susceptible at holdout end. The artifact documents
+the failure; it is not claimed as a passed validation gate or as evidence
+that a biological model extension is required.
 
 Known limits: no production defaults; episode fits are analysis
 snapshots with a stated R_h 0 boundary condition, not forecasts;
 climate shapes are provisional and evidence runs use neutral forcing.
+
+The package version and GUI milestone label identify the v1.0 engine
+contract. They do not certify this branch as a research-grade validated
+release while the saved episode validation gate is FAIL.
 
 ## v1.0.0 - 2026-09-12
 

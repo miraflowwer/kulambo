@@ -47,6 +47,13 @@
     ],
     "train_weeks": 40
   },
+  "diagnostics": {
+    "maximum_basic_reproduction_number_from_beta_bounds": 0.3034956519153467,
+    "winner_basic_reproduction_number_max": 0.28227452202137426,
+    "winner_basic_reproduction_number_min": 0.27467499979828663,
+    "winner_holdout_end_infectious_mosquitoes_max_abs": 2.6367402976984638e-12,
+    "winner_holdout_susceptible_fraction_min": 0.9987129142685378
+  },
   "engine_version": "0.2.0",
   "episodes": [
     {
@@ -73,7 +80,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 5.7430884999994305,
+      "fit_seconds": 7.857413600002474,
       "holdout_metrics": {
         "mae": 70.08333333207722,
         "n": 12,
@@ -189,6 +196,19 @@
         "variance": 9699.354046256049
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -223,7 +243,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 12.321215500000108,
+      "fit_seconds": 12.390195799998764,
       "holdout_metrics": {
         "mae": 50.74999999874388,
         "n": 12,
@@ -339,6 +359,19 @@
         "variance": 16271.56324381515
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -373,7 +406,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 12.65300049999496,
+      "fit_seconds": 11.997272300002805,
       "holdout_metrics": {
         "mae": 94.08333333219794,
         "n": 12,
@@ -489,6 +522,19 @@
         "variance": 14831.676685168608
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.27467499979828663,
+        "holdout_end_infectious_humans": 1.2709624434154284e-11,
+        "holdout_end_infectious_mosquitoes": 2.0295524050729143e-12,
+        "holdout_end_susceptible_fraction": 0.9987129142685378,
+        "holdout_expected_reported_total": 1.3624695091114246e-08,
+        "initial_infectious_humans": 1850.8947832862464,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9988748635377026,
+        "train_end_infectious_humans": 1.9932727253378633e-08,
+        "train_end_infectious_mosquitoes": 3.1829826873594437e-09,
+        "train_end_susceptible_fraction": 0.9987129142685425
+      },
       "winner_params": {
         "E_h0": 1619.3298532838119,
         "I_h0": 1850.8947832862464,
@@ -523,7 +569,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 12.569308300000557,
+      "fit_seconds": 11.66687280000042,
       "holdout_metrics": {
         "mae": 82.83333333207722,
         "n": 12,
@@ -639,6 +685,19 @@
         "variance": 12425.893905216819
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -673,7 +732,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 13.428260000000591,
+      "fit_seconds": 10.995168400004331,
       "holdout_metrics": {
         "mae": 61.16666666541055,
         "n": 12,
@@ -789,6 +848,19 @@
         "variance": 4157.662971611855
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -823,7 +895,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 14.535335500004294,
+      "fit_seconds": 5.156174499999906,
       "holdout_metrics": {
         "mae": 141.66666666541056,
         "n": 12,
@@ -939,6 +1011,19 @@
         "variance": 18512.774324765785
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -973,7 +1058,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 11.619473999999173,
+      "fit_seconds": 4.339573500001279,
       "holdout_metrics": {
         "mae": 96.16666666541055,
         "n": 12,
@@ -1089,6 +1174,19 @@
         "variance": 7004.3326277395245
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -1123,7 +1221,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 13.559492200001841,
+      "fit_seconds": 11.803583799999615,
       "holdout_metrics": {
         "mae": 152.74999999874387,
         "n": 12,
@@ -1239,6 +1337,19 @@
         "variance": 13984.615319611203
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -1273,7 +1384,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.957743999999366,
+      "fit_seconds": 6.235267600000952,
       "holdout_metrics": {
         "mae": 154.41666666553127,
         "n": 12,
@@ -1389,6 +1500,19 @@
         "variance": 13400.056700409667
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.27467499979828663,
+        "holdout_end_infectious_humans": 1.2709624434154284e-11,
+        "holdout_end_infectious_mosquitoes": 2.0295524050729143e-12,
+        "holdout_end_susceptible_fraction": 0.9987129142685378,
+        "holdout_expected_reported_total": 1.3624695091114246e-08,
+        "initial_infectious_humans": 1850.8947832862464,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9988748635377026,
+        "train_end_infectious_humans": 1.9932727253378633e-08,
+        "train_end_infectious_mosquitoes": 3.1829826873594437e-09,
+        "train_end_susceptible_fraction": 0.9987129142685425
+      },
       "winner_params": {
         "E_h0": 1619.3298532838119,
         "I_h0": 1850.8947832862464,
@@ -1423,7 +1547,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.79838000000018,
+      "fit_seconds": 12.037675400002627,
       "holdout_metrics": {
         "mae": 198.41666666541053,
         "n": 12,
@@ -1539,6 +1663,19 @@
         "variance": 36487.73319414977
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -1573,7 +1710,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 11.564696400004323,
+      "fit_seconds": 10.579773999997997,
       "holdout_metrics": {
         "mae": 72.33333333207722,
         "n": 12,
@@ -1689,6 +1826,19 @@
         "variance": 8706.441645366622
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -1723,7 +1873,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 12.700782799998706,
+      "fit_seconds": 11.655494200000248,
       "holdout_metrics": {
         "mae": 103.66666666541055,
         "n": 12,
@@ -1839,6 +1989,19 @@
         "variance": 4439.474440668861
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -1873,7 +2036,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 14.19116099999519,
+      "fit_seconds": 11.729382199999236,
       "holdout_metrics": {
         "mae": 339.7499999987439,
         "n": 12,
@@ -1989,6 +2152,19 @@
         "variance": 11137.793716893664
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.28227452202137426,
+        "holdout_end_infectious_humans": 1.588137446539532e-11,
+        "holdout_end_infectious_mosquitoes": 2.6367402976984638e-12,
+        "holdout_end_susceptible_fraction": 0.9989709635226368,
+        "holdout_expected_reported_total": 1.507340712603121e-08,
+        "initial_infectious_humans": 1479.922520864817,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9991164429596612,
+        "train_end_infectious_humans": 2.2677864818773363e-08,
+        "train_end_infectious_mosquitoes": 3.765142630677447e-09,
+        "train_end_susceptible_fraction": 0.9989709635226426
+      },
       "winner_params": {
         "E_h0": 1245.205951941305,
         "I_h0": 1479.922520864817,
@@ -2023,7 +2199,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 13.941461100002925,
+      "fit_seconds": 12.116734399998677,
       "holdout_metrics": {
         "mae": 191.16666666553127,
         "n": 12,
@@ -2139,6 +2315,19 @@
         "variance": 16358.319084740882
       },
       "train_weeks": 40,
+      "trajectory_diagnostics": {
+        "basic_reproduction_number": 0.27467499979828663,
+        "holdout_end_infectious_humans": 1.2709624434154284e-11,
+        "holdout_end_infectious_mosquitoes": 2.0295524050729143e-12,
+        "holdout_end_susceptible_fraction": 0.9987129142685378,
+        "holdout_expected_reported_total": 1.3624695091114246e-08,
+        "initial_infectious_humans": 1850.8947832862464,
+        "initial_infectious_mosquitoes": 20.0,
+        "initial_susceptible_fraction": 0.9988748635377026,
+        "train_end_infectious_humans": 1.9932727253378633e-08,
+        "train_end_infectious_mosquitoes": 3.1829826873594437e-09,
+        "train_end_susceptible_fraction": 0.9987129142685425
+      },
       "winner_params": {
         "E_h0": 1619.3298532838119,
         "I_h0": 1850.8947832862464,
@@ -2150,9 +2339,9 @@
       "year": 2025
     }
   ],
-  "gate_verdict": "FAIL: single-serotype episode fits do not demonstrate 12-week holdout skill (beat naive train-mean MAE in 1/14 episodes; train/holdout seed ranking agrees in 11/14). Holdout forecasts collapse toward zero as the modeled susceptible pool depletes (MODEL_SPEC s42 limitation). This artifact records the failure honestly; it does not satisfy a research-grade validation gate and must not be cited as one.",
-  "interpretation": "Single-serotype episodes deplete their modeled susceptible pool within the train window, so holdout forecasts decay toward zero (see holdout total_ratio). This is the documented s42 limitation, not a calibrated multi-year immune history. Holdout skill is reported alongside a naive train-mean baseline for exactly this reason.",
+  "gate_verdict": "FAIL: single-serotype episode fits do not demonstrate 12-week holdout skill (beat naive train-mean MAE in 1/14 episodes; train/holdout seed ranking agrees in 11/14). Winner replay diagnostics have basic reproduction numbers from 0.275 to 0.282; the configured beta bounds reach only 0.303 with the fixed rates. Infectious mosquitoes decay to at most 2.64e-12 by holdout end while the smallest holdout S_h/N_h is 0.998713. The decay is therefore a subcritical-transmission diagnostic under the stated analysis choices, not susceptible-pool depletion. The seed-order statistic is fit repeatability evidence only, not a parameter-sensitivity ranking stability test. Fixed rates, initial vector conditions, and search bounds remain unevidenced choices. This artifact records the failure honestly; it does not satisfy a research-grade validation gate and must not be cited as one.",
+  "interpretation": "Winner replays have basic reproduction numbers from 0.275 to 0.282; even the upper beta bounds with the fixed rates give 0.303. In those replays, the smallest holdout susceptible fraction is 0.998713 and infectious mosquitoes end at no more than 2.64e-12. The near-zero holdout forecasts are consistent with subcritical transmission under the configured fixed rates, initial vector state, and search bounds, not with depletion of the susceptible pool. This is a diagnostic of the exploratory fit configuration, not evidence that those unevidenced choices are biologically valid or that a biological model extension is required. The train-versus-holdout seed order is reported for fit repeatability only and does not establish stable parameter-sensitivity rankings.",
   "spec_basis": "MODEL_SPEC s42: no single 2010-2025 immune-history trajectory; episode structure used",
-  "total_seconds": 200.09196930000326,
+  "total_seconds": 164.62799440000526,
   "workbook_sha256": "94c65ce24e13c132007f67da9b4d10f7023e9429fff79c358b1de938f982dd78"
 }

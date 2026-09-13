@@ -18,7 +18,7 @@ _DEFAULT_WORKBOOK = (
     "Dengue_Environmental Vars_Dataset.xlsx"
 )
 _obs_lock = threading.Lock()
-_obs_cache: dict = {}
+_obs_cache: dict[tuple[str, str], dict] = {}
 
 
 def _resolve_workbook(given: str) -> Path:
@@ -36,17 +36,25 @@ def _resolve_workbook(given: str) -> Path:
 
 
 def _observed(workbook: str) -> dict:
-    """Return cached QC observed-case weeks for the GUI comparison view."""
-    with _obs_lock:
-        if "payload" in _obs_cache:
-            return _obs_cache["payload"]
-        from .data import load_qc_weekly, workbook_sha256
+    """Return observed weeks cached by canonical path and current file hash.
 
-        path = _resolve_workbook(workbook)
+    The file hash is computed before the cache lookup. Missing files therefore
+    raise instead of returning another workbook's payload, and edits to an
+    already loaded workbook invalidate its prior entry. At most one payload is
+    retained per canonical path, so a changed source replaces its old entry.
+    """
+    from .data import load_qc_weekly, workbook_sha256
+
+    path = _resolve_workbook(workbook).resolve()
+    with _obs_lock:
+        digest = workbook_sha256(path)
+        key = (str(path), digest)
+        if key in _obs_cache:
+            return _obs_cache[key]
         rows = load_qc_weekly(path)
         payload = {
             "workbook": str(path),
-            "sha256": workbook_sha256(path),
+            "sha256": digest,
             "weeks": [
                 {
                     "yr": r["YR"],
@@ -58,7 +66,10 @@ def _observed(workbook: str) -> dict:
                 for r in rows
             ],
         }
-        _obs_cache["payload"] = payload
+        for old_key in tuple(_obs_cache):
+            if old_key[0] == key[0] and old_key != key:
+                del _obs_cache[old_key]
+        _obs_cache[key] = payload
         return payload
 
 

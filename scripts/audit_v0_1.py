@@ -57,10 +57,19 @@ def sha256(path: Path) -> str:
     """
     h = hashlib.sha256()
     with path.open("rb") as f:
+        pending_cr = False
         for chunk in iter(lambda: f.read(1024 * 1024), b""):
             if path.suffix.lower() in TEXT_SUFFIXES:
+                if pending_cr:
+                    chunk = b"\r" + chunk
+                    pending_cr = False
+                if chunk.endswith(b"\r"):
+                    chunk = chunk[:-1]
+                    pending_cr = True
                 chunk = chunk.replace(b"\r\n", b"\n").replace(b"\r", b"\n")
             h.update(chunk)
+        if pending_cr:
+            h.update(b"\n")
     return h.hexdigest()
 
 

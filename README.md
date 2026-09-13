@@ -6,7 +6,13 @@
 [![Code license](https://img.shields.io/badge/code%20license-Apache%202.0-blue)](#license)
 [![Dataset license](https://img.shields.io/badge/dataset-ODbL%201.0-orange)](#license)
 
-A climate-forced dengue transmission engine for Quezon City, Philippines.
+A local dengue transmission simulation engine for Quezon City, Philippines,
+with optional provisional climate forcing.
+
+Release status: the v1.0 engine contract is implemented, but the saved QC
+episode validation artifact currently has a FAIL research-grade gate. The
+artifact is exploratory evidence and must not be cited as a passed forecast
+validation release.
 
 Dengue SEIR-QC represents dengue transmission as a connected human and mosquito system. It combines weekly dengue surveillance with weather and demographic data so that transmission can change with environmental conditions.
 

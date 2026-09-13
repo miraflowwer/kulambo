@@ -61,12 +61,15 @@ def driver_to_beta_mult(driver: ClimateDriver, n_weeks: int) -> list[float]:
 
 
 def scenario_with_driver(scenario: Scenario, driver: ClimateDriver) -> Scenario:
-    """Return scenario with climate set from driver factors."""
+    """Return scenario with driver factors and provenance metadata."""
     if not isinstance(scenario, Scenario):
         raise ValueError("scenario must be a Scenario")
     n_weeks = scenario.n_weeks()
     mults = driver_to_beta_mult(driver, n_weeks)
-    return dataclasses.replace(scenario, climate={"beta_mult": mults})
+    return dataclasses.replace(
+        scenario,
+        climate={"beta_mult": mults, "meta": driver.meta()},
+    )
 
 
 def scenario_from_dict(data: dict) -> Scenario:

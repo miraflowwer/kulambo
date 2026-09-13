@@ -21,6 +21,7 @@ th{background:#1a3a5f;color:#fff}
 #err{background:#fdd;border:1px solid #c00;padding:6px;font-size:12px;display:none;margin:0 10px}
 #syn{background:#e7f3ff;border:1px solid #1a3a5f;padding:6px;font-size:12px;display:none;margin:0 10px}
 #status{font-size:12px;margin-left:8px}
+input[type=number]{width:5em}
 canvas{width:100%;height:200px;border:1px solid #999;background:#fafafa}
 small{color:#555}
 .legend{font-size:11px}
@@ -74,9 +75,11 @@ small{color:#555}
 </div>
 <div class="row">
 <section>
-<h2>QC observed weekly cases - context only, not fitted</h2>
+<h2>QC observed vs simulated - aligned by calendar start, not fitted</h2>
+<p><small>Observed start: year <input id="obsYear" type="number" min="2010" max="2025" value="2010"> week <input id="obsWeek" type="number" min="1" max="52" value="1"> <button id="bAlign" disabled>Align with current run</button></small></p>
 <canvas id="plotO" width="520" height="200"></canvas>
-<p><small id="obsMeta">Not loaded. Weekly DC_QC with gaps where source is missing. Scenario weeks are relative (week 0 = run start) and do not align with calendar weeks.</small></p>
+<div class="legend" id="legO"></div>
+<p><small id="obsMeta">Not loaded. Load QC observed data, choose its calendar start, and align it with the current scenario run. Missing DC_QC values remain gaps.</small></p>
 </section>
 </div>
 </main>
@@ -96,10 +99,11 @@ function drawAxes(ctx,W,H,vmax,n,xlab){
   ctx.fillText(xlab||'week',W-MR-30,MT+8);
 }
 function fmtTick(v){return v>=1000?(v/1000).toFixed(1)+'k':(Math.round(v*10)/10)+'';}
-function poly(ctx,ys,vmax,n,color){
+function poly(ctx,ys,vmax,n,color,axisN){
   const W=ctx.canvas.width,H=ctx.canvas.height;
+  const span=axisN===undefined?n:axisN;
   ctx.strokeStyle=color;ctx.beginPath();
-  ys.forEach((v,i)=>{const px=xFor(i,n,W),py=yFor(v,vmax,H);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});
+  ys.forEach((v,i)=>{const px=xFor(i,span,W),py=yFor(v,vmax,H);i?ctx.lineTo(px,py):ctx.moveTo(px,py);});
   ctx.stroke();
 }
 const SEIRQ={xFor:xFor,yFor:yFor,ticks:ticks,drawAxes:drawAxes,poly:poly,fmtTick:fmtTick,
@@ -107,7 +111,12 @@ const SEIRQ={xFor:xFor,yFor:yFor,ticks:ticks,drawAxes:drawAxes,poly:poly,fmtTick
 if(typeof window!=='undefined'){window.SEIRQ=SEIRQ;}
 if(typeof document!=='undefined'&&document.getElementById){
 const $=id=>document.getElementById(id);
-let cur=null,pinned=null,ctl=null,obsCache=null;
+let cur=null,pinned=null,ctl=null,obsCache=null,runSerial=0;
+const runControls=['bBase','bOpen','bSave','bRun','bPin','bCmp','bObs','bAlign'];
+function setRunning(running){
+  runControls.forEach(id=>$(id).disabled=running || (id==='bAlign'&&!obsCache));
+  $('bCancel').disabled=!running;
+}
 function show(el,m){const e=$(el);e.style.display=m?'block':'none';e.textContent=m||'';}
 function setStatus(m){$('status').textContent=m;}
 function clearResults(){
@@ -115,6 +124,7 @@ function clearResults(){
   $('tbl').innerHTML='<tr><th>week</th><th>h_inf</th><th>reported</th></tr>';
   $('meta').textContent='';
   $('legW').innerHTML='';
+  $('legO').innerHTML='';
   ['plotW','plotH','plotM'].forEach(id=>{const c=$(id),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);});
   show('syn','');show('warn','');
 }
@@ -138,6 +148,7 @@ function showSingle(j,label){
   poly(x,j.expected_reported,vmax,n,'#1a3a5f');
   $('legW').innerHTML='<span style="color:#1a3a5f">expected reported (current)</span>';
   drawTraj(j);
+  if(obsCache)drawObserved(obsCache,j);
   if(j.expected_reported.every(v=>v===0))show('warn','Warning: all expected reported cases are zero. Check rho and transmission params.');
 }
 function showCompare(a,b){
@@ -153,6 +164,7 @@ function showCompare(a,b){
   poly(x,b.expected_reported,vmax,n,'#1a3a5f');
   $('legW').innerHTML='<span style="color:#c00">A pinned</span><span style="color:#1a3a5f">B current</span>';
   drawTraj(b);
+  if(obsCache)drawObserved(obsCache,b);
 }
 function drawTraj(j){
   if(!j.trajectories)return;
@@ -166,36 +178,75 @@ function drawTraj(j){
     keys.forEach((k,i)=>poly(x,T[k],vmax,n,cols[i]));
   });
 }
+function drawObserved(j,result){
+  const c=$('plotO'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
+  const year=parseInt($('obsYear').value,10),week=parseInt($('obsWeek').value,10);
+  const start=j.weeks.findIndex(w=>w.yr===year&&w.wn===week);
+  if(start<0){
+    $('obsMeta').textContent='No QC week '+year+'W'+week+' is available.';
+    return;
+  }
+  const sim=result&&Array.isArray(result.expected_reported)?result.expected_reported:null;
+  const count=sim?sim.length:j.weeks.length-start;
+  const observed=j.weeks.slice(start,start+count);
+  const values=observed.map(w=>(w.dc_qc===null||w.dc_qc===undefined)?NaN:w.dc_qc);
+  const finite=values.filter(v=>isFinite(v));
+  const vmax=Math.max(...finite,...(sim||[]),1);
+  const n=Math.max(count,sim?sim.length:0);
+  drawAxes(x,c.width,c.height,vmax,n,'scenario week');
+  const base=yFor(0,vmax,c.height);
+  x.fillStyle='#2b8a3e';
+  values.forEach((v,i)=>{
+    if(!isFinite(v))return;
+    const px=xFor(i,n,c.width),py=yFor(v,vmax,c.height);
+    x.fillRect(px-2,py,4,Math.max(base-py,1));
+  });
+  if(sim)poly(x,sim,vmax,sim.length,'#1a3a5f',n);
+  $('legO').innerHTML=sim
+    ? '<span style="color:#1a3a5f">simulated expected reported</span><span style="color:#2b8a3e">observed DC_QC</span>'
+    : '<span style="color:#2b8a3e">observed DC_QC</span>';
+  const missing=values.filter(v=>!isFinite(v)).length;
+  const end=observed.length?observed[observed.length-1]:j.weeks[start];
+  $('obsMeta').textContent=(sim?'Aligned':'Loaded')+' '+observed.length+
+    ' weeks from '+year+'W'+week+' to '+end.yr+'W'+end.wn+'; '+missing+
+    ' missing. Workbook sha256 '+String(j.sha256).slice(0,12)+
+    '. Observed values are displayed for comparison only, not fitted.';
+}
 async function runScenario(label){
   clearResults();show('err','');
   let scn;
   try{scn=JSON.parse($('scn').value);}
   catch(e){show('err','Error: scenario text is not valid JSON.');return;}
+  const token=++runSerial;
   ctl=new AbortController();
-  $('bRun').disabled=true;$('bCancel').disabled=false;
+  setRunning(true);
   const t0=Date.now();setStatus('running...');
   const tick=setInterval(()=>setStatus('running... '+((Date.now()-t0)/1000).toFixed(1)+'s'),100);
   try{
     const j=await post(scn,ctl.signal);
     clearInterval(tick);
+    if(token!==runSerial)return;
     setStatus('done in '+((Date.now()-t0)/1000).toFixed(1)+'s');
     showSingle(j,label||'run');
   }catch(e){
     clearInterval(tick);
+    if(token!==runSerial)return;
     clearResults();
     if(e&&e.name==='AbortError'){show('err','Cancelled by user.');setStatus('cancelled');}
     else{show('err','Error: '+e.message);setStatus('failed');}
   }finally{
-    ctl=null;$('bRun').disabled=false;$('bCancel').disabled=true;
+    if(token===runSerial){ctl=null;setRunning(false);}
   }
 }
 $('bBase').onclick=async()=>{
+  if(ctl)return;
   clearResults();show('err','');
+  setRunning(true);
   try{const r=await fetch('/api/v1/baseline');const b=await r.json();
     if(!r.ok)throw new Error(b.error||('HTTP '+r.status));
     $('scn').value=JSON.stringify(b,null,1);
     await runScenario('baseline');
-  }catch(e){clearResults();show('err','Error: '+e.message);}
+  }catch(e){clearResults();show('err','Error: '+e.message);setRunning(false);}
 };
 $('bRun').onclick=()=>runScenario('run');
 $('bCancel').onclick=()=>{if(ctl)ctl.abort();};
@@ -221,17 +272,25 @@ $('bCmp').onclick=async()=>{
   let scn;
   try{scn=JSON.parse($('scn').value);}
   catch(e){show('err','Error: scenario text is not valid JSON.');return;}
+  const token=++runSerial;
   ctl=new AbortController();
-  $('bRun').disabled=true;$('bCancel').disabled=false;setStatus('running compare...');
+  setRunning(true);setStatus('running compare...');
   try{
     const j=await post(scn,ctl.signal);
-    setStatus('idle');
+    if(token!==runSerial)return;
+    setStatus('done');
     showCompare(pinned,j);
   }catch(e){
+    if(token!==runSerial)return;
     clearResults();
     if(e&&e.name==='AbortError'){show('err','Cancelled by user.');setStatus('cancelled');}
     else{show('err','Error: '+e.message);setStatus('failed');}
-  }finally{ctl=null;$('bRun').disabled=false;$('bCancel').disabled=true;}
+  }finally{if(token===runSerial){ctl=null;setRunning(false);}}
+};
+$('bAlign').onclick=()=>{
+  if(!obsCache){show('err','Load QC observed data before aligning it.');return;}
+  if(!cur){show('err','Run a scenario before aligning observed data.');return;}
+  show('err','');drawObserved(obsCache,cur);
 };
 $('bObs').onclick=async()=>{
   show('err','');
@@ -240,19 +299,8 @@ $('bObs').onclick=async()=>{
     const j=await r.json();
     if(!r.ok)throw new Error(j.error||('HTTP '+r.status));
     obsCache=j;
-    const weeks=j.weeks.filter(w=>w.dc_qc!==null&&w.dc_qc!==undefined);
-    const missing=j.weeks.length-weeks.length;
-    $('obsMeta').textContent=`${j.weeks.length} QC weeks (${j.weeks[0].yr}W${j.weeks[0].wn} to ${j.weeks[j.weeks.length-1].yr}W${j.weeks[j.weeks.length-1].wn}), ${missing} missing. Workbook sha256 ${String(j.sha256).slice(0,12)}. Context only; scenario weeks do not align with calendar weeks.`;
-    const c=$('plotO'),x=c.getContext('2d');x.clearRect(0,0,c.width,c.height);
-    const vals=j.weeks.map(w=>(w.dc_qc===null||w.dc_qc===undefined)?NaN:w.dc_qc);
-    const vmax=Math.max(...weeks.map(w=>w.dc_qc),1),n=vals.length;
-    drawAxes(x,c.width,c.height,vmax,n,'qc week idx');
-    x.fillStyle='#1a3a5f';
-    vals.forEach((v,i)=>{
-      if(!isFinite(v))return;
-      const px=xFor(i,n,c.width),py=yFor(v,vmax,c.height),base=yFor(0,vmax,c.height);
-      x.fillRect(px-1,py,2,Math.max(base-py,1));
-    });
+    $('bAlign').disabled=false;
+    drawObserved(j,cur);
   }catch(e){show('err','Error: '+e.message);}
 };
 $('bDl').onclick=()=>{if(!cur){show('err','Error: nothing to download yet.');return;}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(cur,null,1)],{type:'application/json'}));a.download='seirqc-result.json';a.click();};

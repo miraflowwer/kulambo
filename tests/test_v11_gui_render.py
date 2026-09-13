@@ -32,8 +32,9 @@ def test_gui_rendered_comparison_shared_scales():
 
 def test_gui_workflow_tokens_present():
     html = HTML.read_text(encoding="utf-8")
-    for token in ("bOpen", "bSave", "bCancel", "bObs", "cfgFile", "plotO",
-                  "SYNTHETIC BASELINE", "/api/v1/observed", "AbortController"):
+    for token in ("bOpen", "bSave", "bCancel", "bObs", "bAlign", "obsYear",
+                  "obsWeek", "cfgFile", "plotO", "legO", "SYNTHETIC BASELINE",
+                  "/api/v1/observed", "AbortController"):
         assert token in html
 
 

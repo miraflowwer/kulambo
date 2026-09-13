@@ -18,8 +18,9 @@ equivalent results.
 - `GET /api/v1/observed` -> QC observed-case weeks
   `{workbook, sha256, weeks: [{yr, wn, dc_qc, flag_covid,
   flag_plausibility}]}`; missing DC_QC stays null; 503 when the
-  workbook cannot be loaded. Context only: scenario weeks are
-  relative and do not align with calendar weeks.
+  workbook cannot be loaded. The server cache is keyed by the resolved
+  workbook path and its current SHA-256, so a missing or changed source
+  cannot reuse another source's payload.
 - `POST /api/v1/run` with scenario JSON -> versioned result dict.
   Malformed payloads (unknown keys, null sections, non-list
   beta_mult, out-of-range factors, unstable grids) return a
@@ -34,12 +35,21 @@ plus `trajectories` (daily compartments) when present.
 ## GUI
 
 Static page, no science in browser. Workflows: load baseline, open/save
-scenario config files, run with cancel and elapsed status, pin A and
-compare A-vs-current on one shared value scale and one shared week
-axis, QC observed overlay, result download. Failed runs clear stale
-results and report the error. Baseline results carry a visible
+scenario config files, run with elapsed status, pin A and compare
+A-vs-current on one shared value scale and one shared week axis, align
+QC observed weeks to a selected calendar start, and download results.
+Run controls are disabled while a request is active. Failed runs clear
+stale results and report the error. Browser cancellation aborts the
+client request; the synchronous local server may finish work already in
+progress. Baseline results carry a visible
 SYNTHETIC BASELINE badge; the badge is driven by the result name, so
 edited configs that keep the baseline name stay labelled.
+
+For a `reduce_susceptible` intervention, the daily sample at
+`day = 7 * start_week` is the post-event state. The preceding daily
+sample is the pre-event state for events after week 0. An event at week 0
+replaces the initial state at the first returned sample and does not
+export a separate pre-event record.
 
 ## Climate adapter
 

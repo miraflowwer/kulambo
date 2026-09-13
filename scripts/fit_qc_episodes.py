@@ -65,6 +65,7 @@ from seir_qc import (  # noqa: E402
     InitialState,
     Params,
     Scenario,
+    basic_reproduction_number,
     calibrate_random_search,
     load_qc_weekly,
     mean_forecast,
@@ -125,51 +126,71 @@ def select_episodes(rows: list[dict]) -> list[int]:
     return good
 
 
+def _build_scenario(cand: dict, n_weeks: int, fixed: dict | None = None,
+                    vector_scale: float = 1.0,
+                    lambda_scale: float = 1.0) -> tuple[Scenario, Params]:
+    """Build one candidate scenario and its effective parameter object."""
+    f = dict(FIXED)
+    if fixed:
+        f.update(fixed)
+    params = Params(
+        beta_mh=cand["beta_mh"],
+        beta_hm=cand["beta_hm"],
+        sigma_h=f["sigma_h"],
+        gamma_h=f["gamma_h"],
+        sigma_m=f["sigma_m"],
+        mu_m=f["mu_m"],
+        Lambda_m=f["Lambda_m"] * lambda_scale,
+        N_h=N_H,
+    )
+    e0 = float(cand["E_h0"])
+    i0 = float(cand["I_h0"])
+    init = InitialState(
+        S_h=N_H - e0 - i0,
+        E_h=e0,
+        I_h=i0,
+        R_h=0.0,
+        S_m=40000.0 * vector_scale,
+        E_m=50.0 * vector_scale,
+        I_m=20.0 * vector_scale,
+    )
+    return (
+        Scenario(
+            name="fit",
+            params=params,
+            init=init,
+            days=n_weeks * 7,
+            dt=f["dt"],
+            rho=float(cand["rho"]),
+            delay_weeks=f["delay_weeks"],
+        ),
+        params,
+    )
+
+
+def _run_candidate(cand: dict, n_weeks: int, fixed: dict | None = None,
+                   vector_scale: float = 1.0,
+                   lambda_scale: float = 1.0):
+    """Run one candidate and return its result plus effective parameters."""
+    scenario, params = _build_scenario(
+        cand, n_weeks, fixed=fixed, vector_scale=vector_scale,
+        lambda_scale=lambda_scale,
+    )
+    return run_scenario(scenario), params
+
+
 def make_sim(observed: list, n_weeks: int, fixed: dict | None = None,
-               vector_scale: float = 1.0, lambda_scale: float = 1.0):
+             vector_scale: float = 1.0, lambda_scale: float = 1.0):
     """Return sim_fn mapping candidate dicts to expected weekly reports.
 
     fixed overrides FIXED rates/assumptions for sensitivity runs;
     vector_scale multiplies the vector initial conditions; lambda_scale
     multiplies Lambda_m (equilibrium abundance assumption check).
     """
-
-    f = dict(FIXED)
-    if fixed:
-        f.update(fixed)
-
     def sim_fn(cand: dict) -> list[float]:
-        params = Params(
-            beta_mh=cand["beta_mh"],
-            beta_hm=cand["beta_hm"],
-            sigma_h=f["sigma_h"],
-            gamma_h=f["gamma_h"],
-            sigma_m=f["sigma_m"],
-            mu_m=f["mu_m"],
-            Lambda_m=f["Lambda_m"] * lambda_scale,
-            N_h=N_H,
-        )
-        e0 = float(cand["E_h0"])
-        i0 = float(cand["I_h0"])
-        init = InitialState(
-            S_h=N_H - e0 - i0,
-            E_h=e0,
-            I_h=i0,
-            R_h=0.0,
-            S_m=40000.0 * vector_scale,
-            E_m=50.0 * vector_scale,
-            I_m=20.0 * vector_scale,
-        )
-        res = run_scenario(
-            Scenario(
-                name="fit",
-                params=params,
-                init=init,
-                days=n_weeks * 7,
-                dt=f["dt"],
-                rho=float(cand["rho"]),
-                delay_weeks=f["delay_weeks"],
-            )
+        res, _ = _run_candidate(
+            cand, n_weeks, fixed=fixed, vector_scale=vector_scale,
+            lambda_scale=lambda_scale,
         )
         return [float(v) for v in res.expected_reported]
 
@@ -209,6 +230,39 @@ def _residual_diagnostics(obs: list[float], exp: list[float]) -> dict:
         "lag1_autocorr": lag1,
         "frac_positive": float(sum(1 for v in r if v > 0) / n),
     }
+
+
+def _trajectory_diagnostics(result, params: Params, train_weeks: int) -> dict:
+    """Summarize the fitted trajectory mechanism without causal overreach."""
+    train_day = train_weeks * 7
+    return {
+        "basic_reproduction_number": float(basic_reproduction_number(params)),
+        "initial_susceptible_fraction": float(result.S_h[0] / N_H),
+        "train_end_susceptible_fraction": float(result.S_h[train_day] / N_H),
+        "holdout_end_susceptible_fraction": float(result.S_h[-1] / N_H),
+        "initial_infectious_humans": float(result.I_h[0]),
+        "train_end_infectious_humans": float(result.I_h[train_day]),
+        "holdout_end_infectious_humans": float(result.I_h[-1]),
+        "initial_infectious_mosquitoes": float(result.I_m[0]),
+        "train_end_infectious_mosquitoes": float(result.I_m[train_day]),
+        "holdout_end_infectious_mosquitoes": float(result.I_m[-1]),
+        "holdout_expected_reported_total": float(
+            sum(result.expected_reported[train_weeks:])
+        ),
+    }
+
+
+def _maximum_bound_r0() -> float:
+    """Return R0 at the upper beta bounds with configured fixed rates."""
+    candidate = {
+        "beta_mh": BOUNDS["beta_mh"][1],
+        "beta_hm": BOUNDS["beta_hm"][1],
+        "E_h0": 1.0,
+        "I_h0": 1.0,
+        "rho": 1.0,
+    }
+    _, params = _build_scenario(candidate, 1)
+    return float(basic_reproduction_number(params))
 
 
 def fit_episode(year: int, counts: list[int]) -> dict:
@@ -252,8 +306,8 @@ def fit_episode(year: int, counts: list[int]) -> dict:
     ident["top_quartile_corr_logproduct_vs_score"] = _pearson(
         [math.log(h["params"]["beta_mh"] * h["params"]["beta_hm"]) for h in top],
         [h["score"] for h in top])
-    full_sim = make_sim(counts, len(counts))
-    full_exp = full_sim(dict(winner["best"]))
+    full_res, full_params = _run_candidate(dict(winner["best"]), len(counts))
+    full_exp = [float(v) for v in full_res.expected_reported]
     # Holdout skill for EVERY seed (not the winner alone): refits the
     # full-window trajectory from each seed's best train params.
     for run in seed_runs:
@@ -320,6 +374,9 @@ def fit_episode(year: int, counts: list[int]) -> dict:
         "train_residuals": resid,
         "perturb_train_sse": pert,
         "assumption_sensitivity": sens,
+        "trajectory_diagnostics": _trajectory_diagnostics(
+            full_res, full_params, len(train_idx)
+        ),
         "fit_seconds": fit_s,
     }
 
@@ -344,14 +401,47 @@ def main(argv: list[str] | None = None) -> int:
         print(f"episode {year}: holdout MAE {episodes[-1]['holdout_metrics']['mae']:.1f}")
     n_beat = sum(1 for e in episodes if e["beats_naive_holdout_mae"])
     n_stable = sum(1 for e in episodes if e["seed_rank_stable_train_vs_holdout"])
+    r0s = [e["trajectory_diagnostics"]["basic_reproduction_number"] for e in episodes]
+    holdout_s = [
+        e["trajectory_diagnostics"]["holdout_end_susceptible_fraction"]
+        for e in episodes
+    ]
+    holdout_im = [
+        e["trajectory_diagnostics"]["holdout_end_infectious_mosquitoes"]
+        for e in episodes
+    ]
+    max_bound_r0 = _maximum_bound_r0()
     gate_verdict = (
         "FAIL: single-serotype episode fits do not demonstrate 12-week "
         f"holdout skill (beat naive train-mean MAE in {n_beat}/{len(episodes)} "
         f"episodes; train/holdout seed ranking agrees in {n_stable}/{len(episodes)}). "
-        "Holdout forecasts collapse toward zero as the modeled susceptible "
-        "pool depletes (MODEL_SPEC s42 limitation). This artifact records "
-        "the failure honestly; it does not satisfy a research-grade "
-        "validation gate and must not be cited as one."
+        f"Winner replay diagnostics have basic reproduction numbers from "
+        f"{min(r0s):.3f} to {max(r0s):.3f}; the configured beta bounds reach "
+        f"only {max_bound_r0:.3f} with the fixed rates. Infectious mosquitoes "
+        f"decay to at most {max(abs(v) for v in holdout_im):.3g} by holdout end "
+        f"while the smallest holdout S_h/N_h is {min(holdout_s):.6f}. "
+        "The decay is therefore a subcritical-transmission diagnostic under "
+        "the stated analysis choices, not susceptible-pool depletion. "
+        "The seed-order statistic is fit repeatability evidence only, not a "
+        "parameter-sensitivity ranking stability test. Fixed rates, initial "
+        "vector conditions, and search bounds remain unevidenced choices. "
+        "This artifact records the failure honestly; it does not satisfy a "
+        "research-grade validation gate and must not be cited as one."
+    )
+    interpretation = (
+        f"Winner replays have basic reproduction numbers from {min(r0s):.3f} "
+        f"to {max(r0s):.3f}; even the upper beta bounds with the fixed rates "
+        f"give {max_bound_r0:.3f}. In those replays, the smallest holdout "
+        f"susceptible fraction is {min(holdout_s):.6f} and infectious "
+        f"mosquitoes end at no more than {max(abs(v) for v in holdout_im):.3g}. "
+        "The near-zero holdout forecasts are consistent with subcritical "
+        "transmission under the configured fixed rates, initial vector state, "
+        "and search bounds, not with depletion of the susceptible pool. This "
+        "is a diagnostic of the exploratory fit configuration, not evidence "
+        "that those unevidenced choices are biologically valid or that a "
+        "biological model extension is required. The train-versus-holdout "
+        "seed order is reported for fit repeatability only and does not "
+        "establish stable parameter-sensitivity rankings."
     )
     payload = {
         "engine_version": ENGINE_VERSION,
@@ -363,14 +453,16 @@ def main(argv: list[str] | None = None) -> int:
         "spec_basis": "MODEL_SPEC s42: no single 2010-2025 immune-history trajectory; episode structure used",
         "climate": "neutral 1.0 throughout (response functions deferred)",
         "coefficients": "effective beta_mh/beta_hm (biting x abundance, not separated)",
-        "interpretation": (
-            "Single-serotype episodes deplete their modeled susceptible "
-            "pool within the train window, so holdout forecasts decay "
-            "toward zero (see holdout total_ratio). This is the documented "
-            "s42 limitation, not a calibrated multi-year immune history. "
-            "Holdout skill is reported alongside a naive train-mean "
-            "baseline for exactly this reason."
-        ),
+        "diagnostics": {
+            "winner_basic_reproduction_number_min": min(r0s),
+            "winner_basic_reproduction_number_max": max(r0s),
+            "maximum_basic_reproduction_number_from_beta_bounds": max_bound_r0,
+            "winner_holdout_susceptible_fraction_min": min(holdout_s),
+            "winner_holdout_end_infectious_mosquitoes_max_abs": max(
+                abs(v) for v in holdout_im
+            ),
+        },
+        "interpretation": interpretation,
         "config": {"bounds": BOUNDS, "fixed": FIXED, "seeds": list(SEEDS),
                    "n_iter": N_ITER, "train_weeks": TRAIN_WEEKS,
                    "holdout_weeks": HOLD_WEEKS, "perturb": PERTURB},

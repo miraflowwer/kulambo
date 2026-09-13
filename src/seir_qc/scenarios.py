@@ -344,7 +344,8 @@ def run_scenario(scenario: Scenario) -> ScenarioResult:
     Event semantics: a reduce_susceptible intervention applies at the
     start of its week, so daily sample 7*start_week holds the POST-event
     state. The pre-event value is the last sample of the prior week (for
-    start_week 0 the pre-event init is not retained).
+    start_week 0 the pre-event init is not retained). There is no separate
+    pre-event event record in ScenarioResult.
     """
     if not isinstance(scenario, Scenario):
         raise ValueError(f"scenario must be a Scenario, got {type(scenario).__name__}")
