@@ -17,10 +17,13 @@ from .climate import (
 )
 from .data import DATA_VERSION, load_qc_weekly, qc_index, workbook_sha256
 from .identify import (
+    DEFAULT_BETA_BOUNDS,
+    DEFAULT_BETA_RATIO,
     DEFAULT_FIXED,
     ProfileSpec,
     RATIO_SET,
     RHO_SCENARIOS,
+    RHO_PROVENANCE,
     beta_values_from_product,
     classify_conclusion,
     evaluate_point,
@@ -63,6 +66,8 @@ __all__ = [
     "API_VERSION",
     "APP_VERSION",
     "DEFAULT_FIXED",
+    "DEFAULT_BETA_BOUNDS",
+    "DEFAULT_BETA_RATIO",
     "ENGINE_VERSION",
     "FitConfig",
     "InitialState",
@@ -72,6 +77,7 @@ __all__ = [
     "ProfileSpec",
     "RATIO_SET",
     "RHO_SCENARIOS",
+    "RHO_PROVENANCE",
     "Scenario",
     "ScenarioResult",
     "SimResult",

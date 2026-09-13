@@ -27,9 +27,10 @@ the scientific system.
   incidence alone. Profile the product `beta_mh * beta_hm` and split it
   with a documented fixed ratio. Never claim the coefficients are
   separately identified.
-- Diagnostics fix `rho` to evidence-derived scenarios (0.05 overall
-  reporting, 0.20 hospital biased) and never optimize it inside a
-  diagnostic.
+- Diagnostics fix `rho` to named analysis scenarios (0.05 low-reporting
+  sensitivity, 0.20 hospital biased) and never optimize it inside a
+  diagnostic. The 0.05 scenario is sensitivity-only, not an
+  expansion-factor-derived estimate.
 - Climate temperature/rain shapes are provisional; evidence runs use
   neutral forcing. Coefficients are effective (no separate
   biting/abundance claims).

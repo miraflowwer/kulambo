@@ -18,8 +18,8 @@ runs one episode, and records fit loss, naive-baseline comparison, weekly
 predicted versus observed cases, peak magnitude and timing, the smallest
 susceptible fraction, mosquito infection states, and boundary contacts.
 
-Reporting fraction rho is fixed to evidence-derived scenarios and is
-never optimized here. Only stdlib plus the engine are used.
+Reporting fraction rho is fixed to named analysis scenarios and is never
+optimized here. Only stdlib plus the engine are used.
 """
 
 from __future__ import annotations
@@ -42,13 +42,46 @@ DEFAULT_BETA_RATIO = 1.0
 # Small documented ratio set for the split sensitivity check.
 RATIO_SET = (0.1, 1.0, 10.0)
 
-# Evidence-derived reporting scenarios. The overall-reporting value comes
-# from expansion-factor implied reporting near 0.05. The hospital-biased
-# value near 0.20 reflects reported cases that concentrate on severe and
-# hospital-treated infections. Neither value is fitted here.
+# Reporting scenarios are fixed analysis inputs, not fitted parameters.
 RHO_SCENARIOS = {
-    "overall_reporting": 0.05,
+    "low_reporting_sensitivity": 0.05,
     "hospital_biased": 0.20,
+}
+
+RHO_PROVENANCE = {
+    "low_reporting_sensitivity": {
+        "rho": 0.05,
+        "classification": "sensitivity_only",
+        "statement": (
+            "rho 0.05 is a deliberately conservative low-reporting "
+            "sensitivity assumption. It is not implied by the cited "
+            "expansion factors."
+        ),
+        "expansion_factor_definition": (
+            "expansion factor = actual cases divided by reported cases"
+        ),
+        "cited_expansion_factor_comparisons": [
+            {
+                "source_label": "Undurraga",
+                "expansion_factor": 4.7,
+                "implied_reporting_fraction": round(1.0 / 4.7, 12),
+            },
+            {
+                "source_label": "Edillo and Shepard",
+                "expansion_factor": 7.2,
+                "implied_reporting_fraction": round(1.0 / 7.2, 12),
+            },
+        ],
+    },
+    "hospital_biased": {
+        "rho": 0.20,
+        "classification": "analysis_scenario",
+        "statement": (
+            "rho 0.20 is an analysis scenario for reporting concentrated "
+            "on severe or hospital-treated infections. It is not fitted or "
+            "claimed as an evidence-derived overall reporting fraction."
+        ),
+    },
 }
 
 # Fixed analysis choices for the profile. These match the QC episode fit
@@ -67,6 +100,26 @@ DEFAULT_VECTOR_INIT = {"S_m": 40000.0, "E_m": 50.0, "I_m": 20.0}
 
 # Exploration bounds on the individual coefficients in the prior fit.
 DEFAULT_BETA_BOUNDS = (0.05, 0.6)
+
+
+def _validate_beta_bounds(beta_bounds) -> tuple[float, float]:
+    """Return finite non-negative coefficient bounds or raise ValueError."""
+    if beta_bounds is None:
+        beta_bounds = DEFAULT_BETA_BOUNDS
+    try:
+        lo, hi = beta_bounds
+        lo, hi = float(lo), float(hi)
+    except (TypeError, ValueError) as exc:
+        raise ValueError(
+            "beta_bounds must be a pair of numeric lower and upper bounds"
+        ) from exc
+    if not math.isfinite(lo) or not math.isfinite(hi):
+        raise ValueError(f"beta_bounds must be finite, got {beta_bounds!r}")
+    if lo < 0.0 or hi < 0.0 or lo > hi:
+        raise ValueError(
+            f"beta_bounds must satisfy 0 <= lower <= upper, got {beta_bounds!r}"
+        )
+    return lo, hi
 
 
 def r0_product_coefficient(fixed: Mapping) -> float:
@@ -281,7 +334,7 @@ def evaluate_point(
     """
     obs = [float(v) for v in validate_observed(observed)]
     product = transmission_product_for_r0(r0, fixed)
-    bounds = DEFAULT_BETA_BOUNDS if beta_bounds is None else tuple(beta_bounds)
+    bounds = _validate_beta_bounds(beta_bounds)
     try:
         result, params = run_product(
             product, ratio, len(obs), rho, fixed, seed_e0, seed_i0, dt,
@@ -310,6 +363,7 @@ def evaluate_point(
         return round(float(x), round_to)
 
     return {
+        "numerical_error": None,
         "r0": _r(r0),
         "transmission_product": _r(product),
         "beta_mh": _r(params.beta_mh),
@@ -336,6 +390,10 @@ def evaluate_point(
             params.beta_mh < lo - tol or params.beta_mh > hi + tol),
         "beta_hm_outside_prior_bounds": bool(
             params.beta_hm < lo - tol or params.beta_hm > hi + tol),
+        "both_betas_within_prior_bounds": bool(
+            lo - tol <= params.beta_mh <= hi + tol
+            and lo - tol <= params.beta_hm <= hi + tol
+        ),
         "predicted_reported": [_r(v) for v in expected],
     }
 
@@ -382,6 +440,10 @@ def _numerical_error_row(
         "beta_hm_at_upper_bound": bool(abs(beta_hm - hi) <= tol),
         "beta_mh_outside_prior_bounds": bool(beta_mh < lo - tol or beta_mh > hi + tol),
         "beta_hm_outside_prior_bounds": bool(beta_hm < lo - tol or beta_hm > hi + tol),
+        "both_betas_within_prior_bounds": bool(
+            lo - tol <= beta_mh <= hi + tol
+            and lo - tol <= beta_hm <= hi + tol
+        ),
         "predicted_reported": [],
     }
 
@@ -412,13 +474,31 @@ def summarize_profile(
     satisfy R0 > 1, scale, and timing at the same grid point. Lower is
     better for fit loss. The result is a plain dict for JSON output.
     """
+    if not rows:
+        raise ValueError("rows must not be empty")
+    try:
+        scale_limit = float(scale_tolerance)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("scale_tolerance must be a finite number >= 1") from exc
+    if not math.isfinite(scale_limit) or scale_limit < 1.0:
+        raise ValueError("scale_tolerance must be a finite number >= 1")
+    if (
+        isinstance(peak_week_tolerance, bool)
+        or not isinstance(peak_week_tolerance, int)
+        or peak_week_tolerance < 0
+    ):
+        raise ValueError("peak_week_tolerance must be an integer >= 0")
+
     # A point can fail numerically (for example an unstable explicit step
     # at a very high coefficient). Such a point carries no fit loss and
     # never counts as a match; it is kept in the artifact as evidence.
-    finite = [r for r in rows if r.get("fit_loss_poisson") is not None]
+    finite = [
+        r for r in rows
+        if r.get("fit_loss_poisson") is not None and not r.get("numerical_error")
+    ]
     failed = [r for r in rows if r.get("numerical_error")]
-    lo, hi = 1.0 / float(scale_tolerance), float(scale_tolerance)
-    tol = int(peak_week_tolerance)
+    lo, hi = 1.0 / scale_limit, scale_limit
+    tol = peak_week_tolerance
 
     def _scale_ok(r: dict) -> bool:
         ratio = r.get("total_ratio")
@@ -429,15 +509,27 @@ def summarize_profile(
         return err is not None and abs(err) <= tol
 
     best_loss = min(finite, key=lambda r: r["fit_loss_poisson"]) if finite else None
-    scaled = [r for r in rows if r.get("total_ratio") not in (None, 0.0)]
+    scaled = [
+        r for r in rows
+        if not r.get("numerical_error")
+        and r.get("total_ratio") not in (None, 0.0)
+    ]
     best_scale = (
         min(scaled, key=lambda r: abs(math.log(r["total_ratio"])))
         if scaled else (rows[0] if rows else {"r0": None, "total_ratio": None})
     )
     super_rows = [r for r in rows if r.get("r0") is not None and r["r0"] > 1.0]
-    joint = [r for r in super_rows if _scale_ok(r) and _timing_ok(r)]
-    scale_only = [r for r in super_rows if _scale_ok(r)]
-    timing_only = [r for r in super_rows if _timing_ok(r)]
+    matchable_super_rows = [
+        r for r in super_rows
+        if r.get("fit_loss_poisson") is not None and not r.get("numerical_error")
+    ]
+    joint = [r for r in matchable_super_rows if _scale_ok(r) and _timing_ok(r)]
+    joint_within = [r for r in joint if r.get("both_betas_within_prior_bounds")]
+    joint_outside = [
+        r for r in joint if not r.get("both_betas_within_prior_bounds")
+    ]
+    scale_only = [r for r in matchable_super_rows if _scale_ok(r)]
+    timing_only = [r for r in matchable_super_rows if _timing_ok(r)]
     better_than_naive = [
         r for r in finite
         if math.isfinite(naive_loss) and r["fit_loss_poisson"] < naive_loss
@@ -458,8 +550,20 @@ def summarize_profile(
         "r0_above_one_beating_naive_fit_loss": len(super_better),
         "r0_above_one_matching_scale": len(scale_only),
         "r0_above_one_matching_timing": len(timing_only),
-        "r0_above_one_joint_matches": len(joint),
-        "joint_match_r0_values": [r["r0"] for r in joint],
+        "r0_above_one_diagnostic_joint_matches": len(joint),
+        "diagnostic_joint_match_r0_values": [r["r0"] for r in joint],
+        "r0_above_one_diagnostic_joint_matches_within_prior_bounds": len(
+            joint_within
+        ),
+        "diagnostic_joint_match_r0_values_within_prior_bounds": [
+            r["r0"] for r in joint_within
+        ],
+        "r0_above_one_diagnostic_joint_matches_outside_prior_bounds": len(
+            joint_outside
+        ),
+        "diagnostic_joint_match_r0_values_outside_prior_bounds": [
+            r["r0"] for r in joint_outside
+        ],
         "any_point_beats_naive_fit_loss": bool(better_than_naive),
         "beta_mh_at_lower_bound_count": sum(
             1 for r in rows if r.get("beta_mh_at_lower_bound")),
@@ -480,35 +584,50 @@ def classify_conclusion(per_episode: Sequence[Mapping]) -> dict:
     """Classify the profile evidence into one of three documented outcomes.
 
     per_episode holds one summary dict per episode and rho scenario, each
-    with "rho_scenario", "r0_above_one_joint_matches",
+    with "rho_scenario", "r0_above_one_diagnostic_joint_matches",
     "r0_above_one_matching_scale", and "r0_above_one_matching_timing".
 
     Outcomes:
-      1. calibration_identifiability_limitation: no supercritical point
+      1. calibration_or_identifiability_limitation: no supercritical point
          matches even the episode scale or timing, so the profile cannot
          place the transmission level.
       2. structural_model_data_incompatibility: supercritical points match
          the scale or the timing separately, but none matches both at the
          same transmission level, so the single-episode structure with a
          fixed reporting fraction cannot reproduce the observed shape.
-      3. evidence_compatible_supercritical_solution: at least one
-         supercritical point matches scale and timing together.
+      3. supercritical_diagnostic_match: at least one supercritical point
+         matches scale and timing together. This is a diagnostic match, not
+         independent evidence for the coefficients or the model.
 
     Returns a dict with category, code, statement, and the counts behind
     the decision so the reasoning is auditable.
     """
-    joint_total = sum(int(e["r0_above_one_joint_matches"]) for e in per_episode)
+    joint_total = sum(
+        int(e["r0_above_one_diagnostic_joint_matches"]) for e in per_episode
+    )
+    joint_within_total = sum(
+        int(e["r0_above_one_diagnostic_joint_matches_within_prior_bounds"])
+        for e in per_episode
+    )
+    joint_outside_total = sum(
+        int(e["r0_above_one_diagnostic_joint_matches_outside_prior_bounds"])
+        for e in per_episode
+    )
     scale_total = sum(int(e["r0_above_one_matching_scale"]) for e in per_episode)
     timing_total = sum(int(e["r0_above_one_matching_timing"]) for e in per_episode)
+    if joint_total != joint_within_total + joint_outside_total:
+        raise ValueError(
+            "joint match bound counts must sum to diagnostic joint matches"
+        )
     if joint_total > 0:
-        code = "evidence_compatible_supercritical_solution"
+        code = "supercritical_diagnostic_match"
         statement = (
             "At least one transmission product with R0 above 1 matches both "
             "the observed episode scale and the observed peak timing, so an "
-            "evidence-compatible supercritical solution exists for this "
-            "configuration."
+            "outcome is a supercritical diagnostic match. This is not "
+            "independent evidence for either coefficient."
         )
-    elif scale_total > 0 and timing_total > 0:
+    elif scale_total > 0 or timing_total > 0:
         code = "structural_model_data_incompatibility"
         statement = (
             "Supercritical transmission products can match the observed "
@@ -518,7 +637,7 @@ def classify_conclusion(per_episode: Sequence[Mapping]) -> dict:
             "reproduces the observed episode shape."
         )
     else:
-        code = "calibration_identifiability_limitation"
+        code = "calibration_or_identifiability_limitation"
         statement = (
             "No supercritical transmission product matches the observed "
             "episode scale or peak timing. The profile cannot place the "
@@ -526,15 +645,28 @@ def classify_conclusion(per_episode: Sequence[Mapping]) -> dict:
         )
     return {
         "category_number": (
-            3 if code == "evidence_compatible_supercritical_solution"
+            3 if code == "supercritical_diagnostic_match"
             else 2 if code == "structural_model_data_incompatibility"
             else 1
         ),
         "code": code,
         "statement": statement,
-        "joint_match_count": joint_total,
+        "diagnostic_joint_match_count": joint_total,
+        "diagnostic_joint_match_within_prior_bounds_count": joint_within_total,
+        "diagnostic_joint_match_outside_prior_bounds_count": joint_outside_total,
         "scale_only_match_count": scale_total,
         "timing_only_match_count": timing_total,
+        "any_r0_above_one_joint_match": bool(joint_total),
+        "r0_above_one_joint_match_found": bool(joint_total),
+        "any_joint_match_within_prior_supported_beta_bounds": bool(
+            joint_within_total
+        ),
+        "r0_above_one_joint_match_within_prior_supported_beta_bounds": bool(
+            joint_within_total
+        ),
+        "individual_beta_coefficients_identified": False,
+        "bounds_widening_justified": False,
+        "independent_evidence_supported": False,
     }
 
 
@@ -604,6 +736,12 @@ def grid_values(start: float, stop: float, step: float) -> list[float]:
     Raises ValueError on a non-positive step or stop < start. Values are
     rounded to 6 decimals so the grid is stable across platforms.
     """
+    try:
+        start, stop, step = float(start), float(stop), float(step)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("start, stop, and step must be numeric") from exc
+    if not all(math.isfinite(v) for v in (start, stop, step)):
+        raise ValueError("start, stop, and step must be finite")
     if step <= 0.0:
         raise ValueError(f"step must be > 0, got {step!r}")
     if stop < start:
@@ -644,6 +782,7 @@ __all__ = [
     "ProfileSpec",
     "RATIO_SET",
     "RHO_SCENARIOS",
+    "RHO_PROVENANCE",
     "beta_values_from_product",
     "classify_conclusion",
     "evaluate_point",

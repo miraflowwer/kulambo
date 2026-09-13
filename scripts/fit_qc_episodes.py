@@ -44,9 +44,10 @@ Vector initial conditions, Lambda_m absolute scale, and search BOUNDS
 remain unevidenced exploratory choices; their influence is quantified by
 the sensitivity section instead of justified as fact. Reporting delay 1
 week is optimistic against Philippines PIDSR 2 to 3 week submission lags
-(WHO WPRO annex) and rho upper 0.6 exceeds expansion-factor implied
-overall reporting (Undurraga EF 4.7; Edillo/Shepard EF 7.2); both are
-kept for gate comparability and documented as tension, not biology.
+(WHO WPRO annex) and rho upper 0.6 exceeds the cited inverse expansion
+factors 0.212766 (Undurraga EF 4.7) and 0.138889 (Edillo and Shepard EF
+7.2); the fitted rho bound is retained for gate comparability, not
+presented as an evidence-derived overall reporting fraction.
 
 Coefficients are effective with no separate biting, abundance, or
 per-bite claims (MODEL_SPEC s10.8; Kao and Eisenberg). Vector abundance
@@ -476,7 +477,13 @@ def main(argv: list[str] | None = None) -> int:
             "sigma_m": "0.1/day (10.0 d EIP inside WHO 8-12 d at 25-28 C)",
             "mu_m": "0.12/day (field low-mortality end; daily survival 0.887)",
             "vector_init_lambda_bounds": "exploratory, unevidenced; sensitivity quantified, not biology",
-            "rho_delay": "kept for comparability; rho upper 0.6 exceeds EF-implied overall ~0.03-0.10; delay 1 week optimistic vs WPRO 2-3 weeks",
+            "rho_delay": (
+                "kept for gate comparability; rho upper 0.6 exceeds cited "
+                "inverse expansion factors 0.212766 (Undurraga EF 4.7) and "
+                "0.138889 (Edillo and Shepard EF 7.2); the fitted rho bound "
+                "is not an evidence-derived overall reporting fraction; "
+                "delay 1 week is optimistic vs WPRO 2-3 weeks"
+            ),
         },
         "diagnostics": {
             "winner_basic_reproduction_number_min": min(r0s),

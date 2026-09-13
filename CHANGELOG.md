@@ -10,18 +10,23 @@ review; engine equations and the validation gate are unchanged:
   coefficients with all nuisance parameters; individual coefficients are
   reported only through a documented fixed ratio and are not claimed to
   be separately identified
-- `rho` is fixed to evidence-derived scenarios (0.05 overall reporting,
-  0.20 hospital biased) and is never optimized in the diagnostic
+- `rho` is fixed to named analysis scenarios (0.05 low-reporting
+  sensitivity, 0.20 hospital-biased) and is never optimized in the
+  diagnostic; 0.05 is sensitivity-only and is not implied by expansion
+  factors. EF 4.7 and 7.2 imply reporting fractions 0.212766 and 0.138889
+  under the actual-divided-by-reported definition
 - New `scripts/profile_qc_transmission.py` writes
-  `reference/qc_transmission_identifiability.json` for four
-  representative episodes (smallest, median, largest total, latest peak
-  week) across 59 R0 points and both rho scenarios, recording fit loss,
-  naive-baseline comparison, predicted versus observed weekly cases,
-  peak size and timing, minimum S_h/N_h, mosquito infection states,
+  `reference/qc_transmission_identifiability.json` for every qualifying
+  episode selected by `scripts/fit_qc_episodes.py`, across 59 R0 points and
+  both rho scenarios. Full ratio sensitivity covers every episode, rho
+  scenario, and ratio 0.1, 1.0, and 10.0. The artifact records fit loss,
+  naive-baseline comparison, predicted versus observed weekly cases, peak
+  size and timing, minimum S_h/N_h, mosquito infection states,
   parameter-bound contacts, and provenance
 - Conclusion code `structural_model_data_incompatibility`: no R0 above 1
   matches episode scale and timing together; some supercritical points
-  match scale and others match timing; the gate stays FAIL
+  match scale and others match timing; diagnostic joint matches are split
+  into within-prior and outside-prior counts; the gate stays FAIL
 - The profile records that every R0 above 1 needs coefficients outside
   the prior exploratory 0.05 to 0.6 box instead of widening that box; the
   largest R0 inside the box is 0.303

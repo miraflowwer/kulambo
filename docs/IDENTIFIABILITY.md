@@ -43,16 +43,21 @@ We do not claim the two coefficients are identified on their own.
 
 The reporting fraction `rho` is the share of real infections that appear
 as reported cases. We do not fit `rho` in this diagnostic. We fix it to
-one of two values that the project already supports:
+two named analysis scenarios:
 
-- `overall_reporting`, `rho` 0.05. This is close to the overall reporting
-  fraction implied by published expansion factors (Undurraga EF 4.7,
-  Edillo and Shepard EF 7.2).
-- `hospital_biased`, `rho` 0.20. Reported cases concentrate on severe and
-  hospital treated infections when many infections are mild or have no
-  symptoms.
+- `low_reporting_sensitivity`, `rho` 0.05. This is sensitivity-only, not
+  an evidence-derived value and not a value implied by the cited
+  expansion factors.
+- `hospital_biased`, `rho` 0.20. This is an analysis scenario for data in
+  which severe or hospital-treated infections are more likely to be
+  reported. It is not fitted or claimed as an evidence-derived overall
+  reporting fraction.
 
-Both values are analysis choices. Neither is optimized here.
+For comparison, when an expansion factor means actual cases divided by
+reported cases, EF 4.7 implies `rho = 1 / 4.7 = 0.212766` and EF 7.2
+implies `rho = 1 / 7.2 = 0.138889`. Neither comparison turns `rho` 0.05
+into an evidence-derived estimate. Both diagnostic values are fixed and
+neither is optimized here.
 
 ## The profile grid
 
@@ -77,12 +82,13 @@ The model is a single outbreak model. It is not a full 2010 to 2025
 immune history. Each episode starts with its own reset: `R_h` is zero and
 the susceptible pool is nearly the whole population.
 
-We pick complete calendar years, then keep four of them:
-
-- the smallest total,
-- the middle total,
-- the largest total,
-- the latest peak week.
+The authoritative selector is `select_episodes` in
+`scripts/fit_qc_episodes.py`. A year qualifies only when it has exactly
+52 rows, every `DC_QC` value is present, and every week has
+`FLAG_COVID == 0` and `FLAG_PLAUSIBILITY == 0`. The profile calls that
+selector directly and profiles every qualifying year. The current data
+select 14 episodes: 2010 through 2019 and 2022 through 2025. No
+representative-year subset is used.
 
 Dengue seasonality in this climate is not one clean yearly wave, so
 episodes have different shapes. Size alone does not describe the shape.
@@ -99,9 +105,10 @@ A joint match needs both, at the same R0, with R0 above 1.
 
 ## What we found
 
-No R0 above 1 gives a joint match in any episode or `rho` scenario. Some
-supercritical points match the scale. Many supercritical points match the
-timing. None matches both at the same transmission level.
+No R0 above 1 gives a joint match in any episode, named `rho` scenario, or
+beta-ratio convention. Some supercritical points match the scale. Many
+supercritical points match the timing. None matches both at the same
+transmission level.
 
 The exact numbers are in
 `reference/qc_transmission_identifiability.json`.
@@ -122,11 +129,16 @@ The result separates three possible explanations:
 2. Structural model and data incompatibility. Supercritical points can
    match scale or timing, but not both. The single episode structure and
    the fixed reporting fraction cannot reproduce the observed shape.
-3. Evidence-compatible supercritical solution. At least one R0 above 1
-   matches scale and timing together.
+3. Supercritical diagnostic match. At least one R0 above 1 matches scale
+   and timing together at the same grid point. This is diagnostic only.
+   The artifact separately records whether the point is within the prior
+   exploratory coefficient bounds. A point outside those bounds is not
+   independently supported evidence, even when its trajectory matches.
+   The individual coefficients are not identified by this diagnostic.
 
 The current evidence supports explanation 2. The saved artifact records
-that code and a short statement.
+that code, diagnostic joint-match counts, within-bound and outside-bound
+counts, and classifications for each reporting scenario and beta ratio.
 
 ## What the result does not mean
 
@@ -151,6 +163,8 @@ present. Nothing is filled in or guessed.
 
 ```
 python scripts/profile_qc_transmission.py
+python scripts/fit_qc_episodes.py
+python scripts/audit_v0_1.py --check
 python -m pytest tests/test_v13_identifiability.py
 ```
 

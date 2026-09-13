@@ -80,7 +80,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 5.165714599999774,
+      "fit_seconds": 3.5144409999993513,
       "holdout_metrics": {
         "mae": 70.08333332145276,
         "n": 12,
@@ -243,7 +243,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.693946500000493,
+      "fit_seconds": 3.8052403000001505,
       "holdout_metrics": {
         "mae": 50.74999998811942,
         "n": 12,
@@ -406,7 +406,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 11.001516600000286,
+      "fit_seconds": 3.547249599996576,
       "holdout_metrics": {
         "mae": 94.08333332249286,
         "n": 12,
@@ -569,7 +569,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.893927399999484,
+      "fit_seconds": 10.827363799999148,
       "holdout_metrics": {
         "mae": 82.83333332145276,
         "n": 12,
@@ -732,7 +732,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.606750299999476,
+      "fit_seconds": 10.318918200002372,
       "holdout_metrics": {
         "mae": 61.16666665478609,
         "n": 12,
@@ -895,7 +895,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.725362000000132,
+      "fit_seconds": 10.014345399999002,
       "holdout_metrics": {
         "mae": 141.6666666547861,
         "n": 12,
@@ -1058,7 +1058,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.78639800000019,
+      "fit_seconds": 10.044451800000388,
       "holdout_metrics": {
         "mae": 96.16666665478608,
         "n": 12,
@@ -1221,7 +1221,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.611777499999334,
+      "fit_seconds": 9.648928800001158,
       "holdout_metrics": {
         "mae": 152.7499999891595,
         "n": 12,
@@ -1384,7 +1384,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.955082099999345,
+      "fit_seconds": 9.148162499997852,
       "holdout_metrics": {
         "mae": 154.41666665582616,
         "n": 12,
@@ -1547,7 +1547,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.856865300000209,
+      "fit_seconds": 9.802278899998782,
       "holdout_metrics": {
         "mae": 198.41666665582616,
         "n": 12,
@@ -1710,7 +1710,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.80214049999995,
+      "fit_seconds": 9.96240730000136,
       "holdout_metrics": {
         "mae": 72.33333332145276,
         "n": 12,
@@ -1873,7 +1873,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.924845800000185,
+      "fit_seconds": 9.600444000003336,
       "holdout_metrics": {
         "mae": 103.66666665478608,
         "n": 12,
@@ -2036,7 +2036,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 6.396693499999856,
+      "fit_seconds": 10.016694500001904,
       "holdout_metrics": {
         "mae": 339.74999998811944,
         "n": 12,
@@ -2199,7 +2199,7 @@
         "beta_mh": false,
         "rho": false
       },
-      "fit_seconds": 10.402777299999798,
+      "fit_seconds": 9.828554700001405,
       "holdout_metrics": {
         "mae": 191.16666666051677,
         "n": 12,
@@ -2344,12 +2344,12 @@
   "parameter_evidence": {
     "gamma_h": "0.2/day (5.0 d viremia; WHO most viremic 4-5 d; Duong infectious ~2 d pre to ~6 d post onset)",
     "mu_m": "0.12/day (field low-mortality end; daily survival 0.887)",
-    "rho_delay": "kept for comparability; rho upper 0.6 exceeds EF-implied overall ~0.03-0.10; delay 1 week optimistic vs WPRO 2-3 weeks",
+    "rho_delay": "kept for gate comparability; rho upper 0.6 exceeds cited inverse expansion factors 0.212766 (Undurraga EF 4.7) and 0.138889 (Edillo and Shepard EF 7.2); the fitted rho bound is not an evidence-derived overall reporting fraction; delay 1 week is optimistic vs WPRO 2-3 weeks",
     "sigma_h": "0.2/day (5.0 d infection to infectiousness; Chan and Johansson mean IIP 5.9 d minus ~1 d pre-symptom infectiousness; WHO onset 4-10 d)",
     "sigma_m": "0.1/day (10.0 d EIP inside WHO 8-12 d at 25-28 C)",
     "vector_init_lambda_bounds": "exploratory, unevidenced; sensitivity quantified, not biology"
   },
   "spec_basis": "MODEL_SPEC s42: no single 2010-2025 immune-history trajectory; episode structure used",
-  "total_seconds": 164.98117989999992,
+  "total_seconds": 140.74191040000005,
   "workbook_sha256": "94c65ce24e13c132007f67da9b4d10f7023e9429fff79c358b1de938f982dd78"
 }

@@ -112,19 +112,23 @@ Dengue SEIR-QC is a research simulation system. It is not an operational public-
 
 ## Validation status
 
-The v1.0 episode validation gate is FAIL. One of 14 fitted episodes beat a
-simple train-mean baseline on held-out weekly cases. The saved evidence
-lives in `reference/qc_episodes_fit.json`.
+The v1.0 episode validation gate is FAIL. One of 14 qualifying fitted
+episodes beat a simple train-mean baseline on held-out weekly cases. The
+saved evidence lives in `reference/qc_episodes_fit.json`.
 
 A follow-up diagnostic profiles the transmission product
 `beta_mh * beta_hm` instead of fitting both coefficients separately. It
-fixes the reporting fraction to 0.05 and 0.20 scenarios and tests whether
-any transmission level with R0 above 1 can reproduce the observed episode
-size and timing. No such level was found: some levels match the size and
-others match the timing, but none matches both at the same level. The
-saved evidence is `reference/qc_transmission_identifiability.json`, and
+uses every qualifying episode selected by
+`scripts/fit_qc_episodes.py:select_episodes`, both named reporting
+scenarios (`low_reporting_sensitivity` rho 0.05 and `hospital_biased` rho
+0.20), and beta-ratio sensitivity values 0.1, 1.0, and 10.0. No R0 above
+1 can reproduce the observed episode size and timing together. Some
+levels match the size and others match the timing, but none matches both at
+the same level. The saved evidence is
+`reference/qc_transmission_identifiability.json`, and
 `docs/IDENTIFIABILITY.md` explains it in plain language. The gate stays
-FAIL, and the diagnostic does not replace it.
+FAIL, and the diagnostic does not replace it. Rho 0.05 is sensitivity-only,
+not an expansion-factor-derived estimate.
 
 ## Install and run
 

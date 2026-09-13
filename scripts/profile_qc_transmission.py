@@ -1,4 +1,4 @@
-"""Transmission identifiability profile for representative QC episodes.
+"""Transmission identifiability profile for all qualifying QC episodes.
 
 Reported cases observe transmission flow. The effective coefficients
 beta_mh and beta_hm are practically unidentifiable from incidence alone
@@ -14,11 +14,11 @@ across a broad joint search.
 
 Method per episode and reporting scenario:
 
-- Fix rho to an evidence-derived value and never optimize it. The
-  overall-reporting scenario uses rho 0.05, near the reporting fraction
-  implied by published expansion factors. The hospital-biased scenario
-  uses rho 0.20 for reports that concentrate on severe and hospital
-  treated infections.
+- Fix rho to a named analysis scenario and never optimize it. The
+  low-reporting sensitivity scenario uses rho 0.05. It is not implied by
+  expansion factors. The hospital-biased scenario uses rho 0.20 for a
+  reporting interpretation in which severe or hospital-treated infections
+  are more likely to appear in the data.
 - Build an R0 grid from 0.10 to 3.00 in steps of 0.05, giving 59 points.
 - Convert each R0 to B with the engine R0 formula, then split B into the
   two coefficients with a documented ratio. The default ratio is 1.0. A
@@ -32,11 +32,10 @@ Method per episode and reporting scenario:
   the smallest susceptible fraction, mosquito infection states, and any
   contact with the prior exploratory coefficient bounds.
 
-Episodes are the smallest, median, and largest complete qualifying
-calendar years by observed total, plus the year with the latest peak
-week. Seasonality in this climate is not a single annual wave, so these
-four episodes sample different observed shapes rather than one shape
-scaled by size.
+Primary profiles use every complete qualifying calendar year returned by
+the authoritative selection function in scripts/fit_qc_episodes.py. The
+default beta ratio is used for primary profiles. Full ratio sensitivity
+uses every qualifying year, reporting scenario, and ratio in RATIO_SET.
 
 Available data limits: the repository holds weekly case counts, climate
 variables, and population. It holds no serology, no entomology, and no
@@ -45,9 +44,10 @@ not invent them. Vector initial state and Lambda_m stay explicit
 assumptions and are reported, not justified as fact.
 
 Output: reference/qc_transmission_identifiability.json with provenance
-and a written conclusion that separates a calibration and
-identifiability limit, a structural model and data incompatibility, and
-an evidence-compatible supercritical solution.
+and a written conclusion that separates a calibration or identifiability
+limit, a structural model and data incompatibility, and a supercritical
+diagnostic match. A diagnostic match outside the prior exploratory
+coefficient bounds is not independently supported by this analysis.
 
 Only stdlib plus the engine are used.
 """
@@ -57,16 +57,18 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from seir_qc import (  # noqa: E402
+    DEFAULT_BETA_BOUNDS,
+    DEFAULT_BETA_RATIO,
     DEFAULT_FIXED,
     ENGINE_VERSION,
     ProfileSpec,
     RATIO_SET,
+    RHO_PROVENANCE,
     RHO_SCENARIOS,
     classify_conclusion,
     grid_values,
@@ -101,22 +103,6 @@ GRID_START = 0.10
 GRID_STOP = 3.00
 GRID_STEP = 0.05
 
-# Reporting scenario evidence. rho is fixed here and is never fitted.
-RHO_EVIDENCE = {
-    "overall_reporting": (
-        "rho 0.05: near the overall reporting fraction implied by "
-        "published dengue expansion factors (Undurraga EF 4.7; Edillo and "
-        "Shepard EF 7.2), matching the tension already recorded in "
-        "scripts/fit_qc_episodes.py"
-    ),
-    "hospital_biased": (
-        "rho 0.20: reported cases concentrate on severe and hospital "
-        "treated infections when many infections are mild or "
-        "asymptomatic; this is a wider reporting interpretation, not a "
-        "fitted value"
-    ),
-}
-
 # Data availability statement. No missing measurement is filled in.
 DATA_AVAILABILITY = {
     "serology": "absent from the repository; not used and not imputed",
@@ -137,18 +123,11 @@ DATA_AVAILABILITY = {
 # episode. They are analysis choices and are held fixed across episodes.
 SCALE_TOLERANCE = 2.0
 PEAK_WEEK_TOLERANCE = 4
+PRIOR_BETA_BOUNDS = tuple(DEFAULT_BETA_BOUNDS)
 
 
-def select_representative_episodes(rows: list[dict], n_extra: int = 1) -> list[dict]:
-    """Return representative complete qualifying episodes with reasons.
-
-    The smallest, median, and largest qualifying years by observed total
-    are always included. Additional years with the latest peak week are
-    added until n_extra distinct years are present. Every returned item
-    records its observed total, peak value, peak week, and selection role.
-    """
-    # Reuse the episode selection rule from the QC fit script instead of
-    # copying it. Both scripts ship in the same directory.
+def select_qualifying_episodes(rows: list[dict]) -> list[dict]:
+    """Return all episode metadata from the authoritative selection rule."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     import fit_qc_episodes  # noqa: PLC0415
 
@@ -166,22 +145,7 @@ def select_representative_episodes(rows: list[dict], n_extra: int = 1) -> list[d
             "observed_peak_value": int(counts[peak_i]),
             "observed_peak_week": int(peak_i + 1),
         })
-    ordered = sorted(stats, key=lambda s: (s["observed_total"], s["year"]))
-    chosen: dict[int, str] = {}
-    chosen[ordered[0]["year"]] = "smallest observed total"
-    chosen[ordered[len(ordered) // 2]["year"]] = "median observed total"
-    chosen[ordered[-1]["year"]] = "largest observed total"
-    by_late_peak = sorted(stats, key=lambda s: (-s["observed_peak_week"], s["year"]))
-    for item in by_late_peak:
-        if len(chosen) - 3 >= n_extra:
-            break
-        if item["year"] not in chosen:
-            chosen[item["year"]] = f"latest peak week ({item['observed_peak_week']})"
-    out = []
-    for item in stats:
-        if item["year"] in chosen:
-            out.append({**item, "selection_role": chosen[item["year"]]})
-    return sorted(out, key=lambda s: s["year"])
+    return sorted(stats, key=lambda s: s["year"])
 
 
 def build_profile_specs() -> list[ProfileSpec]:
@@ -190,7 +154,7 @@ def build_profile_specs() -> list[ProfileSpec]:
         ProfileSpec(
             rho_scenario=name,
             rho=value,
-            ratio=1.0,
+            ratio=DEFAULT_BETA_RATIO,
             seed_e0=SEED_E0,
             seed_i0=SEED_I0,
             fit_weeks=FIT_WEEKS,
@@ -230,6 +194,118 @@ def profile_episode(year: int, counts: list[int], spec: ProfileSpec,
     }
 
 
+SUMMARY_COUNT_FIELDS = (
+    "n_grid_points",
+    "n_numerical_errors",
+    "r0_above_one_points",
+    "r0_above_one_beating_naive_fit_loss",
+    "r0_above_one_matching_scale",
+    "r0_above_one_matching_timing",
+    "r0_above_one_diagnostic_joint_matches",
+    "r0_above_one_diagnostic_joint_matches_within_prior_bounds",
+    "r0_above_one_diagnostic_joint_matches_outside_prior_bounds",
+    "beta_mh_at_lower_bound_count",
+    "beta_mh_at_upper_bound_count",
+    "beta_hm_at_lower_bound_count",
+    "beta_hm_at_upper_bound_count",
+    "beta_mh_outside_prior_bounds_count",
+    "beta_hm_outside_prior_bounds_count",
+)
+
+SUMMARY_VALUE_FIELDS = (
+    "naive_fit_loss_poisson",
+    "best_fit_loss_poisson",
+    "best_fit_r0",
+    "best_scale_r0",
+    "best_scale_total_ratio",
+)
+
+
+def _summary_record(profile: dict) -> dict:
+    """Flatten one profile summary for classification and aggregate evidence."""
+    summary = profile["summary"]
+    return {
+        "year": profile["year"],
+        "rho_scenario": profile["rho_scenario"],
+        "rho": profile["rho"],
+        "beta_ratio_convention": profile["beta_ratio_convention"],
+        **{key: summary[key] for key in SUMMARY_COUNT_FIELDS},
+        **{key: summary[key] for key in SUMMARY_VALUE_FIELDS},
+        "diagnostic_joint_match_r0_values": list(
+            summary["diagnostic_joint_match_r0_values"]
+        ),
+        "diagnostic_joint_match_r0_values_within_prior_bounds": list(
+            summary["diagnostic_joint_match_r0_values_within_prior_bounds"]
+        ),
+        "diagnostic_joint_match_r0_values_outside_prior_bounds": list(
+            summary["diagnostic_joint_match_r0_values_outside_prior_bounds"]
+        ),
+        "any_point_beats_naive_fit_loss": bool(
+            summary["any_point_beats_naive_fit_loss"]
+        ),
+    }
+
+
+def _aggregate_summaries(records: list[dict]) -> dict:
+    """Aggregate count evidence without hiding per-profile summaries."""
+    aggregate = {
+        "n_profiles": len(records),
+        "n_grid_points": sum(int(r["n_grid_points"]) for r in records),
+        "any_point_beats_naive_fit_loss": any(
+            r["any_point_beats_naive_fit_loss"] for r in records
+        ),
+    }
+    for key in SUMMARY_COUNT_FIELDS:
+        if key == "n_grid_points":
+            continue
+        aggregate[key] = sum(int(r[key]) for r in records)
+    for key in (
+        "diagnostic_joint_match_r0_values",
+        "diagnostic_joint_match_r0_values_within_prior_bounds",
+        "diagnostic_joint_match_r0_values_outside_prior_bounds",
+    ):
+        aggregate[key] = [value for record in records for value in record[key]]
+    return aggregate
+
+
+def _group_records(records: list[dict], field: str) -> dict[str, list[dict]]:
+    """Group flattened summaries by one stable string field."""
+    groups: dict[str, list[dict]] = {}
+    for record in records:
+        groups.setdefault(str(record[field]), []).append(record)
+    return groups
+
+
+def _classification_by_ratio(records: list[dict]) -> dict[str, dict]:
+    """Classify each documented beta-ratio convention."""
+    return {
+        str(ratio): classify_conclusion(group)
+        for ratio, group in _group_records(records, "beta_ratio_convention").items()
+    }
+
+
+def _classification_by_scenario(records: list[dict]) -> dict[str, dict]:
+    """Classify each named reporting scenario."""
+    return {
+        name: classify_conclusion(group)
+        for name, group in _group_records(records, "rho_scenario").items()
+    }
+
+
+def _classification_signature(result: dict) -> tuple:
+    """Return the scientific classification fields used for stability checks."""
+    return tuple(
+        result[key]
+        for key in (
+            "code",
+            "any_r0_above_one_joint_match",
+            "any_joint_match_within_prior_supported_beta_bounds",
+            "individual_beta_coefficients_identified",
+            "bounds_widening_justified",
+        )
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     """Run the identifiability profile and write the evidence file."""
     ap = argparse.ArgumentParser(
@@ -242,21 +318,25 @@ def main(argv: list[str] | None = None) -> int:
     )
     ap.add_argument("--out", default="reference/qc_transmission_identifiability.json")
     args = ap.parse_args(argv)
-    t0 = time.perf_counter()
     rows = load_qc_weekly(args.workbook)
     sha = workbook_sha256(args.workbook)
     by_year: dict[int, list[dict]] = {}
     for row in rows:
         by_year.setdefault(row["YR"], []).append(row)
-    episodes = select_representative_episodes(rows)
+    episodes = select_qualifying_episodes(rows)
+    if not episodes:
+        raise ValueError("authoritative episode selection returned no qualifying years")
     specs = build_profile_specs()
-    profiles = []
+    grid = grid_values(GRID_START, GRID_STOP, GRID_STEP)
+    prior_bounds_max_product = PRIOR_BETA_BOUNDS[1] ** 2
+    profiles: list[dict] = []
+    primary_records: list[dict] = []
+    primary_cache: dict[tuple[int, str, float], dict] = {}
     for item in episodes:
         year = item["year"]
         counts = [w["DC_QC"] for w in by_year[year]]
         for spec in specs:
             rec = profile_episode(year, counts, spec, spec.ratio)
-            rec["selection_role"] = item["selection_role"]
             rec["observed"] = {
                 "total": item["observed_total"],
                 "peak_value": item["observed_peak_value"],
@@ -264,54 +344,108 @@ def main(argv: list[str] | None = None) -> int:
                 "weekly": [int(v) for v in counts],
             }
             profiles.append(rec)
+            primary_records.append(_summary_record(rec))
+            primary_cache[(year, spec.rho_scenario, spec.ratio)] = rec
             print(
                 f"{year} {spec.rho_scenario}: best R0 "
                 f"{rec['summary']['best_fit_r0']} "
                 f"(loss {rec['summary']['best_fit_loss_poisson']}), "
-                f"joint supercritical matches "
-                f"{rec['summary']['r0_above_one_joint_matches']}"
+                f"diagnostic joint matches "
+                f"{rec['summary']['r0_above_one_diagnostic_joint_matches']}"
             )
-    # Ratio sensitivity: repeat one representative episode at the small
-    # documented ratio set to show whether the split changes the answer.
-    ratio_checks = []
-    probe = next(
-        (e for e in episodes if "median" in e["selection_role"]),
-        episodes[0] if episodes else None,
+    expected_primary_keys = {
+        (item["year"], spec.rho_scenario, float(spec.ratio))
+        for item in episodes
+        for spec in specs
+    }
+    actual_primary_keys = {
+        (record["year"], record["rho_scenario"], record["beta_ratio_convention"])
+        for record in primary_records
+    }
+    primary_complete = (
+        len(primary_records) == len(expected_primary_keys)
+        and actual_primary_keys == expected_primary_keys
     )
-    if probe is not None:
-        counts = [w["DC_QC"] for w in by_year[probe["year"]]]
-        spec = specs[0]
-        for ratio in RATIO_SET:
-            rec = profile_episode(probe["year"], counts, spec, ratio)
-            ratio_checks.append({
-                "year": probe["year"],
-                "rho_scenario": spec.rho_scenario,
-                "beta_ratio_convention": ratio,
-                "summary": rec["summary"],
-            })
-            print(
-                f"ratio {ratio}: best R0 {rec['summary']['best_fit_r0']}, "
-                f"joint supercritical matches "
-                f"{rec['summary']['r0_above_one_joint_matches']}"
-            )
-    summaries = [
+    if not primary_complete:
+        raise RuntimeError(
+            "primary profile coverage does not match all qualifying episodes "
+            "and reporting scenarios"
+        )
+    ratio_records: list[dict] = []
+    for item in episodes:
+        year = item["year"]
+        counts = [w["DC_QC"] for w in by_year[year]]
+        for spec in specs:
+            for ratio in RATIO_SET:
+                key = (year, spec.rho_scenario, ratio)
+                rec = primary_cache.get(key)
+                if rec is None:
+                    rec = profile_episode(year, counts, spec, ratio)
+                record = _summary_record(rec)
+                ratio_records.append(record)
+                print(
+                    f"ratio {ratio} {year} {spec.rho_scenario}: "
+                    f"diagnostic joint matches "
+                    f"{record['r0_above_one_diagnostic_joint_matches']}"
+                )
+    expected_ratio_keys = {
+        (item["year"], spec.rho_scenario, float(ratio))
+        for item in episodes
+        for spec in specs
+        for ratio in RATIO_SET
+    }
+    actual_ratio_keys = {
+        (record["year"], record["rho_scenario"], record["beta_ratio_convention"])
+        for record in ratio_records
+    }
+    sensitivity_complete = (
+        len(ratio_records) == len(expected_ratio_keys)
+        and actual_ratio_keys == expected_ratio_keys
+    )
+    if not sensitivity_complete:
+        raise RuntimeError(
+            "ratio sensitivity coverage does not match all qualifying episodes, "
+            "reporting scenarios, and documented ratios"
+        )
+    primary_aggregate = _aggregate_summaries(primary_records)
+    ratio_aggregate = _aggregate_summaries(ratio_records)
+    primary_by_scenario = {
+        name: _aggregate_summaries(group)
+        for name, group in _group_records(primary_records, "rho_scenario").items()
+    }
+    ratio_by_scenario = {
+        name: _aggregate_summaries(group)
+        for name, group in _group_records(ratio_records, "rho_scenario").items()
+    }
+    ratio_by_convention = {
+        ratio: _aggregate_summaries(group)
+        for ratio, group in _group_records(
+            ratio_records, "beta_ratio_convention"
+        ).items()
+    }
+    conclusion = classify_conclusion(primary_records)
+    scenario_conclusions = _classification_by_scenario(primary_records)
+    ratio_conclusions = _classification_by_ratio(ratio_records)
+    scenario_signatures = {
+        _classification_signature(result)
+        for result in scenario_conclusions.values()
+    }
+    ratio_signatures = {
+        _classification_signature(result)
+        for result in ratio_conclusions.values()
+    }
+    observed_episodes = [
         {
-            "year": p["year"],
-            "rho_scenario": p["rho_scenario"],
-            "r0_above_one_joint_matches": p["summary"]["r0_above_one_joint_matches"],
-            "r0_above_one_matching_scale": p["summary"]["r0_above_one_matching_scale"],
-            "r0_above_one_matching_timing": p["summary"]["r0_above_one_matching_timing"],
-            "r0_above_one_beating_naive_fit_loss": p["summary"][
-                "r0_above_one_beating_naive_fit_loss"],
+            "year": item["year"],
+            "observed_total": item["observed_total"],
+            "observed_peak_value": item["observed_peak_value"],
+            "observed_peak_week": item["observed_peak_week"],
+            "weekly": [
+                int(row["DC_QC"]) for row in by_year[item["year"]]
+            ],
         }
-        for p in profiles
+        for item in episodes
     ]
-    conclusion = classify_conclusion(summaries)
-    ratio_stable = all(
-        r["summary"]["r0_above_one_joint_matches"]
-        == ratio_checks[0]["summary"]["r0_above_one_joint_matches"]
-        for r in ratio_checks
-    ) if ratio_checks else True
     payload = {
         "analysis": "single episode transmission identifiability profile",
         "engine_version": ENGINE_VERSION,
@@ -330,15 +464,15 @@ def main(argv: list[str] | None = None) -> int:
             "this diagnostic"
         ),
         "rho_scenarios": dict(RHO_SCENARIOS),
-        "rho_evidence": RHO_EVIDENCE,
-        "beta_ratio_default": 1.0,
+        "rho_provenance": RHO_PROVENANCE,
+        "beta_ratio_default": DEFAULT_BETA_RATIO,
         "beta_ratio_set": list(RATIO_SET),
         "grid": {
             "mode": PROFILE_MODE,
             "start": GRID_START,
             "stop": GRID_STOP,
             "step": GRID_STEP,
-            "n_points": len(grid_values(GRID_START, GRID_STOP, GRID_STEP)),
+            "n_points": len(grid),
         },
         "match_rules": {
             "scale_tolerance": SCALE_TOLERANCE,
@@ -375,59 +509,126 @@ def main(argv: list[str] | None = None) -> int:
             "delay_weeks": DELAY_WEEKS,
             "fit_weeks": FIT_WEEKS,
             "holdout_weeks": HOLD_WEEKS,
-            "prior_exploratory_beta_bounds": [0.05, 0.6],
+            "prior_exploratory_beta_bounds": list(PRIOR_BETA_BOUNDS),
         },
         "data_availability": DATA_AVAILABILITY,
         "r0_coefficient": round(r0_product_coefficient(DEFAULT_FIXED), 10),
         "r0_one_product": round(transmission_product_for_r0(1.0, DEFAULT_FIXED), 10),
-        "prior_bounds_max_product": 0.36,
+        "prior_bounds_max_product": prior_bounds_max_product,
         "prior_bounds_max_r0": round(
-            r0_for_transmission_product(0.36, DEFAULT_FIXED), 10
+            r0_for_transmission_product(prior_bounds_max_product, DEFAULT_FIXED), 10
         ),
         "prior_bounds_note": (
-            "The prior fit script used beta bounds 0.05 to 0.6 for each "
-            "coefficient, so its largest possible product was 0.36 and its "
+            f"The prior fit script used beta bounds {PRIOR_BETA_BOUNDS[0]} to "
+            f"{PRIOR_BETA_BOUNDS[1]} for each coefficient, so its largest "
+            f"possible product was {prior_bounds_max_product} and its "
             "largest possible R0 was the recorded prior_bounds_max_r0. Any "
             "R0 above 1 in this profile therefore uses coefficients outside "
             "that exploratory box. The profile reports those contacts "
             "instead of widening the box."
         ),
+        "episode_selection": {
+            "authoritative_function": "scripts/fit_qc_episodes.py:select_episodes",
+            "rule": (
+                "calendar year with exactly 52 rows, non-missing DC_QC in every "
+                "week, FLAG_COVID == 0, and FLAG_PLAUSIBILITY == 0"
+            ),
+            "qualifying_years": [item["year"] for item in episodes],
+            "n_qualifying_episodes": len(episodes),
+        },
         "episodes": [
             {
                 "year": e["year"],
-                "selection_role": e["selection_role"],
                 "observed_total": e["observed_total"],
                 "observed_peak_value": e["observed_peak_value"],
                 "observed_peak_week": e["observed_peak_week"],
             }
             for e in episodes
         ],
+        "observed_episodes": observed_episodes,
+        "profile_count": len(profiles),
+        "total_grid_points_evaluated": primary_aggregate["n_grid_points"],
+        "evaluation_counts": {
+            "primary_profiles": len(profiles),
+            "primary_grid_points": primary_aggregate["n_grid_points"],
+            "ratio_sensitivity_profiles": len(ratio_records),
+            "ratio_sensitivity_grid_points": ratio_aggregate["n_grid_points"],
+            "all_ratio_grid_points": ratio_aggregate["n_grid_points"],
+        },
+        "coverage": {
+            "n_profiles": len(ratio_records),
+            "n_grid_evaluations": ratio_aggregate["n_grid_points"],
+            "n_supercritical_points": ratio_aggregate["r0_above_one_points"],
+            "n_numerical_errors": ratio_aggregate["n_numerical_errors"],
+            "complete": sensitivity_complete,
+            "primary_complete": primary_complete,
+            "expected_primary_profiles": len(expected_primary_keys),
+            "expected_ratio_sensitivity_profiles": len(expected_ratio_keys),
+            "primary": primary_aggregate,
+            "ratio_sensitivity": ratio_aggregate,
+        },
+        "aggregate_metrics": {
+            "primary": primary_aggregate,
+            "ratio_sensitivity": ratio_aggregate,
+            "primary_by_rho_scenario": primary_by_scenario,
+            "ratio_sensitivity_by_rho_scenario": ratio_by_scenario,
+            "ratio_sensitivity_by_beta_ratio": ratio_by_convention,
+        },
         "profiles": profiles,
         "ratio_sensitivity": {
-            "probe_year": ratio_checks[0]["year"] if ratio_checks else None,
             "ratio_set": list(RATIO_SET),
-            "checks": ratio_checks,
-            "conclusion_unchanged_across_ratios": bool(ratio_stable),
+            "n_profiles": len(ratio_records),
+            "n_grid_evaluations": ratio_aggregate["n_grid_points"],
+            "scope": {
+                "qualifying_years": [item["year"] for item in episodes],
+                "rho_scenarios": list(RHO_SCENARIOS),
+                "ratios": list(RATIO_SET),
+            },
+            "profiles": ratio_records,
+            "classification_by_beta_ratio": ratio_conclusions,
+            "conclusion_unchanged_across_ratios": len(ratio_signatures) == 1,
+            "coverage_complete": sensitivity_complete,
             "note": (
-                "A change in the ratio changes the individual coefficients "
-                "and the trajectory. It does not identify the coefficients; "
-                "it tests whether the product profile conclusion depends on "
-                "the documented split."
+                "Every qualifying episode and named reporting scenario is "
+                "checked at every documented ratio. A change in the ratio "
+                "changes the individual coefficients and trajectory. It does "
+                "not identify the coefficients; it tests whether the product "
+                "profile conclusion depends on the documented split."
+            ),
+        },
+        "scenario_dependence": {
+            "primary_classification_by_rho": scenario_conclusions,
+            "classification_unchanged_across_rho_scenarios": len(scenario_signatures) == 1,
+            "statement": (
+                "Classification is compared across named rho scenarios; "
+                "aggregate match and boundary counts remain scenario-specific."
             ),
         },
         "conclusion": conclusion,
-        "evidence_compatible_r0_above_one_solution": bool(
-            conclusion["joint_match_count"] > 0
+        "r0_above_one_joint_match_found": bool(
+            conclusion["r0_above_one_joint_match_found"]
         ),
+        "r0_above_one_joint_match_within_prior_supported_beta_bounds": bool(
+            conclusion["r0_above_one_joint_match_within_prior_supported_beta_bounds"]
+        ),
+        "diagnostic_joint_match_count": conclusion["diagnostic_joint_match_count"],
+        "diagnostic_joint_match_within_prior_bounds_count": conclusion[
+            "diagnostic_joint_match_within_prior_bounds_count"
+        ],
+        "diagnostic_joint_match_outside_prior_bounds_count": conclusion[
+            "diagnostic_joint_match_outside_prior_bounds_count"
+        ],
         "gate_status": "FAIL (v1.0 episode validation gate is unchanged)",
-        "total_seconds": round(time.perf_counter() - t0, 3),
     }
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(
         json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8"
     )
-    print(f"wrote {out} ({len(profiles)} profiles)")
+    print(
+        f"wrote {out} ({len(profiles)} primary profiles, "
+        f"{len(ratio_records)} ratio-sensitivity profiles)"
+    )
     print(f"conclusion: {conclusion['code']}")
     return 0
 
