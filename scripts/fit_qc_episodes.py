@@ -32,17 +32,27 @@ identifiability correlations (per MODEL_SPEC, beta components are
 expected to be practically unidentifiable from incidence alone; Kao and
 Eisenberg).
 
-FIXED rates, vector initial conditions, Lambda_m, and search BOUNDS are
-unevidenced analysis choices, not cited biology: MODEL_SPEC bars
-unsourced production defaults, so they are recorded as choices here and
-their influence is quantified by the sensitivity section instead of
-justified as fact.
+Fixed progression, recovery, and mortality rates are literature-informed
+analysis choices, not production defaults (MODEL_SPEC s8): sigma_h 0.2
+per day (5.0 d infection to infectiousness, proxy for Chan and Johansson
+mean intrinsic incubation 5.9 d minus about 1 d pre-symptom
+infectiousness; WHO symptom onset 4 to 10 d); gamma_h 0.2 per day
+(5.0 d viremia; WHO most viremic 4 to 5 d); sigma_m 0.1 per day
+(10.0 d extrinsic incubation inside WHO 8 to 12 d at 25 to 28 C);
+mu_m 0.12 per day (field low-mortality end; daily survival 0.887).
+Vector initial conditions, Lambda_m absolute scale, and search BOUNDS
+remain unevidenced exploratory choices; their influence is quantified by
+the sensitivity section instead of justified as fact. Reporting delay 1
+week is optimistic against Philippines PIDSR 2 to 3 week submission lags
+(WHO WPRO annex) and rho upper 0.6 exceeds expansion-factor implied
+overall reporting (Undurraga EF 4.7; Edillo/Shepard EF 7.2); both are
+kept for gate comparability and documented as tension, not biology.
 
-Coefficients are effective: beta_mh and beta_hm absorb biting and
-abundance effects without separating them (cf. Kao and Eisenberg, as
-cited in MODEL_SPEC). No climate forcing is applied: climate response
-functions are deferred pending a cited basis, so every multiplier is the
-neutral 1.0.
+Coefficients are effective with no separate biting, abundance, or
+per-bite claims (MODEL_SPEC s10.8; Kao and Eisenberg). Vector abundance
+enters separately through Lambda_m/mu_m (N_m star), not inside beta. No
+climate forcing is applied: climate response functions are deferred
+pending a cited basis, so every multiplier is the neutral 1.0.
 
 Output: reference/qc_episodes_fit.json with full provenance (engine and
 app versions, workbook SHA256, config, per-episode results, timings).
@@ -96,7 +106,11 @@ BOUNDS = {
     "I_h0": (1.0, 2000.0),
 }
 FIXED = {
-    "sigma_h": 0.5,
+    # sigma_h 0.2/day = 5.0 d infection to infectiousness: Chan and
+    # Johansson mean IIP 5.9 d minus ~1 d pre-symptom infectiousness
+    # (WHO onset 4-10 d). Corrects prior 0.5 (2.0 d), which was fast
+    # versus the IIP-derived proxy. R0 is unaffected (sigma_h cancels).
+    "sigma_h": 0.2,
     "gamma_h": 0.2,
     "sigma_m": 0.1,
     "mu_m": 0.12,
@@ -423,8 +437,10 @@ def main(argv: list[str] | None = None) -> int:
         "The decay is therefore a subcritical-transmission diagnostic under "
         "the stated analysis choices, not susceptible-pool depletion. "
         "The seed-order statistic is fit repeatability evidence only, not a "
-        "parameter-sensitivity ranking stability test. Fixed rates, initial "
-        "vector conditions, and search bounds remain unevidenced choices. "
+        "parameter-sensitivity ranking stability test. Progression, recovery, "
+        "and mortality rates are literature-informed analysis choices; vector "
+        "initial conditions, Lambda_m scale, and search bounds (including rho "
+        "upper and delay) remain unevidenced exploratory choices. "
         "This artifact records the failure honestly; it does not satisfy a "
         "research-grade validation gate and must not be cited as one."
     )
@@ -438,8 +454,9 @@ def main(argv: list[str] | None = None) -> int:
         "transmission under the configured fixed rates, initial vector state, "
         "and search bounds, not with depletion of the susceptible pool. This "
         "is a diagnostic of the exploratory fit configuration, not evidence "
-        "that those unevidenced choices are biologically valid or that a "
-        "biological model extension is required. The train-versus-holdout "
+        "that the remaining exploratory choices (vector scale, bounds, rho "
+        "upper, delay) are biologically valid or that a structural model "
+        "extension is already justified. The train-versus-holdout "
         "seed order is reported for fit repeatability only and does not "
         "establish stable parameter-sensitivity rankings."
     )
@@ -452,7 +469,15 @@ def main(argv: list[str] | None = None) -> int:
         "boundary_condition": "R_h=0, S_h=N_h-E_h0-I_h0 at episode week 0 (analysis reset, not serology)",
         "spec_basis": "MODEL_SPEC s42: no single 2010-2025 immune-history trajectory; episode structure used",
         "climate": "neutral 1.0 throughout (response functions deferred)",
-        "coefficients": "effective beta_mh/beta_hm (biting x abundance, not separated)",
+        "coefficients": "effective beta_mh/beta_hm (no separate biting/abundance/per-bite claims); abundance via Lambda_m/mu_m",
+        "parameter_evidence": {
+            "sigma_h": "0.2/day (5.0 d infection to infectiousness; Chan and Johansson mean IIP 5.9 d minus ~1 d pre-symptom infectiousness; WHO onset 4-10 d)",
+            "gamma_h": "0.2/day (5.0 d viremia; WHO most viremic 4-5 d; Duong infectious ~2 d pre to ~6 d post onset)",
+            "sigma_m": "0.1/day (10.0 d EIP inside WHO 8-12 d at 25-28 C)",
+            "mu_m": "0.12/day (field low-mortality end; daily survival 0.887)",
+            "vector_init_lambda_bounds": "exploratory, unevidenced; sensitivity quantified, not biology",
+            "rho_delay": "kept for comparability; rho upper 0.6 exceeds EF-implied overall ~0.03-0.10; delay 1 week optimistic vs WPRO 2-3 weeks",
+        },
         "diagnostics": {
             "winner_basic_reproduction_number_min": min(r0s),
             "winner_basic_reproduction_number_max": max(r0s),

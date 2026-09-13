@@ -202,6 +202,30 @@ def test_fit_artifact_explains_failed_gate_without_susceptible_depletion():
     assert all("trajectory_diagnostics" in episode for episode in payload["episodes"])
 
 
+def test_episode_config_latent_period_and_r0_ceiling():
+    path = Path(__file__).resolve().parents[1] / "scripts" / "fit_qc_episodes.py"
+    spec = importlib.util.spec_from_file_location("fit_qc_episodes_for_test", path)
+    fit = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(fit)
+    # Evidence correction: 5.0 d infection to infectiousness proxy
+    # (IIP-derived), not the prior fast 2.0 d value.
+    assert fit.FIXED["sigma_h"] == pytest.approx(0.2)
+    assert 1.0 / fit.FIXED["sigma_h"] == pytest.approx(5.0)
+    assert fit.FIXED["gamma_h"] == pytest.approx(0.2)
+    assert fit.FIXED["sigma_m"] == pytest.approx(0.1)
+    assert fit.FIXED["mu_m"] == pytest.approx(0.12)
+    # R0 ceiling regression: sigma_h cancels, so the configured beta
+    # bounds stay subcritical under the fixed rates.
+    assert fit._maximum_bound_r0() < 1.0
+    lo, hi = fit.BOUNDS["beta_mh"][1], fit.BOUNDS["beta_hm"][1]
+    assert lo * hi == pytest.approx(0.36)
+    # Effective coefficients must not claim abundance lives inside beta;
+    # abundance enters separately via Lambda_m/mu_m.
+    assert "not inside beta" in fit.__doc__
+    assert "abundance" in fit.__doc__
+
+
 def test_result_dict_carries_engine_version_and_scenario():
     d = result_to_dict(run_scenario(baseline_scenario()))
     assert d["engine_version"] == ENGINE_VERSION

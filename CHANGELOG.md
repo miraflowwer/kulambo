@@ -1,5 +1,26 @@
 # Changelog
 
+## Unreleased (PR #3 parameterization review)
+
+Evidence pass over the episode fit configuration; engine equations unchanged:
+
+- sigma_h corrected from 0.5 to 0.2 per day (5.0 d infection to
+  infectiousness, proxy for Chan and Johansson mean IIP 5.9 d minus
+  about 1 d pre-symptom infectiousness; WHO onset 4 to 10 d); the prior
+  2.0 d value was fast versus the IIP-derived proxy and R0 is unaffected
+  because sigma_h cancels in the next-generation derivation
+- gamma_h 0.2, sigma_m 0.1, mu_m 0.12 kept as values inside their cited
+  ranges (WHO viremia 4 to 5 d; WHO EIP 8 to 12 d at 25 to 28 C; field
+  low-mortality survival); vector scale, Lambda_m, rho upper, delay, and
+  beta bounds stay exploratory with sensitivity quantified, not biology
+- Fit script no longer states that beta absorbs abundance: abundance
+  enters separately via Lambda_m/mu_m per MODEL_SPEC s10.8
+- New regression locks the 5.0 d latent analysis choice and the
+  subcritical R0 ceiling of the configured bounds
+- Rerun calibration reproducibly: gate still FAIL at 1/14 episodes over
+  naive, winner R0 0.248 to 0.282 with max-bound 0.303, decay is
+  subcritical transmission not susceptible depletion
+
 ## Unreleased (PR #3 review fixes)
 
 Corrections against the PR #3 audit, all verified by the test suite:
