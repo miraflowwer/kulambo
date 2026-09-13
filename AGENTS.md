@@ -23,6 +23,13 @@ the scientific system.
   conditions as analysis choices, never as biology.
 - Never fit a single irreversible trajectory across 2010-2025 as immune
   history; use episode structure (MODEL_SPEC s42).
+- Do not fit `beta_mh` and `beta_hm` as separate free parameters from
+  incidence alone. Profile the product `beta_mh * beta_hm` and split it
+  with a documented fixed ratio. Never claim the coefficients are
+  separately identified.
+- Diagnostics fix `rho` to evidence-derived scenarios (0.05 overall
+  reporting, 0.20 hospital biased) and never optimize it inside a
+  diagnostic.
 - Climate temperature/rain shapes are provisional; evidence runs use
   neutral forcing. Coefficients are effective (no separate
   biting/abundance claims).
@@ -37,3 +44,8 @@ the scientific system.
 - Tests with every behavior change; full suite must pass before commit.
 - No em dashes in source, tests, docs, or scripts.
 - Never commit `__pycache__`, secrets, or private audit material.
+- Regenerate saved evidence with its script; never edit it by hand. The
+  identifiability profile lives in
+  `reference/qc_transmission_identifiability.json` and is produced by
+  `scripts/profile_qc_transmission.py`; `docs/IDENTIFIABILITY.md`
+  explains it.

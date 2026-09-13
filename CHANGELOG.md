@@ -1,5 +1,35 @@
 # Changelog
 
+## Unreleased (PR #3 transmission identifiability diagnostic)
+
+Single-episode identifiability diagnostic on top of the parameterization
+review; engine equations and the validation gate are unchanged:
+
+- New `src/seir_qc/identify.py` profiles the transmission product
+  `beta_mh * beta_hm` over an R0 grid instead of fitting both
+  coefficients with all nuisance parameters; individual coefficients are
+  reported only through a documented fixed ratio and are not claimed to
+  be separately identified
+- `rho` is fixed to evidence-derived scenarios (0.05 overall reporting,
+  0.20 hospital biased) and is never optimized in the diagnostic
+- New `scripts/profile_qc_transmission.py` writes
+  `reference/qc_transmission_identifiability.json` for four
+  representative episodes (smallest, median, largest total, latest peak
+  week) across 59 R0 points and both rho scenarios, recording fit loss,
+  naive-baseline comparison, predicted versus observed weekly cases,
+  peak size and timing, minimum S_h/N_h, mosquito infection states,
+  parameter-bound contacts, and provenance
+- Conclusion code `structural_model_data_incompatibility`: no R0 above 1
+  matches episode scale and timing together; some supercritical points
+  match scale and others match timing; the gate stays FAIL
+- The profile records that every R0 above 1 needs coefficients outside
+  the prior exploratory 0.05 to 0.6 box instead of widening that box; the
+  largest R0 inside the box is 0.303
+- New `tests/test_v13_identifiability.py` locks the profile math, the
+  three conclusion branches, and artifact reproducibility
+- New `docs/IDENTIFIABILITY.md` explains the diagnostic in plain
+  language; README, DATA_MANIFEST, and AGENTS updated
+
 ## Unreleased (PR #3 parameterization review)
 
 Evidence pass over the episode fit configuration; engine equations unchanged:

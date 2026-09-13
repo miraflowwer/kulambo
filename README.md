@@ -110,6 +110,22 @@ Important data limits include:
 
 Dengue SEIR-QC is a research simulation system. It is not an operational public-health forecasting service and does not replace official health guidance or surveillance decisions.
 
+## Validation status
+
+The v1.0 episode validation gate is FAIL. One of 14 fitted episodes beat a
+simple train-mean baseline on held-out weekly cases. The saved evidence
+lives in `reference/qc_episodes_fit.json`.
+
+A follow-up diagnostic profiles the transmission product
+`beta_mh * beta_hm` instead of fitting both coefficients separately. It
+fixes the reporting fraction to 0.05 and 0.20 scenarios and tests whether
+any transmission level with R0 above 1 can reproduce the observed episode
+size and timing. No such level was found: some levels match the size and
+others match the timing, but none matches both at the same level. The
+saved evidence is `reference/qc_transmission_identifiability.json`, and
+`docs/IDENTIFIABILITY.md` explains it in plain language. The gate stays
+FAIL, and the diagnostic does not replace it.
+
 ## Install and run
 
 Requires Python 3.12 or later. Pinned verification versions live in
@@ -121,7 +137,11 @@ python -m pytest tests/ -q
 seir-qc demo
 seir-qc run examples/baseline.json
 seir-qc serve
+python scripts/fit_qc_episodes.py
+python scripts/profile_qc_transmission.py
 ```
+
+The two script commands regenerate the saved validation evidence files.
 
 `seir-qc serve` binds loopback (`127.0.0.1:8000`) and exposes the same
 engine through `GET /health`, `GET /api/v1/baseline`,
