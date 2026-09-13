@@ -81,7 +81,6 @@ from seir_qc import (  # noqa: E402
 )
 from seir_qc.interface import APP_VERSION  # noqa: E402
 
-N_H = DEFAULT_FIXED["N_h"]
 N_H_SOURCE = (
     "PSA 2024 Census of Population, Quezon City total 3084270, "
     "via data/PSGC-2Q-2026-Publication-Datafile.csv ' 2024 Population ' field"

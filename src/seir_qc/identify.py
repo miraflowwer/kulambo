@@ -28,7 +28,7 @@ import math
 from dataclasses import dataclass
 from typing import Mapping, Sequence
 
-from .observe import valid_pairs
+from .calibrate import objective
 from .params import InitialState, Params
 from .scenarios import Scenario, run_scenario
 from .simulate import NumericalError
@@ -235,20 +235,12 @@ def _fit_loss(observed: Sequence, expected: Sequence, delay: int, fit_weeks: int
     The report mapping yields exactly 0 for the first delay weeks, so a
     positive observed count there scores infinite deviance for every
     candidate. The head is excluded from the fitted window, matching the
-    QC episode fit script.
+    QC episode fit script. Scoring delegates to calibrate.objective, the
+    single shared Poisson scorer.
     """
     obs = list(observed)[delay:fit_weeks]
     exp = list(expected)[delay:fit_weeks]
-    pairs = valid_pairs(obs, exp)
-    total = 0.0
-    for o, e in pairs:
-        if o == 0.0:
-            total += 2.0 * e
-        elif e == 0.0:
-            return math.inf
-        else:
-            total += 2.0 * (o * math.log(o / e) - (o - e))
-    return float(total)
+    return float(objective(obs, exp, kind="poisson"))
 
 
 def _peak(series: Sequence[float]) -> tuple[int, float]:
@@ -304,6 +296,7 @@ def evaluate_point(
     loss = _fit_loss(obs, expected, delay_weeks, fit_weeks)
     obs_peak_i, obs_peak_v = _peak(obs)
     exp_peak_i, exp_peak_v = _peak(expected)
+    peak_m = metrics(obs, expected)
     total_obs = float(sum(obs))
     total_exp = float(sum(expected))
     ratio_tot = (total_exp / total_obs) if total_obs > 0 else math.inf
@@ -329,8 +322,8 @@ def evaluate_point(
         "predicted_peak_week": int(exp_peak_i + 1),
         "observed_peak_value": _r(obs_peak_v),
         "observed_peak_week": int(obs_peak_i + 1),
-        "peak_week_error": int(exp_peak_i - obs_peak_i),
-        "peak_magnitude_error": _r(exp_peak_v - obs_peak_v),
+        "peak_week_error": int(peak_m["peak_week_error"]),
+        "peak_magnitude_error": _r(peak_m["peak_magnitude_error"]),
         "min_susceptible_fraction": _r(min_sh),
         "max_infectious_mosquitoes": _r(max(i_m)),
         "infectious_mosquitoes_at_predicted_peak": _r(at_peak),
