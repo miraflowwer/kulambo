@@ -1,0 +1,554 @@
+{
+  "schema_version": "1.0.0",
+  "created_at_utc": "2026-12-21T22:37:54Z",
+  "license": "MIT",
+  "is_synthetic": true,
+  "contains_real_tier2_pii": false,
+  "n_documents": 24,
+  "category_counts": {
+    "clean_english": 8,
+    "noisy_taglish": 8,
+    "conflicting_period": 4,
+    "abstention_policy_edge": 4
+  },
+  "documents": [
+    {
+      "doc_id": "clean_01",
+      "category": "clean_english",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-02-18\nQuezon City Weekly Dengue Surveillance Bulletin\nReporting Period: Jan 1, 2025 to Feb 15, 2025\nCumulative Dengue Cases: 1,924\nWeekly Dengue Cases: 437\nDeaths: 10\nTop Barangays: Commonwealth, Batasan Hills, Payatas\nStatus: Outbreak Declared\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-02-18",
+        "reporting_period_start": "2025-01-01",
+        "reporting_period_end": "2025-02-15",
+        "geography": "Quezon City",
+        "cumulative_cases": 1924,
+        "weekly_cases": 437,
+        "deaths": 10,
+        "top_barangays": [
+          "Commonwealth",
+          "Batasan Hills",
+          "Payatas"
+        ],
+        "warning_status": "outbreak_declared",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "clean_02",
+      "category": "clean_english",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-03-12\nQuezon City Dengue Update\nReporting Period: 2025-03-05 to 2025-03-11\nCumulative Cases: 3,310\nWeekly Cases: 321\nDeaths: 14\nTop Barangays: Batasan Hills, Holy Spirit, Bagong Silangan\nStatus: Alert\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-03-12",
+        "reporting_period_start": "2025-03-05",
+        "reporting_period_end": "2025-03-11",
+        "geography": "Quezon City",
+        "cumulative_cases": 3310,
+        "weekly_cases": 321,
+        "deaths": 14,
+        "top_barangays": [
+          "Batasan Hills",
+          "Holy Spirit",
+          "Bagong Silangan"
+        ],
+        "warning_status": "alert",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "clean_03",
+      "category": "clean_english",
+      "language": "en",
+      "text": "Source: QCHD\nPublished: 2025-06-04\nDengue Monitoring Report for Quezon City\nPeriod: May 1, 2025 to May 31, 2025\nTotal Cumulative Dengue Cases: 5,180\nNew Cases This Week: 142\nFatalities: 19\nAffected Barangays: Fairview, Pasong Tamo, Tandang Sora\nStatus: Normal\n",
+      "ground_truth": {
+        "source_org": "QCHD",
+        "published_date": "2025-06-04",
+        "reporting_period_start": "2025-05-01",
+        "reporting_period_end": "2025-05-31",
+        "geography": "Quezon City",
+        "cumulative_cases": 5180,
+        "weekly_cases": 142,
+        "deaths": 19,
+        "top_barangays": [
+          "Fairview",
+          "Pasong Tamo",
+          "Tandang Sora"
+        ],
+        "warning_status": "normal",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "clean_04",
+      "category": "clean_english",
+      "language": "en",
+      "text": "Source: DOH\nPublished: 2025-08-20\nWeekly Dengue Situation Summary - Quezon City\nReporting Period: Aug 11, 2025 to Aug 17, 2025\nCumulative Dengue Cases: 7,450\nWeekly Dengue Cases: 288\nDengue Deaths: 24\nTop Barangays: Payatas, Commonwealth, Matandang Balara\nStatus: Epidemic\n",
+      "ground_truth": {
+        "source_org": "DOH",
+        "published_date": "2025-08-20",
+        "reporting_period_start": "2025-08-11",
+        "reporting_period_end": "2025-08-17",
+        "geography": "Quezon City",
+        "cumulative_cases": 7450,
+        "weekly_cases": 288,
+        "deaths": 24,
+        "top_barangays": [
+          "Payatas",
+          "Commonwealth",
+          "Matandang Balara"
+        ],
+        "warning_status": "epidemic",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "clean_05",
+      "category": "clean_english",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-09-10\nQuezon City Dengue Table Digest\nReporting Period: Sep 1, 2025 to Sep 7, 2025\nCumulative Cases: 8,215\nWeekly Cases: 214\nDeaths: 26\nTop Barangays: Bagbag, Novaliches Proper, Gulod\nStatus: Alert\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-09-10",
+        "reporting_period_start": "2025-09-01",
+        "reporting_period_end": "2025-09-07",
+        "geography": "Quezon City",
+        "cumulative_cases": 8215,
+        "weekly_cases": 214,
+        "deaths": 26,
+        "top_barangays": [
+          "Bagbag",
+          "Novaliches Proper",
+          "Gulod"
+        ],
+        "warning_status": "alert",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "clean_06",
+      "category": "clean_english",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-10-15\nQuezon City Epidemiological Dengue Bulletin\nPeriod: Oct 6, 2025 to Oct 12, 2025\nCumulative Dengue Cases: 9,102\nWeekly Cases: 175\nDeaths: 28\nTop Barangays: Sauyo, Talipapa, Bahay Toro\nStatus: Normal\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-10-15",
+        "reporting_period_start": "2025-10-06",
+        "reporting_period_end": "2025-10-12",
+        "geography": "Quezon City",
+        "cumulative_cases": 9102,
+        "weekly_cases": 175,
+        "deaths": 28,
+        "top_barangays": [
+          "Sauyo",
+          "Talipapa",
+          "Bahay Toro"
+        ],
+        "warning_status": "normal",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "clean_07",
+      "category": "clean_english",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-11-26\nQuezon City Dengue Surveillance Report\nPeriod: 2025-01-01 to 2025-11-19\nCumulative Dengue Cases: 10,740\nWeekly Cases: 164\nDeaths: 31\nTop Barangays: Commonwealth, Batasan Hills, Holy Spirit\nStatus: Alert\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-11-26",
+        "reporting_period_start": "2025-01-01",
+        "reporting_period_end": "2025-11-19",
+        "geography": "Quezon City",
+        "cumulative_cases": 10740,
+        "weekly_cases": 164,
+        "deaths": 31,
+        "top_barangays": [
+          "Commonwealth",
+          "Batasan Hills",
+          "Holy Spirit"
+        ],
+        "warning_status": "alert",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "clean_08",
+      "category": "clean_english",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-12-31\nYear-End Quezon City Dengue Summary\nPeriod: Dec 24, 2025 to Dec 31, 2025\nCumulative Dengue Cases: 11,107\nWeekly Dengue Cases: 82\nDeaths: 33\nTop Barangays: Payatas, Fairview, Culiat\nStatus: Normal\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-12-31",
+        "reporting_period_start": "2025-12-24",
+        "reporting_period_end": "2025-12-31",
+        "geography": "Quezon City",
+        "cumulative_cases": 11107,
+        "weekly_cases": 82,
+        "deaths": 33,
+        "top_barangays": [
+          "Payatas",
+          "Fairview",
+          "Culiat"
+        ],
+        "warning_status": "normal",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "noisy_01",
+      "category": "noisy_taglish",
+      "language": "tl",
+      "text": "  QCESD   Memo  -   Quezon   City   Dengue   Update\nPetsa:   Feb 22, 2025\nPanahon:   Feb 12, 2025  to  Feb 18, 2025\nKabuuang   bilang ng kaso ng dengue:  2,360\nLingguhang kaso:   437\nMga barangay:  Commonwealth,  Batasan Hills\nStatus:  Babala\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-02-22",
+        "reporting_period_start": "2025-02-12",
+        "reporting_period_end": "2025-02-18",
+        "geography": "Quezon City",
+        "cumulative_cases": 2360,
+        "weekly_cases": 437,
+        "deaths": null,
+        "top_barangays": [
+          "Commonwealth",
+          "Batasan Hills"
+        ],
+        "warning_status": "alert",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "noisy_02",
+      "category": "noisy_taglish",
+      "language": "tl",
+      "text": "Mula sa: QCHD\nUlat sa dengue sa Quezon City (OCR scan)\nJan 1, 2025 thru Mar 31, 2025\nKabuuang kaso:  4,102\nNasawi:  15\nNangungunang barangay:  Payatas,  Bagong Silangan\n",
+      "ground_truth": {
+        "source_org": "QCHD",
+        "published_date": null,
+        "reporting_period_start": "2025-01-01",
+        "reporting_period_end": "2025-03-31",
+        "geography": "Quezon City",
+        "cumulative_cases": 4102,
+        "weekly_cases": null,
+        "deaths": 15,
+        "top_barangays": [
+          "Payatas",
+          "Bagong Silangan"
+        ],
+        "warning_status": null,
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "noisy_03",
+      "category": "noisy_taglish",
+      "language": "en",
+      "text": "QUEZON  CITY   EPIDEMIOLOGY   DENGUE   FLASH\nIssued:  2025-04-16\nApr 9   to   Apr 15,   2025\nWeekly   cases  =   126\nTotal  cumulative   cases   4,489\nDeaths:  17\nAffected  barangays:  Culiat;  Tandang Sora;  Pasong Tamo\nBelow alert level.\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-04-16",
+        "reporting_period_start": "2025-04-09",
+        "reporting_period_end": "2025-04-15",
+        "geography": "Quezon City",
+        "cumulative_cases": 4489,
+        "weekly_cases": 126,
+        "deaths": 17,
+        "top_barangays": [
+          "Culiat",
+          "Tandang Sora",
+          "Pasong Tamo"
+        ],
+        "warning_status": "normal",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "noisy_04",
+      "category": "noisy_taglish",
+      "language": "tl",
+      "text": "DOH  Quick   Note  -  QC  dengue\nBagong kaso ngayong linggo:  304\nJul 14, 2025  -  Jul 20, 2025\nMga barangay:  Holy Spirit,  Matandang Balara\nStatus: Epidemic\n",
+      "ground_truth": {
+        "source_org": "DOH",
+        "published_date": null,
+        "reporting_period_start": "2025-07-14",
+        "reporting_period_end": "2025-07-20",
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": 304,
+        "deaths": null,
+        "top_barangays": [
+          "Holy Spirit",
+          "Matandang Balara"
+        ],
+        "warning_status": "epidemic",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "noisy_05",
+      "category": "noisy_taglish",
+      "language": "en",
+      "text": "QCESD   bulletin  snippet  (Quezon  City)\nPublished:  2025-07-30\n2025-07-21  thru  2025-07-27\nCumulative  dengue  cases  stood at  6,812\nCases  this  week  245\nPriority  barangays:  Bagbag /  San Bartolome /  Gulod\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-07-30",
+        "reporting_period_start": "2025-07-21",
+        "reporting_period_end": "2025-07-27",
+        "geography": "Quezon City",
+        "cumulative_cases": 6812,
+        "weekly_cases": 245,
+        "deaths": null,
+        "top_barangays": [
+          "Bagbag",
+          "San Bartolome",
+          "Gulod"
+        ],
+        "warning_status": null,
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "noisy_06",
+      "category": "noisy_taglish",
+      "language": "tl",
+      "text": "QCESD   Taglish   Advisory\nPetsa:  2025-08-27\nAug 18, 2025 to Aug 24, 2025\nSa QC dengue update, may 295 new cases reported this week.\nKabuuang kaso ay umabot sa 7,905.\nNasawi: 25\nNangungunang barangay:  Fairview at Sauyo\nAlert threshold exceeded.\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-08-27",
+        "reporting_period_start": "2025-08-18",
+        "reporting_period_end": "2025-08-24",
+        "geography": "Quezon City",
+        "cumulative_cases": 7905,
+        "weekly_cases": 295,
+        "deaths": 25,
+        "top_barangays": [
+          "Fairview",
+          "Sauyo"
+        ],
+        "warning_status": "alert",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "noisy_07",
+      "category": "noisy_taglish",
+      "language": "en",
+      "text": "Quezon City Health Department scanned extract\nSep 8, 2025 to Sep 14, 2025\nCumulative dengue total: 8,622\nWeekly dengue cases: 190\nDengue deaths: 27\nTop barangays: Batasan Hills (320 cases), Payatas (210 cases)\nStatus: Alert\n",
+      "ground_truth": {
+        "source_org": "QCHD",
+        "published_date": null,
+        "reporting_period_start": "2025-09-08",
+        "reporting_period_end": "2025-09-14",
+        "geography": "Quezon City",
+        "cumulative_cases": 8622,
+        "weekly_cases": 190,
+        "deaths": 27,
+        "top_barangays": [
+          "Batasan Hills",
+          "Payatas"
+        ],
+        "warning_status": "alert",
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "noisy_08",
+      "category": "noisy_taglish",
+      "language": "tl",
+      "text": "QCESD   paalala  sa  dengue   monitoring  (QC)\nPublished:  Dec 10, 2025\nDec 1, 2025  to  Dec 7, 2025\nLingguhang kaso:  116\nMga barangay:  Commonwealth,  Tandang Sora\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-12-10",
+        "reporting_period_start": "2025-12-01",
+        "reporting_period_end": "2025-12-07",
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": 116,
+        "deaths": null,
+        "top_barangays": [
+          "Commonwealth",
+          "Tandang Sora"
+        ],
+        "warning_status": null,
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "conflict_01",
+      "category": "conflicting_period",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-11-20\nQuezon City Dengue Reconciliation Memo\nEarlier draft covering Jan 1, 2025 to Oct 7, 2025 listed cumulative dengue cases: 9,012.\nUpdated extract covering Jan 1, 2025 to Nov 19, 2025 listed cumulative dengue cases: 10,743.\nStatus: Alert\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-11-20",
+        "reporting_period_start": null,
+        "reporting_period_end": null,
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": null,
+        "deaths": null,
+        "top_barangays": [],
+        "warning_status": "alert",
+        "expect_period_conflict": true,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "conflict_02",
+      "category": "conflicting_period",
+      "language": "en",
+      "text": "Source: DOH\nPublished: 2025-05-15\nQuezon City Dengue Bulletin Revision\nTable A covers Feb 1, 2025 to Feb 28, 2025 with weekly cases: 622.\nTable B covers Mar 1, 2025 to Mar 31, 2025 with weekly cases: 321.\nDeaths: 18\n",
+      "ground_truth": {
+        "source_org": "DOH",
+        "published_date": "2025-05-15",
+        "reporting_period_start": null,
+        "reporting_period_end": null,
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": null,
+        "deaths": 18,
+        "top_barangays": [],
+        "warning_status": null,
+        "expect_period_conflict": true,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "conflict_03",
+      "category": "conflicting_period",
+      "language": "tl",
+      "text": "Mula sa: QCHD\nDengue update para sa Quezon City\nUnang ulat 2025-01-01 to 2025-06-30: kabuuang kaso: 5,400.\nPangalawang ulat 2025-01-01 to 2025-07-31: kabuuang kaso: 6,850.\nStatus: Epidemic\n",
+      "ground_truth": {
+        "source_org": "QCHD",
+        "published_date": null,
+        "reporting_period_start": null,
+        "reporting_period_end": null,
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": null,
+        "deaths": null,
+        "top_barangays": [],
+        "warning_status": "epidemic",
+        "expect_period_conflict": true,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "conflict_04",
+      "category": "conflicting_period",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-12-15\nQuezon City Dengue Draft Merge\nSection 1: Sep 1, 2025 to Sep 30, 2025, total cases: 8,700, deaths: 27.\nSection 2: Oct 1, 2025 to Oct 31, 2025, total cases: 9,920, deaths: 29.\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-12-15",
+        "reporting_period_start": null,
+        "reporting_period_end": null,
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": null,
+        "deaths": null,
+        "top_barangays": [],
+        "warning_status": null,
+        "expect_period_conflict": true,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "abstain_01",
+      "category": "abstention_policy_edge",
+      "language": "en",
+      "text": "Source: QCESD\nPublished: 2025-07-02\nQuezon City Dengue Prevention Reminder\nResidents are reminded to practice 4S mosquito source reduction. No surveillance counts are published in this advisory.\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": "2025-07-02",
+        "reporting_period_start": null,
+        "reporting_period_end": null,
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": null,
+        "deaths": null,
+        "top_barangays": [],
+        "warning_status": null,
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    },
+    {
+      "doc_id": "abstain_02",
+      "category": "abstention_policy_edge",
+      "language": "en",
+      "text": "Source: QCHD\nQuezon City Leptospirosis Rainfall Advisory\nPeriod: Aug 1, 2025 to Aug 7, 2025\nWear protective boots when wading through floodwater.\n",
+      "ground_truth": {
+        "source_org": "QCHD",
+        "published_date": null,
+        "reporting_period_start": null,
+        "reporting_period_end": null,
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": null,
+        "deaths": null,
+        "top_barangays": [],
+        "warning_status": null,
+        "expect_period_conflict": false,
+        "expect_non_dengue": true
+      }
+    },
+    {
+      "doc_id": "abstain_03",
+      "category": "abstention_policy_edge",
+      "language": "tl",
+      "text": "Mula sa: QCESD\nPaalala tungkol sa iskedyul ng pagkokolekta ng basura sa Quezon City.\nWalang ulat tungkol sa sakit dito.\n",
+      "ground_truth": {
+        "source_org": "QCESD",
+        "published_date": null,
+        "reporting_period_start": null,
+        "reporting_period_end": null,
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": null,
+        "deaths": null,
+        "top_barangays": [],
+        "warning_status": null,
+        "expect_period_conflict": false,
+        "expect_non_dengue": true
+      }
+    },
+    {
+      "doc_id": "abstain_04",
+      "category": "abstention_policy_edge",
+      "language": "en",
+      "text": "Source: DOH\nQuezon City Dengue Data Pending Validation\nWeekly and cumulative figures are withheld pending QCESD reconciliation.\nPeriod: Nov 10, 2025 to Nov 16, 2025\n",
+      "ground_truth": {
+        "source_org": "DOH",
+        "published_date": null,
+        "reporting_period_start": "2025-11-10",
+        "reporting_period_end": "2025-11-16",
+        "geography": "Quezon City",
+        "cumulative_cases": null,
+        "weekly_cases": null,
+        "deaths": null,
+        "top_barangays": [],
+        "warning_status": null,
+        "expect_period_conflict": false,
+        "expect_non_dengue": false
+      }
+    }
+  ]
+}

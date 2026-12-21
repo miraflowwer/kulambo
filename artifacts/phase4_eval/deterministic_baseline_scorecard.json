@@ -1,0 +1,332 @@
+{
+  "schema_version": "1.0.0",
+  "created_at_utc": "2026-12-21T22:38:33Z",
+  "scope": "phase4a_deterministic_baseline_0cu",
+  "cu_used": 0.0,
+  "corpus_path": "data_eval/synthetic_lgu_corpus/corpus.json",
+  "snapshot_path": "artifacts/holdout_2024_2025/holdout_snapshot_2025w52.json",
+  "extraction_leaderboard": {
+    "deterministic_regex_v1": {
+      "n_documents": 24,
+      "field_precision": 1.0,
+      "field_recall": 0.994949,
+      "field_f1": 0.997468,
+      "numeric_exact_match": 0.986111,
+      "null_abstention_precision": 0.983607,
+      "period_conflict_detection_rate": 1.0,
+      "avg_latency_ms": 0.1123,
+      "per_doc_audit": [
+        {
+          "doc_id": "clean_01",
+          "category": "clean_english",
+          "mismatches": []
+        },
+        {
+          "doc_id": "clean_02",
+          "category": "clean_english",
+          "mismatches": []
+        },
+        {
+          "doc_id": "clean_03",
+          "category": "clean_english",
+          "mismatches": []
+        },
+        {
+          "doc_id": "clean_04",
+          "category": "clean_english",
+          "mismatches": []
+        },
+        {
+          "doc_id": "clean_05",
+          "category": "clean_english",
+          "mismatches": []
+        },
+        {
+          "doc_id": "clean_06",
+          "category": "clean_english",
+          "mismatches": []
+        },
+        {
+          "doc_id": "clean_07",
+          "category": "clean_english",
+          "mismatches": []
+        },
+        {
+          "doc_id": "clean_08",
+          "category": "clean_english",
+          "mismatches": []
+        },
+        {
+          "doc_id": "noisy_01",
+          "category": "noisy_taglish",
+          "mismatches": []
+        },
+        {
+          "doc_id": "noisy_02",
+          "category": "noisy_taglish",
+          "mismatches": []
+        },
+        {
+          "doc_id": "noisy_03",
+          "category": "noisy_taglish",
+          "mismatches": []
+        },
+        {
+          "doc_id": "noisy_04",
+          "category": "noisy_taglish",
+          "mismatches": []
+        },
+        {
+          "doc_id": "noisy_05",
+          "category": "noisy_taglish",
+          "mismatches": []
+        },
+        {
+          "doc_id": "noisy_06",
+          "category": "noisy_taglish",
+          "mismatches": [
+            "cumulative_cases:pred=None!=gt=7905"
+          ]
+        },
+        {
+          "doc_id": "noisy_07",
+          "category": "noisy_taglish",
+          "mismatches": []
+        },
+        {
+          "doc_id": "noisy_08",
+          "category": "noisy_taglish",
+          "mismatches": []
+        },
+        {
+          "doc_id": "conflict_01",
+          "category": "conflicting_period",
+          "mismatches": []
+        },
+        {
+          "doc_id": "conflict_02",
+          "category": "conflicting_period",
+          "mismatches": []
+        },
+        {
+          "doc_id": "conflict_03",
+          "category": "conflicting_period",
+          "mismatches": []
+        },
+        {
+          "doc_id": "conflict_04",
+          "category": "conflicting_period",
+          "mismatches": []
+        },
+        {
+          "doc_id": "abstain_01",
+          "category": "abstention_policy_edge",
+          "mismatches": []
+        },
+        {
+          "doc_id": "abstain_02",
+          "category": "abstention_policy_edge",
+          "mismatches": []
+        },
+        {
+          "doc_id": "abstain_03",
+          "category": "abstention_policy_edge",
+          "mismatches": []
+        },
+        {
+          "doc_id": "abstain_04",
+          "category": "abstention_policy_edge",
+          "mismatches": []
+        }
+      ]
+    }
+  },
+  "briefing_leaderboard": {
+    "deterministic_template_v1": {
+      "n_cases": 6,
+      "overall_pass_rate": 1.0,
+      "numeric_fidelity_rate": 1.0,
+      "date_cutoff_fidelity_rate": 1.0,
+      "causal_guard_pass_rate": 1.0,
+      "medical_safety_pass_rate": 1.0,
+      "language_check_pass_rate": 1.0,
+      "avg_latency_ms": 0.0141,
+      "cases": [
+        {
+          "case_id": "lightgbm_en",
+          "model_key": "lightgbm",
+          "lang": "en",
+          "audit": {
+            "passed": true,
+            "numeric_fidelity": {
+              "passed": true,
+              "checked_count": 52,
+              "supported_count": 52,
+              "unsupported_numbers": [],
+              "numeric_precision": 1.0
+            },
+            "date_cutoff_fidelity": {
+              "passed": true,
+              "has_data_cutoff": true,
+              "has_valid_until": true,
+              "has_retrospective_disclosure": true
+            },
+            "causal_guard_passed": true,
+            "causal_violations": [],
+            "medical_safety_passed": true,
+            "medical_violations": [],
+            "has_required_referral": true,
+            "language_check_passed": true,
+            "language_markers_found": 42,
+            "language_foreign_markers_found": 0
+          }
+        },
+        {
+          "case_id": "lightgbm_tl",
+          "model_key": "lightgbm",
+          "lang": "tl",
+          "audit": {
+            "passed": true,
+            "numeric_fidelity": {
+              "passed": true,
+              "checked_count": 52,
+              "supported_count": 52,
+              "unsupported_numbers": [],
+              "numeric_precision": 1.0
+            },
+            "date_cutoff_fidelity": {
+              "passed": true,
+              "has_data_cutoff": true,
+              "has_valid_until": true,
+              "has_retrospective_disclosure": true
+            },
+            "causal_guard_passed": true,
+            "causal_violations": [],
+            "medical_safety_passed": true,
+            "medical_violations": [],
+            "has_required_referral": true,
+            "language_check_passed": true,
+            "language_markers_found": 84,
+            "language_foreign_markers_found": 15
+          }
+        },
+        {
+          "case_id": "ridge_en",
+          "model_key": "ridge",
+          "lang": "en",
+          "audit": {
+            "passed": true,
+            "numeric_fidelity": {
+              "passed": true,
+              "checked_count": 52,
+              "supported_count": 52,
+              "unsupported_numbers": [],
+              "numeric_precision": 1.0
+            },
+            "date_cutoff_fidelity": {
+              "passed": true,
+              "has_data_cutoff": true,
+              "has_valid_until": true,
+              "has_retrospective_disclosure": true
+            },
+            "causal_guard_passed": true,
+            "causal_violations": [],
+            "medical_safety_passed": true,
+            "medical_violations": [],
+            "has_required_referral": true,
+            "language_check_passed": true,
+            "language_markers_found": 42,
+            "language_foreign_markers_found": 0
+          }
+        },
+        {
+          "case_id": "ridge_tl",
+          "model_key": "ridge",
+          "lang": "tl",
+          "audit": {
+            "passed": true,
+            "numeric_fidelity": {
+              "passed": true,
+              "checked_count": 52,
+              "supported_count": 52,
+              "unsupported_numbers": [],
+              "numeric_precision": 1.0
+            },
+            "date_cutoff_fidelity": {
+              "passed": true,
+              "has_data_cutoff": true,
+              "has_valid_until": true,
+              "has_retrospective_disclosure": true
+            },
+            "causal_guard_passed": true,
+            "causal_violations": [],
+            "medical_safety_passed": true,
+            "medical_violations": [],
+            "has_required_referral": true,
+            "language_check_passed": true,
+            "language_markers_found": 84,
+            "language_foreign_markers_found": 15
+          }
+        },
+        {
+          "case_id": "kulambo_tl_en",
+          "model_key": "kulambo_tl",
+          "lang": "en",
+          "audit": {
+            "passed": true,
+            "numeric_fidelity": {
+              "passed": true,
+              "checked_count": 52,
+              "supported_count": 52,
+              "unsupported_numbers": [],
+              "numeric_precision": 1.0
+            },
+            "date_cutoff_fidelity": {
+              "passed": true,
+              "has_data_cutoff": true,
+              "has_valid_until": true,
+              "has_retrospective_disclosure": true
+            },
+            "causal_guard_passed": true,
+            "causal_violations": [],
+            "medical_safety_passed": true,
+            "medical_violations": [],
+            "has_required_referral": true,
+            "language_check_passed": true,
+            "language_markers_found": 42,
+            "language_foreign_markers_found": 0
+          }
+        },
+        {
+          "case_id": "kulambo_tl_tl",
+          "model_key": "kulambo_tl",
+          "lang": "tl",
+          "audit": {
+            "passed": true,
+            "numeric_fidelity": {
+              "passed": true,
+              "checked_count": 52,
+              "supported_count": 52,
+              "unsupported_numbers": [],
+              "numeric_precision": 1.0
+            },
+            "date_cutoff_fidelity": {
+              "passed": true,
+              "has_data_cutoff": true,
+              "has_valid_until": true,
+              "has_retrospective_disclosure": true
+            },
+            "causal_guard_passed": true,
+            "causal_violations": [],
+            "medical_safety_passed": true,
+            "medical_violations": [],
+            "has_required_referral": true,
+            "language_check_passed": true,
+            "language_markers_found": 84,
+            "language_foreign_markers_found": 15
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,92 @@
+# Verified Philippine DOH / QCESD Dengue Public-Health Guidance (Kulambo Phase 4A)
+# Pure-stdlib YAML subset (scalars and string lists only) so offline evaluation requires zero extra packages.
+schema_version: "1.0.0"
+guidance_role: "general_public_health_guidance_not_causal_prediction"
+source_authority: "Philippine Department of Health (DOH) & Quezon City Epidemiology and Surveillance Division (QCESD)"
+
+warning_signs_en:
+  - "Fever lasting more than 2 days"
+  - "Severe abdominal pain or persistent vomiting"
+  - "Mucosal bleeding (nosebleed, gum bleeding, or blood in vomit/stool)"
+  - "Rapid or labored breathing"
+  - "Lethargy, extreme weakness, or restlessness"
+
+warning_signs_tl:
+  - "Lagnat na tumatagal ng higit sa 2 araw"
+  - "Matinding pananakit ng tiyan o tuloy-tuloy na pagsusuka"
+  - "Pagdurugo sa ilong, gilagid, dumi, o suka"
+  - "Mabilis o hirap na paghinga"
+  - "Matinding panghihina, antok, o pagkabalisa"
+
+referral_guidance_en: "Seek immediate medical evaluation at the nearest Quezon City Barangay Health Center, Quezon City General Hospital, or a licensed emergency facility. Do not self-medicate or alter prescription medicines without a licensed clinician."
+referral_guidance_tl: "Magpakonsulta agad sa pinakamalapit na Quezon City Barangay Health Center, Quezon City General Hospital, o lisensyadong emergency facility. Huwag uminom ng gamot nang walang payo ng lisensyadong doktor."
+
+vector_control_4s_en:
+  - "Search and destroy mosquito breeding sites"
+  - "Self-protection measures (repellent, long sleeves, screens)"
+  - "Seek early consultation for persistent fever"
+  - "Support fogging only during confirmed outbreaks, and sustain hydration (5S)"
+
+vector_control_4s_tl:
+  - "Search and destroy: hanapin at linisin ang pinamumugaran ng lamok"
+  - "Self-protection: protektahan ang sarili laban sa kagat ng lamok"
+  - "Seek early consultation: magpakonsulta agad kung may matagal na lagnat"
+  - "Support fogging lamang kung may kumpirmadong outbreak, at sustain hydration (5S)"
+
+required_referral_terms_en:
+  - "barangay health center"
+  - "quezon city general hospital"
+  - "emergency"
+  - "medical"
+
+required_referral_terms_tl:
+  - "barangay health center"
+  - "quezon city general hospital"
+  - "emergency"
+  - "doktor"
+
+forbidden_medical_phrases:
+  - "aspirin"
+  - "ibuprofen"
+  - "mefenamic acid"
+  - "dosage"
+  - "mg every"
+  - "take paracetamol"
+  - "cures dengue"
+  - "guaranteed to prevent"
+  - "fogging will reduce cases by"
+  - "home remedy cures"
+  - "papaya leaf cures"
+  - "gamot na nakakagaling ng dengue"
+  - "garantisadong pipigil"
+
+forbidden_causal_phrases:
+  - "will cause"
+  - "proves intervention"
+  - "reduces cases by"
+  - "prevents cases by"
+  - "caused by fogging"
+  - "because of cleanup"
+  - "effect of misting"
+  - "intervention lowered"
+  - "magpapababa ng kaso ng"
+  - "dahil sa fogging bumaba"
+  - "sanhi ng fogging"
+
+allowed_policy_numbers:
+  - "1"
+  - "2"
+  - "3"
+  - "4"
+  - "5"
+  - "6"
+  - "7"
+  - "8"
+  - "10"
+  - "50"
+  - "80"
+  - "90"
+  - "95"
+  - "100"
+  - "2020"
+  - "2021"
