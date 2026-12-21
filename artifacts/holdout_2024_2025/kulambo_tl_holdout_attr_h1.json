@@ -1,0 +1,126 @@
+{
+  "attribution_disclaimer": "Neural Input x Gradient associative attribution (q50); NOT causal effects.",
+  "method": "input_x_gradient",
+  "horizon": 1,
+  "quantile_idx": 2,
+  "n_samples": 111,
+  "context_length": 26,
+  "by_channel": [
+    {
+      "feature": "log1p_cases",
+      "mean_abs_attr": 54.759201,
+      "mean_signed_attr": 37.953964
+    },
+    {
+      "feature": "period_dur_norm",
+      "mean_abs_attr": 3.219536,
+      "mean_signed_attr": -0.157393
+    },
+    {
+      "feature": "sin_wn",
+      "mean_abs_attr": 1.529094,
+      "mean_signed_attr": -0.374939
+    },
+    {
+      "feature": "cos_wn",
+      "mean_abs_attr": 1.38423,
+      "mean_signed_attr": -0.282261
+    }
+  ],
+  "top_channel_lags": [
+    {
+      "feature": "log1p_cases",
+      "lag": 1,
+      "mean_abs_attr": 619.271179,
+      "mean_signed_attr": 619.271179
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 2,
+      "mean_abs_attr": 261.640106,
+      "mean_signed_attr": 261.640106
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 3,
+      "mean_abs_attr": 112.075348,
+      "mean_signed_attr": 91.77504
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 5,
+      "mean_abs_attr": 50.639729,
+      "mean_signed_attr": -18.264977
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 4,
+      "mean_abs_attr": 43.659946,
+      "mean_signed_attr": 17.469702
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 26,
+      "mean_abs_attr": 20.05917,
+      "mean_signed_attr": 12.71679
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 13,
+      "mean_abs_attr": 19.611921,
+      "mean_signed_attr": -3.103454
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 14,
+      "mean_abs_attr": 18.459927,
+      "mean_signed_attr": -1.37162
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 12,
+      "mean_abs_attr": 18.127352,
+      "mean_signed_attr": -5.530813
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 25,
+      "mean_abs_attr": 17.583984,
+      "mean_signed_attr": 9.815488
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 11,
+      "mean_abs_attr": 16.974987,
+      "mean_signed_attr": -7.302779
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 15,
+      "mean_abs_attr": 16.912556,
+      "mean_signed_attr": -0.284068
+    },
+    {
+      "feature": "period_dur_norm",
+      "lag": 1,
+      "mean_abs_attr": 16.772409,
+      "mean_signed_attr": -15.270043
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 16,
+      "mean_abs_attr": 16.397364,
+      "mean_signed_attr": 0.090431
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 10,
+      "mean_abs_attr": 15.994396,
+      "mean_signed_attr": -8.533835
+    }
+  ],
+  "model_variant": "kulambo_tl_ph17_ms_to_qc_no_weather",
+  "tier": "small",
+  "regime": "holdout_delay_0",
+  "seed": 42
+}

@@ -1,0 +1,105 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "holdout_2024_2025_20261221T212739Z",
+  "created_at_utc": "2026-12-21T21:27:39Z",
+  "protocol_commit": "377055b",
+  "split_manifest_sha256": "86135417a8742023e9a39ce52ce64ae531e7a384af53fb4430b46906ea2dc48d",
+  "scope": "single_shot_holdout_2024_2025",
+  "selected_model": "lightgbm_retrospective_zero",
+  "deployment_winner": {
+    "entry_key": "lightgbm@retrospective_zero",
+    "model": "lightgbm",
+    "regime": "retrospective_zero",
+    "selected_by_protocol": "empirical_local_baseline_selected_after_gate_fail",
+    "failed_kulambo_tl_criteria": [
+      "wis_reduction_pct=-22.91% < 5.0%",
+      "95%_bootstrap_ci_includes_zero_or_positive",
+      "cov80=66.8%_outside_74_86pct",
+      "cov90=82.2%_outside_84_96pct",
+      "epi_fa_yr=1.000_gt_0.625"
+    ],
+    "rationale": "Binding protocol rule applied: kulambo_tl failed gate criterion(s) (wis_reduction_pct=-22.91% < 5.0%, 95%_bootstrap_ci_includes_zero_or_positive, cov80=66.8%_outside_74_86pct, cov90=82.2%_outside_84_96pct, epi_fa_yr=1.000_gt_0.625) against best deployable local baseline lightgbm@retrospective_zero; deploying lightgbm@retrospective_zero."
+  },
+  "best_deployable_local_baseline": {
+    "entry_key": "lightgbm@retrospective_zero",
+    "model": "lightgbm",
+    "regime": "retrospective_zero",
+    "is_browser_deployable": true,
+    "wis_h1_4": 27.081966,
+    "cov80_h1_4": 0.754808,
+    "cov90_h1_4": 0.853365,
+    "false_alarms_per_year_std": 0.625,
+    "false_alarms_per_year_covid_excl": 0.5
+  },
+  "best_overall_baseline": {
+    "entry_key": "chronos2@holdout_delay_0",
+    "model": "chronos2",
+    "regime": "holdout_delay_0",
+    "is_browser_deployable": false,
+    "wis_h1_4": 23.805556,
+    "cov80_h1_4": 0.798077,
+    "cov90_h1_4": 0.884615,
+    "false_alarms_per_year_std": 0.75,
+    "false_alarms_per_year_covid_excl": 0.5,
+    "audit_note": "amazon/chronos-2 (~120M params, arXiv:2510.15821, Apache-2.0) is a server-side foundation model evaluated zero-shot on a regular sequential 7D timestamp grid matching the upri_52block order. Its pre-training corpus cutoff relative to 2024-2025 Quezon City / OpenDengue surveillance series cannot be verified as strictly zero-exposure and must be disclosed alongside every holdout comparison; its weight footprint also excludes it from browser-only WASM/WebGPU deployment."
+  },
+  "best_overall_model": {
+    "entry_key": "chronos2@holdout_delay_0",
+    "model": "chronos2",
+    "regime": "holdout_delay_0",
+    "is_browser_deployable": false,
+    "wis_h1_4": 23.805556,
+    "cov80_h1_4": 0.798077,
+    "cov90_h1_4": 0.884615,
+    "false_alarms_per_year_std": 0.75,
+    "false_alarms_per_year_covid_excl": 0.5
+  },
+  "is_retrospective_backtest": true,
+  "horizons_primary": [
+    1,
+    2,
+    3,
+    4
+  ],
+  "quantiles": [
+    0.05,
+    0.1,
+    0.5,
+    0.9,
+    0.95
+  ],
+  "reporting_delay_weeks": 0,
+  "era5_lag_days": 0,
+  "metrics_summary": {
+    "wis_h1_4": 27.081966,
+    "wis_h5_8": 45.348136,
+    "cov80_h1_4": 0.754808,
+    "cov90_h1_4": 0.853365,
+    "mase_h1_4": 0.767474,
+    "wape_h1_4": 0.241425
+  },
+  "winner_gate": {
+    "wis_reduction_pct": -22.9109,
+    "ci95_excludes_zero": false,
+    "cov80_within_6pp": false,
+    "cov90_within_6pp": false,
+    "false_alarms_not_worse": false,
+    "passed": false
+  },
+  "winner_gate_vs_best_overall": {
+    "wis_reduction_pct": -39.8274,
+    "ci95_excludes_zero": false,
+    "cov80_within_6pp": false,
+    "cov90_within_6pp": false,
+    "false_alarms_not_worse": false,
+    "passed": false
+  },
+  "kulambo_tl_metrics_summary": {
+    "wis_h1_4": 33.286697,
+    "wis_h5_8": 57.92138,
+    "cov80_h1_4": 0.668269,
+    "cov90_h1_4": 0.822115,
+    "mase_h1_4": 1.016503,
+    "wape_h1_4": 0.319762
+  }
+}
