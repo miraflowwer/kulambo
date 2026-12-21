@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.0.0",
+  "frozen_date": "2026-12-21",
+  "source_id": "upri_noah_dengue_env_v1_1_0",
+  "source_sha256": "f9f6f85e2d035f3dd0c3c1fb56ea41fb46f6ce7fe2f1ebb20808d6692a39a412",
+  "calendar_system": "upri_52block",
+  "timezone": "Asia/Manila",
+  "holdout_policy": "SINGLE_SHOT_ONLY_DO_NOT_INSPECT_FOR_TUNING",
+  "splits": {
+    "train": {
+      "start_yr_wn": [2010, 1],
+      "end_yr_wn": [2020, 52],
+      "period_start": "2010-01-01",
+      "period_end": "2020-12-31",
+      "n_blocks": 572,
+      "notes": "Includes 2020 (FLAG_COVID=1); COVID-excluded PIDSR baseline sensitivity supported."
+    },
+    "dev": {
+      "start_yr_wn": [2021, 1],
+      "end_yr_wn": [2023, 52],
+      "period_start": "2021-01-01",
+      "period_end": "2023-12-31",
+      "n_blocks": 156,
+      "notes": "Used for hyperparameter tuning, capacity ladder, ablation pruning, and calibration checks. 2021 has FLAG_COVID=1; also report 2022-2023 post-COVID dev slice."
+    },
+    "holdout": {
+      "start_yr_wn": [2024, 1],
+      "end_yr_wn": [2025, 52],
+      "period_start": "2024-01-01",
+      "period_end": "2025-12-31",
+      "n_blocks": 104,
+      "notes": "Untouched final holdout containing Feb 15, 2025 outbreak episode. Note: Pressure_ERA5-Land and SH_ERA5-Land are missing for 2025 WN 40-52 (FLAG_PRESSURE_SH_GAP=1); models must handle NaN cleanly without leakage."
+    }
+  },
+  "total_qc_blocks": 832,
+  "max_forecast_horizon_primary": 4,
+  "max_forecast_horizon_secondary": 8,
+  "embargo_rule": "Strictly remove QC, NCR, and Philippines national rows with period_end > forecast_origin from all pre-training and scaling folds.",
+  "reporting_delay_regimes": [
+    {"name": "retrospective_zero", "surveillance_delay_weeks": 0, "era5_delay_weeks": 0},
+    {"name": "min_realistic", "surveillance_delay_weeks": 1, "era5_delay_weeks": 1},
+    {"name": "conservative_lgu", "surveillance_delay_weeks": 2, "era5_delay_weeks": 1},
+    {"name": "no_weather", "surveillance_delay_weeks": 0, "era5_delay_weeks": 0, "disable_weather": true}
+  ]
+}

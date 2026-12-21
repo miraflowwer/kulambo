@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0.0",
+  "frozen_date": "2026-12-21",
+  "protocol_stage": "phase_0_complete_verified_local",
+  "notes": "UPRI-NOAH v1.1.0 and PSA PSGC 2Q 2026 files verified locally on 2026-12-21 with computed SHA-256 digests. Internal UPRI-NOAH LICENSE confirmed as Project NOAH Open Data License (ODC-ODbL v1.0), overriding Zenodo API cc-by-4.0 metadata. Script-reproducible-only rule is LOCKED.",
+  "sources": [
+    {
+      "id": "upri_noah_dengue_env_v1_1_0",
+      "name": "Weekly Dengue Incidence Linked to Meteorological Variables at City, Regional, and Multi-Setting Scales",
+      "publisher": "UPRI-NOAH (Pelitro et al., 2026)",
+      "doi": "10.5281/zenodo.21978184",
+      "concept_doi": "10.5281/zenodo.19347474",
+      "version": "v1.1.0",
+      "published_date": "2026-08-17",
+      "download_url": "https://zenodo.org/records/21978184/files/dengue-environmental-dataset-main.zip?download=1",
+      "filename": "dengue-environmental-dataset-main.zip",
+      "size_bytes": 37293635,
+      "upstream_md5": "1400691b6d9e7f9116a5619b26c96d50",
+      "sha256": "f9f6f85e2d035f3dd0c3c1fb56ea41fb46f6ce7fe2f1ebb20808d6692a39a412",
+      "zenodo_metadata_license": "cc-by-4.0",
+      "verified_archive_license": "ODC-ODbL-1.0",
+      "license_conflict_note": "CONFLICT CONFIRMED 2026-12-21: Zenodo API declares cc-by-4.0, but internal LICENSE inside zip is Project NOAH Open Data License (ODC-ODbL v1.0, share-alike for derivative databases). Stricter internal ODC-ODbL v1.0 governs.",
+      "redistribution_policy": "SCRIPT_REPRODUCIBLE_ONLY_NO_RAW_OR_MERGED_CSVS",
+      "role": "primary_qc_weekly_and_ph_regional_and_annual_142brgy",
+      "calendar_system": "upri_52block",
+      "timezone": "Asia/Manila",
+      "contents_note": "11,120 records across QC Data (832, 2010-2025, 24 cols), Regional Data (7,072, 2016-2025 excl. 2020-2021, 9 cols), Multi-Setting Data (3,216, 8 settings, 15 cols), plus QC_YearlyData-Barangay(CSV).csv (142 barangays)."
+    },
+    {
+      "id": "opendengue_raw_v1_4",
+      "name": "OpenDengue raw global dengue case count database",
+      "publisher": "OpenDengue Project (Clarke et al., University of Oxford / Global.health)",
+      "doi": "10.6084/m9.figshare.24259573",
+      "reference_paper_doi": "10.1038/s41597-024-03120-7",
+      "version": "V1.4",
+      "published_date": "2026",
+      "repo_url": "https://github.com/OpenDengue/master-repo",
+      "download_urls": {
+        "temporal_sea": "https://github.com/OpenDengue/master-repo/raw/main/assets/Temporal_extract_East_Southeast_Asia_V1_4.zip",
+        "temporal_global": "https://github.com/OpenDengue/master-repo/raw/main/data/releases/V1.4/Temporal_extract_V1_4.zip",
+        "metadata_source": "https://github.com/OpenDengue/master-repo/raw/main/data/raw_data/sourcedata_V1.4.csv"
+      },
+      "sha256": "pending_local_download",
+      "license": "CC-BY-4.0",
+      "role": "sea_transfer_pretraining_raw_only",
+      "calendar_system": "source_specific_calendar_start_end",
+      "dedup_policy": "Exclude overlapping PH/QC/NCR rows against UPRI-NOAH during transfer folds; never use Nature 2026 gap-filled estimates as holdout targets."
+    },
+    {
+      "id": "opendengue_gapfilled_reference_only",
+      "name": "OpenDengue gap-filled monthly estimates (Lim et al., Nature 2026)",
+      "publisher": "OpenDengue Project / Nature",
+      "doi": "10.5281/zenodo.23973357",
+      "reference_paper_doi": "10.1038/s41586-026-11419-1",
+      "version": "1.0.1",
+      "published_date": "2026",
+      "license": "verify_on_zenodo_record",
+      "role": "excluded_from_targets_citation_only",
+      "note": "Model-imputed monthly estimates (1990-2024). Strictly excluded from forecasting targets and evaluation splits to prevent synthetic-imputation contamination."
+    },
+    {
+      "id": "open_meteo_era5_historical",
+      "name": "Open-Meteo Historical Weather API (ECMWF ERA5 / ERA5-Land reanalysis)",
+      "publisher": "Open-Meteo / Copernicus C3S / ECMWF",
+      "doi": "10.5281/zenodo.7970649",
+      "api_base_url": "https://archive-api.open-meteo.com/v1/archive",
+      "license": "CC-BY-4.0",
+      "attribution_required": "Weather data by Open-Meteo.com (https://open-meteo.com/)",
+      "query_spec": {
+        "qc_centroid_lat": 14.676,
+        "qc_centroid_lon": 121.0437,
+        "timezone": "Asia/Manila",
+        "daily_variables": [
+          "temperature_2m_mean",
+          "temperature_2m_max",
+          "temperature_2m_min",
+          "precipitation_sum",
+          "relative_humidity_2m_mean",
+          "surface_pressure_mean"
+        ],
+        "publication_lag_days_sensitivity": 7
+      },
+      "sha256": "dynamic_api_snapshot_pin_on_fetch",
+      "role": "lagged_meteorological_covariates_and_1wk_lag_sensitivity"
+    },
+    {
+      "id": "psa_popcen_2024_qc",
+      "name": "PSA PSGC 2Q 2026 Publication Datafile (2024 POPCEN Quezon City & 142 Barangays)",
+      "publisher": "Philippine Statistics Authority (PSA)",
+      "psgc_city_code": "1381300000",
+      "correspondence_code": "137404000",
+      "verified_city_population": 3084270,
+      "verified_barangay_count": 142,
+      "verified_barangay_sum_match": true,
+      "census_reference_date": "2024-07-01",
+      "url": "https://psa.gov.ph/",
+      "files": {
+        "PSGC-2Q-2026-Publication-Datafile.csv": {
+          "size_bytes": 2254301,
+          "sha256": "583889998bca7df3698d9112d3837d5ed27af45d7696269d85870a905b04a45f"
+        },
+        "PSGC-2Q-2026-Metadata.csv": {
+          "size_bytes": 27288,
+          "sha256": "c5f855bddba8bedee9e9391763f958683f895b516d3cef40ea96235a6b5e7f15"
+        },
+        "PSGC-2Q-2026-Notes.csv": {
+          "size_bytes": 7772,
+          "sha256": "00f91d9cfb0fe8f583913b1770ddb07e48778a5edb1c471574e7c0dfd8dc8ce1"
+        }
+      },
+      "license": "Philippine Open Data / Public Government Record (kept gitignored under data/raw/psa/)",
+      "role": "population_denominators_for_cases_per_100k"
+    }
+  ],
+  "pretrained_models_registry": [
+    {
+      "id": "amazon_chronos_2",
+      "hf_repo": "amazon/chronos-2",
+      "paper_doi": "10.48550/arXiv.2510.15821",
+      "license": "apache-2.0",
+      "params_note": "120M encoder-only time-series foundation model",
+      "phase": "phase_1_baseline"
+    },
+    {
+      "id": "meta_muse_glimmer_1_5_30b",
+      "hf_repo": "meta-models/Muse-Glimmer-1.5-30B",
+      "hf_sha": "4bc2b4050e6e7ea0d989131dbe55d7eb5b1a72aa",
+      "license": "apache-2.0",
+      "bf16_params": 29776626688,
+      "bf16_size_bytes": 59553565388,
+      "phase": "phase_4_gated_optional"
+    },
+    {
+      "id": "qwen4_35b_a3b",
+      "hf_repo": "Qwen/Qwen4-35B-A3B",
+      "hf_sha": "c93e56b88723044caa5fb44d752795e41f7a0cc8",
+      "license": "apache-2.0",
+      "bf16_params": 56823261808,
+      "bf16_size_bytes": 113646872640,
+      "params_note": "Total BF16 weights ~56.8B (~113.6 GB) including n-gram table; requires quantized or memory-mapped loading on Colab Pro.",
+      "phase": "phase_4_gated_optional"
+    },
+    {
+      "id": "nanbeige_4_3_3b",
+      "hf_repo": "Nanbeige/Nanbeige4.3-3B",
+      "license": "apache-2.0",
+      "params_note": "3B non-embedding parameters (Looped Transformer, text-only, en/zh — intentional English-memo vs Tagalog-brief stress test in Phase 4)",
+      "phase": "phase_4_gated_optional"
+    }
+  ]
+}

@@ -1,0 +1,74 @@
+# Privacy / PII Isolation (NEVER commit Grade 12 capstone PDF with personal data)
+Simulation-Based-Evaluation-of-Measles-Vaccination-Using-the-SVEIR-Model-in-Quezon-City.pdf
+*.pdf
+!paper/figures/*.pdf
+!docs/public/*.pdf
+
+# Environment & Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+credentials.json
+service_account*.json
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+dist/
+build/
+*.egg-info/
+
+# Data caches & restricted LGU records (reproducible fetch scripts committed instead)
+data/raw/
+data/interim/
+data/processed/
+data/restricted/
+data/external/
+*.7z
+*.7z.*
+*.zip
+*.fst
+*.parquet
+*.feather
+
+# Model weights, checkpoints & Colab artifacts
+checkpoints/
+runs/
+wandb/
+mlruns/
+*.pt
+*.pth
+*.safetensors
+*.bin
+*.gguf
+*.onnx
+!web/public/models/*.onnx
+
+# Notebooks checkpoints
+.ipynb_checkpoints/
+
+# Node / Web
+web/node_modules/
+web/dist/
+web/.vite/
+playwright-report/
+test-results/
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
