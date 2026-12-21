@@ -7,7 +7,7 @@ All Phase 1-4 estimates are anchored to the **verified Colab Pro balance of `336
 | Budget Envelope | Target Hardware | Scope | Hard Cap (CU) | Spent (CU) | Remaining (CU) | Status |
 |---|---|---|---:|---:|---:|---|
 | Phase 0 Feasibility Pilot | Colab T4 / L4 | Forecasting ladder + Chronos-2 smoke test + checkpoint resume (Phase 4 4-bit deferred) | **3.00** | 0.00 | 3.00 | **COMPLETE** (forecasting pilot; <0.05 CU billed, 336.08 -> 336.08) |
-| Phases 1-2 Forecasting Core | CPU / Colab T4 / L4 | Baselines, Chronos-2 zero-shot/FT, `50K/180K/450K` ladder, `L in {16,26,52}`, factorial ablations (5 seeds) | **90.00** | 1.82 | 88.18 | **IN PROGRESS** (`phase1_dev_01` complete; Phase 2 ready) |
+| Phases 1-2 Forecasting Core | CPU / Colab T4 / L4 | Baselines, Chronos-2 zero-shot/FT, `50K/180K/450K` ladder, `L in {16,26,52}`, factorial ablations (5 seeds) | **90.00** | 1.82 | 88.18 | **COMPLETE (DEV)** (`phase1_dev_01` + `phase2_dev_m3` complete; single-shot holdout ready) |
 | Retry & Reproducibility Reserve | Colab T4 / L4 | Disconnect recovery, reporting-delay reruns, clean end-to-end reproduction | **60.00** | 0.00 | 60.00 | Protected |
 | Gated Phase 4 Optional LLM Track | Colab L4 / A100 | Deterministic baselines (0 CU), zero-shot Extraction & Briefing leaderboards, max 1 gated QLoRA run (4-bit load test deferred until unlock) | **80.00** | 0.00 | 80.00 | Locked until Phase 3 |
 | Untouched Safety Reserve | - | QCU thesis revisions or Phase II QCESD pilot | **103.08** | 0.00 | 103.08 | Untouched |
@@ -42,3 +42,11 @@ Run summary: `date_utc=2026-12-21`, `protocol_commit=0a62bad`, `gpu=NVIDIA L4`, 
 | Run ID | Date (UTC) | GPU Model | Protocol Commit | Task | Wall Time (min) | CU Used | Balance After (CU) | Phases 1-2 Remaining (CU) | Notes |
 |---|---|---|---|---|---:|---:|---:|---:|---|
 | `phase1_dev_01` | `2026-12-21` | `NVIDIA L4` | `0a62bad` | All 6 Phase 1 models x 4 regimes (`2021-2023` & `2022-2023` dev) + TreeSHAP | 8.21 | 1.82 | 334.26 | 88.18 / 90.00 | Total CU incl. aborted run prior to `0a62bad` speedup; summary archived in `docs/PHASE1_DEV_FINDINGS.md` and `artifacts/phase1_dev/phase1_colab_dev_summary.json` |
+
+## 5. Phase 2 Dev Ablation Log (`phase2_dev_m3` from `run_phase2_dev.py`)
+
+Run summary: `date_utc=2026-12-21T19:11:21Z`, `protocol_commit=9ff895b` (archived in `02abb90`), `hardware=Apple M3 16 GB CPU`, `cu_used=0.00` (local CPU execution), balance unchanged `334.26 CU`, Phases 1-2 remaining `88.18 / 90.00 CU`. Holdout `2024-2025` remained strictly untouched.
+
+| Run ID | Date (UTC) | Hardware | Protocol Commit | Task | CU Used | Balance After (CU) | Phases 1-2 Remaining (CU) | Notes |
+|---|---|---|---|---|---:|---:|---:|---|
+| `phase2_dev_m3` | `2026-12-21T19:11:21Z` | `Apple M3 16 GB CPU` | `9ff895b` | Stage 1 capacity/context ladder + Stage 2 7-model factorial (5 seeds) + Stage 3 delay/bootstrap/ONNX/attribution (`2021-2023` dev) | 0.00 | 334.26 | 88.18 / 90.00 | Winner locked: `kulambo_tl_ph17_ms_to_qc_no_weather` (`small`, `L*=26`, ens `WIS=7.025`, ONNX `0.7145 MB`, `0.265 ms` CPU median); archived in `docs/PHASE2_DEV_FINDINGS.md` and `artifacts/phase2_dev/` |
