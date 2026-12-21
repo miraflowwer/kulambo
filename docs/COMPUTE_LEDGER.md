@@ -1,29 +1,36 @@
-# Compute & Resource Ledger (`590` Google Colab Pro CU Budget)
+# Compute & Resource Ledger (`336.08` Google Colab Pro CU Budget)
 
-All Phase 1-4 estimates must be recalibrated using **measured CU/hr** recorded from `notebooks/00_compute_feasibility_pilot.ipynb` before launching full training runs.
+All Phase 1-4 estimates are anchored to the **verified Colab Pro balance of `336.08 CU` (2026-12-21)** and **measured telemetry** from `notebooks/00_compute_feasibility_pilot.ipynb` (`pilot_00`).
 
-## 1. Locked Budget Envelopes
+## 1. Locked Budget Envelopes (Re-Baselined 2026-12-21)
 
 | Budget Envelope | Target Hardware | Scope | Hard Cap (CU) | Spent (CU) | Remaining (CU) | Status |
 |---|---|---|---:|---:|---:|---|
-| Phase 0 Feasibility Pilot | Colab L4 / A100 | Real GPU/CU rate, peak VRAM, 1-fold `Kulambo-TL`, Chronos-2 smoke test, 4-bit LLM load tests, checkpoint resume | **15** | 0.00 | 15.00 | Pending Colab run |
-| Phases 1-2 Forecasting Core | CPU / Colab T4 / L4 | Baselines, Chronos-2 zero-shot/FT, `50K/180K/450K` ladder, `L in {16,26,52}`, factorial ablations (5 seeds) | **120** | 0.00 | 120.00 | Blocked on Pilot |
-| Retry & Reproducibility Reserve | Colab T4 / L4 | Disconnect recovery, reporting-delay reruns, clean end-to-end reproduction | **100** | 0.00 | 100.00 | Protected |
-| Gated Phase 4 LLM Track | Colab L4 / A100 | Deterministic baselines (0 CU), zero-shot Extraction & Briefing leaderboards, max 1 gated QLoRA run | **100** | 0.00 | 100.00 | Locked until Phase 3 |
-| Untouched Safety Reserve | — | QCU thesis revisions or Phase II QCESD pilot | **255** | 0.00 | 255.00 | Untouched |
-| **Total** | | | **590** | **0.00** | **590.00** | |
+| Phase 0 Feasibility Pilot | Colab T4 / L4 | Forecasting ladder + Chronos-2 smoke test + checkpoint resume (Phase 4 4-bit deferred) | **3.00** | 0.00 | 3.00 | **COMPLETE** (forecasting pilot; <0.05 CU billed, 336.08 -> 336.08) |
+| Phases 1-2 Forecasting Core | CPU / Colab T4 / L4 | Baselines, Chronos-2 zero-shot/FT, `50K/180K/450K` ladder, `L in {16,26,52}`, factorial ablations (5 seeds) | **90.00** | 0.00 | 90.00 | **UNLOCKED** |
+| Retry & Reproducibility Reserve | Colab T4 / L4 | Disconnect recovery, reporting-delay reruns, clean end-to-end reproduction | **60.00** | 0.00 | 60.00 | Protected |
+| Gated Phase 4 Optional LLM Track | Colab L4 / A100 | Deterministic baselines (0 CU), zero-shot Extraction & Briefing leaderboards, max 1 gated QLoRA run (4-bit load test deferred until unlock) | **80.00** | 0.00 | 80.00 | Locked until Phase 3 |
+| Untouched Safety Reserve | — | QCU thesis revisions or Phase II QCESD pilot | **103.08** | 0.00 | 103.08 | Untouched |
+| **Total** | | | **336.08** | **0.00** | **336.08** | |
 
 ## 2. Verified Phase 4 Model Weight Sizes (from Hugging Face API, 2026-12-21)
 
 | Model | License | Verified BF16 Params | Verified BF16 Disk/VRAM | Practical Colab Pro Note |
 |---|---|---:|---:|---|
-| `amazon/chronos-2` | Apache-2.0 | ~120M | < 1 GB | Fits easily on CPU/T4/L4 |
+| `amazon/chronos-2` | Apache-2.0 | ~120M | < 1 GB | Verified on L4: **0.497 GB** peak VRAM |
 | `Nanbeige/Nanbeige4.3-3B` | Apache-2.0 | 3B non-embedding | ~6-8 GB est. | Fits on T4/L4; text-only (`en`, `zh`) — intentional English-memo vs Tagalog-brief stress test in Phase 4 |
-| `meta-models/Muse-Glimmer-1.5-30B` | Apache-2.0 | 29,776,626,688 | **59.55 GB** | Requires 4-bit quantization (INT4/NF4 ~18-22 GB) for L4/A100 40GB |
-| `Qwen/Qwen4-35B-A3B` | Apache-2.0 | 56,823,261,808 | **113.65 GB** | Includes 20B n-gram table; test quantized/offloaded load carefully in Pilot |
+| `meta-models/Muse-Glimmer-1.5-30B` | Apache-2.0 | 29,776,626,688 | **59.55 GB** | Requires 4-bit quantization (INT4/NF4 ~18-22 GB) for L4/A100 40GB; deferred until Phase 4 unlock |
+| `Qwen/Qwen4-35B-A3B` | Apache-2.0 | 56,823,261,808 | **113.65 GB** | Includes 20B n-gram table; 4-bit/offload test deferred until Phase 4 unlock |
 
-## 3. Pilot Measurement Log (Populate from `00_compute_feasibility_pilot.ipynb`)
+## 3. Pilot Measurement Log (`pilot_00` from `00_compute_feasibility_pilot.ipynb`)
+
+Run summary: `date_utc=2026-12-21T13:14:15Z`, `python=3.13.18`, `gpu=NVIDIA L4`, `vram_gb=23.66`, `total_wall_s=36.0` (`0.60 min`), `cu_used=0.00` (`336.08 -> 336.08`), `checkpoint_resume_ok=true`.
 
 | Run ID | Date (UTC) | GPU Model | VRAM (GB) | Measured CU/hr | Task | Wall Time (s) | Peak VRAM (GB) | CU Used | Checkpoint Resume OK? | Notes |
 |---|---|---|---|---:|---|---:|---:|---:|---|---|
-| `pilot_00_pending` | — | — | — | — | — | — | — | — | — | Run notebook on Colab Pro, never fabricate values |
+| `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | < 0.05 billed | `Kulambo-TL` synthetic 100-step (`tiny`, 40,676 params) | 2.827 | 0.040 (40.46 MB) | 0.00 | `true` | Includes CUDA init; Python 3.13.18 |
+| `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | < 0.05 billed | `Kulambo-TL` synthetic 100-step (`small`, 160,820 params) | 0.900 | 0.070 (72.07 MB) | 0.00 | `true` | Steady-state 100-step synthetic throughput |
+| `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | < 0.05 billed | `Kulambo-TL` synthetic 100-step (`base`, 404,756 params) | 0.864 | 0.104 (106.00 MB) | 0.00 | `true` | Steady-state 100-step synthetic throughput |
+| `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | < 0.05 billed | `amazon/chronos-2` zero-shot smoke test | 6.88 load / 4.50 infer | 0.497 | 0.00 | `true` | Verified quantile columns: `["0.05", "0.1", "0.5", "0.9", "0.95"]` |
+| `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | — | `phase4_4bit_load` | — | — | 0.00 | — | Skipped intentionally to preserve CU until Phase 4 unlock |
+| `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | < 0.05 billed | **Total pilot session** | **36.0** (0.60 min) | **0.497** | **0.00** | **`true`** | Balance verified `336.08 -> 336.08` CU |

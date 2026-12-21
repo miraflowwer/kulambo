@@ -11,7 +11,7 @@ Enforces:
 from __future__ import annotations
 
 import math
-from datetime import date
+from datetime import date, datetime
 from typing import Any
 
 from kulambo.config import (
@@ -57,7 +57,9 @@ def resolve_delay_regime(
 
 
 def _parse_iso_date(value: Any) -> date:
-    """Parse an ISO date or ISO datetime string (or date) into a ``date``."""
+    """Parse an ISO date or ISO datetime string (or date/datetime) into a ``date``."""
+    if isinstance(value, datetime):
+        return value.date()
     if isinstance(value, date):
         return value
     return date.fromisoformat(str(value)[:10])
@@ -133,46 +135,17 @@ def _is_target_span_continuous(
     return elapsed_days <= max_span
 
 
-def build_causal_features_for_origin(
-    history_rows: list[dict[str, Any]],
-    forecast_origin: str | date,
-    case_lags: tuple[int, ...] = (1, 2, 3, 4, 8),
-    weather_lags: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 8),
-    weather_cols: tuple[str, ...] = QC_PRIMARY_WEATHER_COLUMNS,
-    regime_name: str | None = None,
-    surveillance_delay_weeks: int = 0,
-    era5_delay_weeks: int = 0,
-    disable_weather: bool = False,
-    mask_folded_53rd: bool = False,
+def _extract_features_from_deduped_causal(
+    causal: list[dict[str, Any]],
+    case_lags: tuple[int, ...],
+    weather_lags: tuple[int, ...],
+    weather_cols: tuple[str, ...],
+    surv_delay: int,
+    era5_delay: int,
+    no_wx: bool,
+    mask_folded_53rd: bool,
 ) -> dict[str, float | None]:
-    """Build a single strictly causal feature dict at `forecast_origin`.
-
-    Uses ONLY rows with BOTH `period_end <= forecast_origin` AND
-    `available_at <= forecast_origin` (defaulting `available_at` to `period_end`
-    only when absent). Late-available revisions and future rows are ignored.
-    """
-    for row in history_rows:
-        assert_no_intervention_columns(list(row.keys()))
-    assert_no_intervention_columns(weather_cols)
-
-    surv_delay, era5_delay, no_wx = resolve_delay_regime(
-        regime_name=regime_name,
-        surveillance_delay_weeks=surveillance_delay_weeks,
-        era5_delay_weeks=era5_delay_weeks,
-        disable_weather=disable_weather,
-    )
-
-    origin = date.fromisoformat(forecast_origin) if isinstance(forecast_origin, str) else forecast_origin
-    causal = sorted(
-        (
-            r for r in history_rows
-            if _parse_iso_date(r["period_end"]) <= origin and _row_available_at(r) <= origin
-        ),
-        key=lambda r: (_parse_iso_date(r["period_end"]), _row_available_at(r)),
-    )
-    if not causal:
-        raise ValueError(f"No causal rows available at or before forecast_origin={origin.isoformat()}")
-
+    """Compute causal lag features from an already-filtered, deduped, sorted list."""
     origin_idx = len(causal) - 1
     origin_row = causal[origin_idx]
     wn = int(origin_row.get("WN", 1))
@@ -209,6 +182,64 @@ def build_causal_features_for_origin(
     return feats
 
 
+def build_causal_features_for_origin(
+    history_rows: list[dict[str, Any]],
+    forecast_origin: str | date,
+    case_lags: tuple[int, ...] = (1, 2, 3, 4, 8),
+    weather_lags: tuple[int, ...] = (1, 2, 3, 4, 5, 6, 7, 8),
+    weather_cols: tuple[str, ...] = QC_PRIMARY_WEATHER_COLUMNS,
+    regime_name: str | None = None,
+    surveillance_delay_weeks: int = 0,
+    era5_delay_weeks: int = 0,
+    disable_weather: bool = False,
+    mask_folded_53rd: bool = False,
+) -> dict[str, float | None]:
+    """Build a single strictly causal feature dict at `forecast_origin`.
+
+    Uses ONLY rows with BOTH `period_end <= forecast_origin` AND
+    `available_at <= forecast_origin` (defaulting `available_at` to `period_end`
+    only when absent). Multiple revisions of the same `period_end` are
+    deduplicated by retaining only the latest `available_at <= forecast_origin`.
+    """
+    for row in history_rows:
+        assert_no_intervention_columns(list(row.keys()))
+    assert_no_intervention_columns(weather_cols)
+
+    surv_delay, era5_delay, no_wx = resolve_delay_regime(
+        regime_name=regime_name,
+        surveillance_delay_weeks=surveillance_delay_weeks,
+        era5_delay_weeks=era5_delay_weeks,
+        disable_weather=disable_weather,
+    )
+
+    origin = _parse_iso_date(forecast_origin)
+    filtered = sorted(
+        (
+            r for r in history_rows
+            if _parse_iso_date(r["period_end"]) <= origin and _row_available_at(r) <= origin
+        ),
+        key=lambda r: (_parse_iso_date(r["period_end"]), _row_available_at(r)),
+    )
+    if not filtered:
+        raise ValueError(f"No causal rows available at or before forecast_origin={origin.isoformat()}")
+
+    latest_by_period: dict[date, dict[str, Any]] = {}
+    for r in filtered:
+        latest_by_period[_parse_iso_date(r["period_end"])] = r
+    causal = [latest_by_period[p] for p in sorted(latest_by_period)]
+
+    return _extract_features_from_deduped_causal(
+        causal=causal,
+        case_lags=case_lags,
+        weather_lags=weather_lags,
+        weather_cols=weather_cols,
+        surv_delay=surv_delay,
+        era5_delay=era5_delay,
+        no_wx=no_wx,
+        mask_folded_53rd=mask_folded_53rd,
+    )
+
+
 def build_supervised_table(
     series_rows: list[dict[str, Any]],
     horizon: int,
@@ -226,9 +257,25 @@ def build_supervised_table(
         raise ValueError(f"horizon must be >= 1, got {horizon}")
     for row in series_rows:
         assert_no_intervention_columns(list(row.keys()))
+    assert_no_intervention_columns(weather_cols)
 
-    sorted_rows = sorted(series_rows, key=lambda r: str(r["period_end"]))
+    surv_delay, era5_delay, no_wx = resolve_delay_regime(
+        regime_name=regime_name,
+        surveillance_delay_weeks=surveillance_delay_weeks,
+        era5_delay_weeks=era5_delay_weeks,
+        disable_weather=disable_weather,
+    )
+
+    sorted_rows = sorted(
+        series_rows,
+        key=lambda r: (_parse_iso_date(r["period_end"]), _row_available_at(r)),
+    )
     dataset: list[dict[str, Any]] = []
+    # Maintain strictly causal deduped prefix incrementally in O(n) total.
+    # For rows whose available_at <= period_end (normal case), append directly.
+    has_late_avail = any(_row_available_at(r) > _parse_iso_date(r["period_end"]) for r in sorted_rows)
+    has_dup_periods = len({_parse_iso_date(r["period_end"]) for r in sorted_rows}) < len(sorted_rows)
+
     for i in range(len(sorted_rows) - horizon):
         origin_row = sorted_rows[i]
         target_row = sorted_rows[i + horizon]
@@ -236,23 +283,28 @@ def build_supervised_table(
             continue
         if not _is_target_span_continuous(sorted_rows, i, i + horizon, horizon, mask_folded_53rd=mask_folded_53rd):
             continue
-        origin_date = str(origin_row["period_end"])
-        try:
-            feats = build_causal_features_for_origin(
-                history_rows=sorted_rows[: i + 1],
-                forecast_origin=origin_date,
-                case_lags=case_lags,
-                weather_lags=weather_lags,
-                weather_cols=weather_cols,
-                regime_name=regime_name,
-                surveillance_delay_weeks=surveillance_delay_weeks,
-                era5_delay_weeks=era5_delay_weeks,
-                disable_weather=disable_weather,
-                mask_folded_53rd=mask_folded_53rd,
-            )
-        except ValueError:
-            # Skip origin if no rows satisfy available_at <= forecast_origin yet.
-            continue
+        if has_late_avail or has_dup_periods:
+            origin = _parse_iso_date(origin_row["period_end"])
+            latest_by_period: dict[date, dict[str, Any]] = {}
+            for r in sorted_rows[: i + 1]:
+                pe = _parse_iso_date(r["period_end"])
+                if pe <= origin and _row_available_at(r) <= origin:
+                    latest_by_period[pe] = r
+            if not latest_by_period:
+                continue
+            causal = [latest_by_period[p] for p in sorted(latest_by_period)]
+        else:
+            causal = sorted_rows[: i + 1]
+        feats = _extract_features_from_deduped_causal(
+            causal=causal,
+            case_lags=case_lags,
+            weather_lags=weather_lags,
+            weather_cols=weather_cols,
+            surv_delay=surv_delay,
+            era5_delay=era5_delay,
+            no_wx=no_wx,
+            mask_folded_53rd=mask_folded_53rd,
+        )
         rec: dict[str, Any] = {
             "entity_id": origin_row.get("entity_id"),
             "forecast_origin": str(origin_row["period_end"]),
