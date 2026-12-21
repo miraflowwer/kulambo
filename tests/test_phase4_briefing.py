@@ -195,6 +195,7 @@ class TestColabNotebookHygiene(unittest.TestCase):
             "USE_GOOGLE_DRIVE_CKPTS",
             "miraflowwer/kulambo.git",
             "llama-server",
+            "pick_free_port",
             "Nanbeige4.3-3B-Q4_K_M.gguf",
             "Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf",
             "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
@@ -212,7 +213,7 @@ class TestColabNotebookHygiene(unittest.TestCase):
         ):
             self.assertIn(required, joined, f"Missing required guard/symbol: {required}")
 
-        for forbidden in ("bitsandbytes", "push_to_hub", "upload_file", "git push", "-----BEGIN"):
+        for forbidden in ("bitsandbytes", "SERVER_PORT = 8080", "push_to_hub", "upload_file", "git push", "-----BEGIN"):
             self.assertNotIn(forbidden, joined)
         self.assertIsNone(re.search(r"\bhf_[A-Za-z0-9]{20,}\b", raw))
         self.assertIsNone(re.search(r"\bsk-[A-Za-z0-9_-]{24,}\b", raw))

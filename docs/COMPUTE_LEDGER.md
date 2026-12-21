@@ -9,9 +9,9 @@ All Phase 1-4 estimates are anchored to the **verified Colab Pro balance of `336
 | Phase 0 Feasibility Pilot | Colab T4 / L4 | Forecasting ladder + Chronos-2 smoke test + checkpoint resume (Phase 4 4-bit deferred) | **3.00** | 0.00 | 3.00 | **COMPLETE** (forecasting pilot; <0.05 CU billed, 336.08 -> 336.08) |
 | Phases 1-2 Forecasting Core | CPU / Colab T4 / L4 | Baselines, Chronos-2 zero-shot/FT, `50K/180K/450K` ladder, `L in {16,26,52}`, factorial ablations (5 seeds), single-shot holdout | **90.00** | 1.82 | 88.18 | **COMPLETE** (`phase1_dev_01` + `phase2_dev_m3` + `holdout_2024_2025_m3` complete) |
 | Retry & Reproducibility Reserve | Colab T4 / L4 | Disconnect recovery, reporting-delay reruns, clean end-to-end reproduction | **60.00** | 0.00 | 60.00 | Protected |
-| Gated Phase 4 Optional LLM Track | Colab L4 / A100 | Deterministic baselines (0 CU), zero-shot Extraction & Briefing leaderboards, max 1 gated QLoRA run | **80.00** | 10.05 | 69.95 | **IN PROGRESS** (`phase4_aborted_01` OOM logged; GGUF `llama-server` rerun ready) |
+| Gated Phase 4 Optional LLM Track | Colab L4 / A100 | Deterministic baselines (0 CU), zero-shot Extraction & Briefing leaderboards, max 1 gated QLoRA run | **80.00** | 12.14 | 67.86 | **IN PROGRESS** (`phase4_aborted_01` + `phase4_port_collision_02` logged; ephemeral-port GGUF rerun ready) |
 | Untouched Safety Reserve | - | QCU thesis revisions or Phase II QCESD pilot | **103.08** | 0.00 | 103.08 | Untouched |
-| **Total** | | | **336.08** | **11.87** | **324.21** | |
+| **Total** | | | **336.08** | **13.96** | **322.12** | |
 
 ## 2. Verified Phase 4 Model Weight Sizes (from Hugging Face API, 2026-12-21)
 
@@ -59,10 +59,11 @@ Run summary: `run_id=holdout_2024_2025_20261221T212739Z`, `date_utc=2026-12-21T2
 |---|---|---|---|---|---:|---:|---:|---:|---|
 | `holdout_2024_2025_m3` | `2026-12-21T21:27:39Z` | `Apple M3 16 GB CPU` | `377055b` | Single-shot `2024-2025` holdout (8 models, `d in {0,1,2}`, bootstrap + HLN-DM, PIDSR early-warning, 5-seed ONNX opset-17 export, `Input x Gradient` attr) | 30.24 | 0.00 | 334.26 | 88.18 / 90.00 | Binding browser-deployable winner: `lightgbm@retrospective_zero` (`WIS=27.08`, `Cov80=75.5%`, `Cov90=85.3%`, `PR-AUC=0.920`); `Chronos-2` `23.81` server-side w/ contamination audit; `Kulambo-TL` `33.29` (ONNX 5/5, `0.7145 MB`, `0.14-0.17 ms` median); archived in `3bad6bb`, `docs/HOLDOUT_2024_2025_FINDINGS.md`, and `artifacts/holdout_2024_2025/` |
 
-## 7. Phase 4 Aborted LLM Run Log (`phase4_aborted_01`)
+## 7. Phase 4 LLM Run Log (`phase4_aborted_01`, `phase4_port_collision_02`)
 
-Run summary: `date_utc=2026-12-21`, `hardware=NVIDIA A100 (Colab Pro)`, `cu_used=10.05` (`334.26 -> 324.21 CU`), Gated Phase 4 envelope remaining `69.95 / 80.00 CU`, total balance `324.21 CU`.
+Cumulative Phase 4 spend: `12.14 / 80.00 CU` (`67.86 CU` remaining); total account spend `13.96 CU`, balance `322.12 CU` (`336.08 -> 334.26 -> 324.21 -> 322.12 CU`).
 
-| Run ID | Date (UTC) | Hardware | Task | CU Used | Balance After (CU) | Phase 4 Remaining (CU) | Status | Root Cause & Remediation |
-|---|---|---|---|---:|---:|---:|---|---|
-| `phase4_aborted_01` | `2026-12-21` | `NVIDIA A100 (Colab Pro)` | In-process BF16 `transformers` + `bitsandbytes` load (`Qwen4-35B-A3B`) | 10.05 | 324.21 | 69.95 / 80.00 | **ABORTED (`SIGKILL`)** | Host RAM OOM (`SIGKILL`) during in-process load of 113.65 GB BF16 `Qwen4-35B-A3B` including unquantized 20B n-gram table; remediated in `notebooks/03_phase4_llm_benchmarks.ipynb` via crash-isolated `llama-server` CUDA subprocess with pre-quantized GGUF weights (`HARD_MAX_MINUTES=25`) |
+| Run ID | Date (UTC) | Hardware | Task | Wall Time (min) | CU Used | Balance After (CU) | Phase 4 Remaining (CU) | Status | Root Cause & Remediation |
+|---|---|---|---|---:|---:|---:|---:|---|---|
+| `phase4_aborted_01` | `2026-12-21` | `NVIDIA A100 (Colab Pro)` | In-process BF16 `transformers` + `bitsandbytes` load (`Qwen4-35B-A3B`) | - | 10.05 | 324.21 | 69.95 / 80.00 | **ABORTED (`SIGKILL`)** | Host RAM OOM (`SIGKILL`) during in-process load of 113.65 GB BF16 `Qwen4-35B-A3B` including unquantized 20B n-gram table; remediated in `notebooks/03_phase4_llm_benchmarks.ipynb` via crash-isolated `llama-server` CUDA subprocess with pre-quantized GGUF weights (`HARD_MAX_MINUTES=25`) |
+| `phase4_port_collision_02` | `2026-12-22` | `NVIDIA A100 (40,013 MiB, CUDA 13.0)` | GGUF `llama-server` `b13584` dry-run | 3.13 | 2.09 | 322.12 | 67.86 / 80.00 | **PORT COLLISION** | CUDA 13.0 / `b13584` / `40,013 MiB` A100 and 400 MB/s GGUF download verified; Colab internal runtime proxy occupied port `8080`, fixed via ephemeral `pick_free_port()` per model |
