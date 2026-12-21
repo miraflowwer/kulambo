@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -16,7 +17,16 @@ import check_release_hygiene as hygiene  # noqa: E402
 from kulambo.config import UPRI_NOAH_XLSX  # noqa: E402
 from kulambo.data.calendar import attach_calendar_metadata  # noqa: E402
 from kulambo.data.feature_engineering import _parse_iso_date  # noqa: E402
-from kulambo.experiments.run_phase2_dev import _effective_train_cutoff  # noqa: E402
+from kulambo.data.leakage_guard import FoldScaler  # noqa: E402
+from kulambo.experiments.run_phase2_dev import (  # noqa: E402
+    _checkpoint_path,
+    _effective_train_cutoff,
+    _entity_vocab_key,
+    _load_config_checkpoint,
+    _release_memory,
+    _save_config_checkpoint,
+    _scaler_key,
+)
 from kulambo.models.bilstm import (  # noqa: E402
     BiLSTMConfig,
     build_bilstm_quantile,
@@ -29,6 +39,7 @@ from kulambo.models.kulambo_tl import (  # noqa: E402
     KulamboTLConfig,
     build_kulambo_tl,
     count_kulambo_tl_params_analytic,
+    export_to_onnx_and_verify,
     wis_pinball_loss,
     wis_pinball_loss_reference,
 )
@@ -301,12 +312,102 @@ class TestPhase2TransferData(unittest.TestCase):
         ) / sum(h_w)
         self.assertAlmostEqual(ref_loss, manual, places=10)
 
+    def test_checkpoint_resume_helper_loads_without_recomputing(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            out_dir = Path(tmp)
+            ckpt_path = _checkpoint_path(out_dir, "stage2", "kulambo_tl_qc_only")
+            meta = {
+                "arch": "kulambo_tl",
+                "tier": "small",
+                "context_length": 26,
+                "transfer_mode": "qc_only",
+                "regime_name": "retrospective_zero",
+                "seeds": [42, 101, 202, 303, 404],
+                "split_manifest_sha256": "abc123",
+            }
+            payload = {
+                "stage": "stage2",
+                "config_name": "kulambo_tl_qc_only",
+                "meta": meta,
+                "summary": {
+                    "n_seeds": 5,
+                    "dev_2021_2023": {"seed_stats": {"wis_h1_4_mean": 12.5}},
+                },
+                "ensemble_records": [
+                    {
+                        "forecast_origin": "2021-01-07",
+                        "horizon": 1,
+                        "target_yr": 2021,
+                        "y": 10.0,
+                        "q_pred": [5.0, 8.0, 10.0, 12.0, 15.0],
+                    }
+                ],
+            }
+
+            # Missing checkpoint returns None.
+            self.assertIsNone(_load_config_checkpoint(ckpt_path, meta))
+
+            _save_config_checkpoint(ckpt_path, payload)
+            self.assertTrue(ckpt_path.is_file())
+            self.assertEqual(ckpt_path.parent, out_dir / "checkpoints")
+
+            # Valid checkpoint loads cleanly without invoking recompute callback.
+            recomputed = False
+
+            def _compute() -> dict:
+                nonlocal recomputed
+                recomputed = True
+                return {}
+
+            loaded = _load_config_checkpoint(ckpt_path, meta)
+            result = loaded if loaded is not None else _compute()
+            self.assertFalse(recomputed)
+            self.assertEqual(result["summary"]["dev_2021_2023"]["seed_stats"]["wis_h1_4_mean"], 12.5)
+            self.assertEqual(len(result["ensemble_records"]), 1)
+
+            # Metadata mismatch invalidates stale checkpoint.
+            bad_meta = dict(meta, seeds=[42])
+            self.assertIsNone(_load_config_checkpoint(ckpt_path, bad_meta))
+            bad_sha = dict(meta, split_manifest_sha256="different")
+            self.assertIsNone(_load_config_checkpoint(ckpt_path, bad_sha))
+
+            # Truncated / corrupted JSON returns None cleanly.
+            ckpt_path.write_text("{partial", encoding="utf-8")
+            self.assertIsNone(_load_config_checkpoint(ckpt_path, meta))
+
+        # Cache key helpers are deterministic and order-independent.
+        self.assertEqual(_entity_vocab_key({"B": 2, "A": 1}), _entity_vocab_key({"A": 1, "B": 2}))
+        self.assertIsNone(_entity_vocab_key(None))
+        s1 = FoldScaler(means_={"rain": 10.0, "temp": 27.0}, stds_={"rain": 2.0, "temp": 1.0})
+        s2 = FoldScaler(means_={"temp": 27.0, "rain": 10.0}, stds_={"temp": 1.0, "rain": 2.0})
+        self.assertEqual(_scaler_key(s1), _scaler_key(s2))
+        self.assertIsNone(_scaler_key(None))
+        _release_memory()
+
     def test_phase2_colab_notebook_valid_and_clean(self) -> None:
         nb_path = ROOT / "notebooks" / "02_phase2_kulambo_tl_dev.ipynb"
         self.assertTrue(nb_path.is_file())
         nb = json.loads(nb_path.read_text(encoding="utf-8"))
         self.assertEqual(nb.get("nbformat"), 4)
-        joined = "\n".join("".join(c.get("source", [])) for c in nb["cells"])
+        cell_texts = ["".join(c.get("source", [])) for c in nb["cells"]]
+        joined = "\n".join(cell_texts)
+
+        # Separate runnable cells for Stage 1, Stage 2, and Stage 3.
+        s1_cells = [i for i, txt in enumerate(cell_texts) if "run_phase2_stage1(" in txt]
+        s2_cells = [i for i, txt in enumerate(cell_texts) if "run_phase2_stage2(" in txt]
+        s3_cells = [i for i, txt in enumerate(cell_texts) if "run_phase2_stage3(" in txt]
+        self.assertEqual(len(s1_cells), 1)
+        self.assertEqual(len(s2_cells), 1)
+        self.assertEqual(len(s3_cells), 1)
+        self.assertEqual(len({s1_cells[0], s2_cells[0], s3_cells[0]}), 3)
+        self.assertNotIn("run_phase2_dev_suite(", joined)
+
+        # Optional Google Drive persistence with local fallback.
+        self.assertIn("USE_GOOGLE_DRIVE = True", joined)
+        self.assertIn("drive.mount('/content/drive')", joined)
+        self.assertIn("/content/drive/MyDrive/kulambo_artifacts/phase2_dev", joined)
+        self.assertIn("/content/artifacts/phase2_dev", joined)
+
         self.assertIn("https://github.com/miraflowwer/kulambo.git", joined)
         self.assertIn("verify_upri_noah_archive", joined)
         self.assertIn("UPRI_NOAH_SHA256", joined)
@@ -315,7 +416,7 @@ class TestPhase2TransferData(unittest.TestCase):
         self.assertIn("winner_gates_by_comparator", joined)
         self.assertIn("winner_regime", joined)
         self.assertNotIn("GITHUB_TOKEN", joined)
-        for forbidden in ("drive.mount", "google.colab import files", "huggingface_hub", "upload_file", "HfApi"):
+        for forbidden in ("google.colab import files", "huggingface_hub", "upload_file", "HfApi"):
             self.assertNotIn(forbidden, joined)
         for label, pat in hygiene.SECRET_PATTERNS:
             self.assertIsNone(pat.search(joined), f"Potential secret {label} in notebook")
@@ -375,6 +476,25 @@ class TestPhase2TransferData(unittest.TestCase):
         attr = compute_input_x_gradient(lstm, x, e, names, horizon_idx=0, quantile_idx=2)
         self.assertEqual(attr["attribution_disclaimer"], ATTRIBUTION_DISCLAIMER)
         self.assertEqual(len(attr["by_channel"]), 12)
+
+        import importlib.util
+
+        if importlib.util.find_spec("onnx") and importlib.util.find_spec("onnxruntime"):
+            tiny_mdl = build_kulambo_tl(
+                KulamboTLConfig(tier="tiny", in_channels=12, num_entities=32, horizon=8)
+            )
+            with tempfile.TemporaryDirectory() as tmp:
+                report = export_to_onnx_and_verify(
+                    tiny_mdl,
+                    x,
+                    e,
+                    Path(tmp) / "kulambo_tl_tiny.onnx",
+                    opset=17,
+                    atol=1e-4,
+                    n_bench_runs=5,
+                )
+            self.assertIs(report["parity_ok"], True)
+            self.assertLess(report["max_abs_diff"], 1e-4)
 
 
 if __name__ == "__main__":

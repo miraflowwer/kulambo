@@ -12,6 +12,7 @@ Provides:
 from __future__ import annotations
 
 import math
+import sys
 import warnings
 from typing import Any
 
@@ -364,7 +365,7 @@ class LightGBMQuantile:
                 "num_leaves": 15,
                 "max_depth": 4,
                 "min_child_samples": 15,
-                "n_jobs": -1,
+                "n_jobs": 1 if sys.platform == "darwin" else -1,
                 "verbose": -1,
                 "force_col_wise": True,
                 "random_state": 42,
@@ -411,7 +412,7 @@ class XGBoostQuantile:
                 "n_estimators": 100,
                 "max_depth": 4,
                 "tree_method": "hist",
-                "n_jobs": -1,
+                "n_jobs": 1 if sys.platform == "darwin" else -1,
                 "verbosity": 0,
                 "random_state": 42,
             }

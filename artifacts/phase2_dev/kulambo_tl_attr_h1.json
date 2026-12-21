@@ -1,0 +1,125 @@
+{
+  "attribution_disclaimer": "Neural Input x Gradient associative attribution (q50); NOT causal effects.",
+  "method": "input_x_gradient",
+  "horizon": 1,
+  "quantile_idx": 2,
+  "n_samples": 163,
+  "context_length": 26,
+  "by_channel": [
+    {
+      "feature": "log1p_cases",
+      "mean_abs_attr": 13.153808,
+      "mean_signed_attr": 9.020468
+    },
+    {
+      "feature": "period_dur_norm",
+      "mean_abs_attr": 0.711082,
+      "mean_signed_attr": -0.213491
+    },
+    {
+      "feature": "cos_wn",
+      "mean_abs_attr": 0.464135,
+      "mean_signed_attr": 0.007664
+    },
+    {
+      "feature": "sin_wn",
+      "mean_abs_attr": 0.449531,
+      "mean_signed_attr": -0.172471
+    }
+  ],
+  "top_channel_lags": [
+    {
+      "feature": "log1p_cases",
+      "lag": 1,
+      "mean_abs_attr": 151.32869,
+      "mean_signed_attr": 151.32869
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 3,
+      "mean_abs_attr": 41.187748,
+      "mean_signed_attr": 41.187748
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 2,
+      "mean_abs_attr": 34.041523,
+      "mean_signed_attr": 34.041523
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 5,
+      "mean_abs_attr": 23.810522,
+      "mean_signed_attr": -17.796457
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 4,
+      "mean_abs_attr": 10.446113,
+      "mean_signed_attr": 5.674373
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 6,
+      "mean_abs_attr": 6.489974,
+      "mean_signed_attr": 2.876907
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 7,
+      "mean_abs_attr": 5.935267,
+      "mean_signed_attr": 1.879815
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 26,
+      "mean_abs_attr": 5.867291,
+      "mean_signed_attr": 2.344987
+    },
+    {
+      "feature": "period_dur_norm",
+      "lag": 2,
+      "mean_abs_attr": 5.646844,
+      "mean_signed_attr": -5.621683
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 25,
+      "mean_abs_attr": 5.439089,
+      "mean_signed_attr": 2.896102
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 8,
+      "mean_abs_attr": 5.211023,
+      "mean_signed_attr": 1.169491
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 24,
+      "mean_abs_attr": 4.942051,
+      "mean_signed_attr": 2.875324
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 9,
+      "mean_abs_attr": 4.491358,
+      "mean_signed_attr": 0.516244
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 23,
+      "mean_abs_attr": 4.267759,
+      "mean_signed_attr": 2.603235
+    },
+    {
+      "feature": "log1p_cases",
+      "lag": 10,
+      "mean_abs_attr": 3.994783,
+      "mean_signed_attr": 0.163074
+    }
+  ],
+  "model_variant": "kulambo_tl_ph17_ms_to_qc_no_weather",
+  "tier": "small",
+  "regime": "no_weather"
+}

@@ -239,7 +239,7 @@ def _decode_noncrossing_quantiles(
     q95_n = q90_n + d4
     q_norm = torch.stack([q05_n, q10_n, q50_n, q90_n, q95_n], dim=-1)
     q_log = q_norm * std + mu
-    return torch.clamp(torch.expm1(torch.clamp(q_log, max=log_clip_max)), min=0.0)
+    return torch.clamp(torch.exp(torch.clamp(q_log, max=log_clip_max)) - 1.0, min=0.0)
 
 
 if HAS_TORCH:
