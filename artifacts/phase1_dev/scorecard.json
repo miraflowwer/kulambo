@@ -1,7 +1,7 @@
 {
   "schema_version": "1.0.0",
-  "created_at_utc": "2026-12-21T13:31:00Z",
-  "protocol_commit": "5c2822b",
+  "created_at_utc": "2026-12-21T14:13:27Z",
+  "protocol_commit": "b6dd572",
   "split_manifest_sha256": "86135417a8742023e9a39ce52ce64ae531e7a384af53fb4430b46906ea2dc48d",
   "scope": "phase1_dev_baselines_only_holdout_untouched",
   "holdout_cutoff_max_date": "2023-12-31",
@@ -71,6 +71,25 @@
       ],
       "refit_every": 13,
       "embargo_rule": "h - 1"
+    },
+    "tree_config": {
+      "refit_every": 13,
+      "refit_rationale": "Quarterly strictly causal refit matching ridge_refit_every and realistic LGU recalibration cadence (~3,840 fits vs 12,480 at default 13).",
+      "batched_block_predict": true,
+      "lightgbm_defaults": {
+        "n_estimators": 100,
+        "num_leaves": 15,
+        "max_depth": 4,
+        "min_child_samples": 15,
+        "n_jobs": -1,
+        "force_col_wise": true
+      },
+      "xgboost_defaults": {
+        "n_estimators": 100,
+        "max_depth": 4,
+        "tree_method": "hist",
+        "n_jobs": -1
+      }
     }
   },
   "results": {

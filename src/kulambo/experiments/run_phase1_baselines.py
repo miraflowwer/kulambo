@@ -26,6 +26,7 @@ import hashlib
 import json
 import math
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
@@ -386,66 +387,64 @@ def _predict_tabular_model(
     horizon: int,
     surv_delay: int,
     ridge_alpha: float = 10.0,
-    ridge_refit_every: int = 1,
-    tree_refit_every: int = 4,
+    ridge_refit_every: int = 13,
+    tree_refit_every: int = 13,
 ) -> dict[str, list[float]]:
     """Generate strictly causal expanding-window predictions keyed by `forecast_origin`."""
     feat_cols = _feature_columns(all_rows)
     preds: dict[str, list[float]] = {}
 
     if model_name == "ridge":
-        cached_model: RidgeQuantile | None = None
-        cached_imp: FoldMedianImputer | None = None
-        cached_sc: FoldScaler | None = None
         step_every = max(1, int(ridge_refit_every))
-        for idx, ev in enumerate(eval_rows):
-            origin = str(ev["forecast_origin"])
+        for block_start in range(0, len(eval_rows), step_every):
+            block = eval_rows[block_start : block_start + step_every]
+            origin = str(block[0]["forecast_origin"])
             cutoff = _row_available_date_with_delay(origin, -surv_delay) if surv_delay > 0 else origin
-            if cached_model is None or (idx % step_every == 0):
-                train_rows = [
-                    r for r in all_rows
-                    if str(r["target_period_end"]) <= origin and str(r["target_period_end"]) <= cutoff
-                ]
-                assert_no_holdout_leakage(train_rows, label=f"ridge_train_h{horizon}")
-                cached_imp = FoldMedianImputer().fit(train_rows, feat_cols)
-                tr_imp = cached_imp.transform(train_rows, feat_cols)
-                cached_sc = FoldScaler().fit(tr_imp, feat_cols)
-                tr_sc = cached_sc.transform(tr_imp, feat_cols)
-                x_tr = [[float(r[c]) for c in feat_cols] for r in tr_sc]
-                y_tr = [float(r["y"]) for r in train_rows]
-                # Embargo = h - 1 guarantees zero target overlap in expanding-window OOF residuals.
-                cached_model = RidgeQuantile(alpha=ridge_alpha).fit(x_tr, y_tr, embargo=horizon - 1)
-            assert cached_imp is not None and cached_sc is not None and cached_model is not None
-            ev_sc = cached_sc.transform(cached_imp.transform([ev], feat_cols), feat_cols)
-            x_ev = [[float(ev_sc[0][c]) for c in feat_cols]]
-            preds[origin] = clip_and_sort_quantiles(cached_model.predict_quantiles(x_ev)[0])
+            train_rows = [
+                r for r in all_rows
+                if str(r["target_period_end"]) <= origin and str(r["target_period_end"]) <= cutoff
+            ]
+            assert_no_holdout_leakage(train_rows, label=f"ridge_train_h{horizon}")
+            cached_imp = FoldMedianImputer().fit(train_rows, feat_cols)
+            tr_imp = cached_imp.transform(train_rows, feat_cols)
+            cached_sc = FoldScaler().fit(tr_imp, feat_cols)
+            tr_sc = cached_sc.transform(tr_imp, feat_cols)
+            x_tr = [[float(r[c]) for c in feat_cols] for r in tr_sc]
+            y_tr = [float(r["y"]) for r in train_rows]
+            # Embargo = h - 1 guarantees zero target overlap in expanding-window OOF residuals.
+            cached_model = RidgeQuantile(alpha=ridge_alpha).fit(x_tr, y_tr, embargo=horizon - 1)
+            block_sc = cached_sc.transform(cached_imp.transform(block, feat_cols), feat_cols)
+            x_block = [[float(r[c]) for c in feat_cols] for r in block_sc]
+            q_block = cached_model.predict_quantiles(x_block)
+            for ev, q_row in zip(block, q_block, strict=True):
+                preds[str(ev["forecast_origin"])] = clip_and_sort_quantiles(q_row)
         return preds
 
     if model_name in ("lightgbm", "xgboost"):
-        cached_tree: LightGBMQuantile | XGBoostQuantile | None = None
-        cached_imp_t: FoldMedianImputer | None = None
         step_every = max(1, int(tree_refit_every))
-        for idx, ev in enumerate(eval_rows):
-            origin = str(ev["forecast_origin"])
+        for block_start in range(0, len(eval_rows), step_every):
+            block = eval_rows[block_start : block_start + step_every]
+            origin = str(block[0]["forecast_origin"])
             cutoff = _row_available_date_with_delay(origin, -surv_delay) if surv_delay > 0 else origin
-            if cached_tree is None or (idx % step_every == 0):
-                train_rows = [
-                    r for r in all_rows
-                    if str(r["target_period_end"]) <= origin and str(r["target_period_end"]) <= cutoff
-                ]
-                assert_no_holdout_leakage(train_rows, label=f"{model_name}_train_h{horizon}")
-                cached_imp_t = FoldMedianImputer().fit(train_rows, feat_cols)
-                tr_imp = cached_imp_t.transform(train_rows, feat_cols)
-                x_tr = [[float(r[c]) for c in feat_cols] for r in tr_imp]
-                y_tr = [float(r["y"]) for r in train_rows]
-                if model_name == "lightgbm":
-                    cached_tree = LightGBMQuantile().fit(x_tr, y_tr)
-                else:
-                    cached_tree = XGBoostQuantile().fit(x_tr, y_tr)
-            assert cached_imp_t is not None and cached_tree is not None
-            ev_imp = cached_imp_t.transform([ev], feat_cols)
-            x_ev = [[float(ev_imp[0][c]) for c in feat_cols]]
-            preds[origin] = clip_and_sort_quantiles(cached_tree.predict_quantiles(x_ev)[0])
+            train_rows = [
+                r for r in all_rows
+                if str(r["target_period_end"]) <= origin and str(r["target_period_end"]) <= cutoff
+            ]
+            assert_no_holdout_leakage(train_rows, label=f"{model_name}_train_h{horizon}")
+            cached_imp_t = FoldMedianImputer().fit(train_rows, feat_cols)
+            tr_imp = cached_imp_t.transform(train_rows, feat_cols)
+            x_tr = [[float(r[c]) for c in feat_cols] for r in tr_imp]
+            y_tr = [float(r["y"]) for r in train_rows]
+            cached_tree: LightGBMQuantile | XGBoostQuantile = (
+                LightGBMQuantile().fit(x_tr, y_tr)
+                if model_name == "lightgbm"
+                else XGBoostQuantile().fit(x_tr, y_tr)
+            )
+            block_imp = cached_imp_t.transform(block, feat_cols)
+            x_block = [[float(r[c]) for c in feat_cols] for r in block_imp]
+            q_block = cached_tree.predict_quantiles(x_block)
+            for ev, q_row in zip(block, q_block, strict=True):
+                preds[str(ev["forecast_origin"])] = clip_and_sort_quantiles(q_row)
         return preds
 
     raise ValueError(f"Unknown tabular model: {model_name!r}")
@@ -634,13 +633,31 @@ def run_phase1_dev_suite(
     split_manifest_path: Path = SPLIT_MANIFEST_PATH,
     n_bootstrap_resamples: int = BLOCK_BOOTSTRAP_RESAMPLES,
     ridge_alpha: float = 10.0,
-    ridge_refit_every: int = 1,
+    ridge_refit_every: int = 13,
     ets_refit_every: int = 4,
-    tree_refit_every: int = 4,
+    tree_refit_every: int = 13,
     chronos_model_id: str = "amazon/chronos-2",
     chronos_device_map: str = "auto",
+    verbose: bool = True,
+    max_wall_minutes: float | None = None,
 ) -> dict[str, Any]:
     """Execute Phase 1 baseline suite strictly on train -> dev (never holdout)."""
+    suite_start = time.monotonic()
+
+    def _log_progress(msg: str) -> None:
+        if verbose:
+            print(msg, flush=True)
+
+    def _check_wall_budget(stage: str) -> None:
+        if max_wall_minutes is None:
+            return
+        elapsed_min = (time.monotonic() - suite_start) / 60.0
+        if elapsed_min > max_wall_minutes:
+            raise TimeoutError(
+                f"Phase 1 wall-clock budget exceeded at {stage} "
+                f"({elapsed_min:.2f} min > {max_wall_minutes:.2f} min)."
+            )
+
     manifest, split_sha256 = load_split_manifest(split_manifest_path)
     dev_start = str(manifest["splits"]["dev"]["period_start"])
     dev_end = str(manifest["splits"]["dev"]["period_end"])
@@ -713,6 +730,28 @@ def run_phase1_dev_suite(
                 "refit_every": ridge_refit_every,
                 "embargo_rule": "h - 1",
             },
+            "tree_config": {
+                "refit_every": tree_refit_every,
+                "refit_rationale": (
+                    "Quarterly strictly causal refit matching ridge_refit_every and "
+                    "realistic LGU recalibration cadence (~3,840 fits vs 12,480 at default 13)."
+                ),
+                "batched_block_predict": True,
+                "lightgbm_defaults": {
+                    "n_estimators": 100,
+                    "num_leaves": 15,
+                    "max_depth": 4,
+                    "min_child_samples": 15,
+                    "n_jobs": -1,
+                    "force_col_wise": True,
+                },
+                "xgboost_defaults": {
+                    "n_estimators": 100,
+                    "max_depth": 4,
+                    "tree_method": "hist",
+                    "n_jobs": -1,
+                },
+            },
         },
         "results": {},
     }
@@ -735,6 +774,7 @@ def run_phase1_dev_suite(
         unique_surv_delays = sorted({resolve_delay_regime(regime_name=r)[0] for r in regimes})
         for surv_delay in unique_surv_delays:
             for m in univariate_models:
+                t0 = time.monotonic()
                 univariate_cache[(m, surv_delay)] = _build_univariate_cache_for_delay(
                     model_name=m,
                     qc_le_dev=qc_le_dev,
@@ -744,11 +784,22 @@ def run_phase1_dev_suite(
                     ets_refit_every=ets_refit_every,
                     chronos_wrapper=chronos_wrapper,
                 )
+                now = time.monotonic()
+                _log_progress(
+                    f"[phase1] cache surv_delay={surv_delay} model={m} "
+                    f"done in {now - t0:.1f}s (elapsed {now - suite_start:.1f}s)"
+                )
+                _check_wall_budget(f"cache:surv_delay={surv_delay}:model={m}")
 
     for regime_name in regimes:
+        _check_wall_budget(f"regime_start:{regime_name}")
         surv_delay, era5_delay, disable_wx = resolve_delay_regime(regime_name=regime_name)
         regime_records: dict[str, list[dict[str, Any]]] = {m: [] for m in models}
 
+        full_table_by_h: dict[int, list[dict[str, Any]]] = {}
+        ridge_table_by_h: dict[int, list[dict[str, Any]]] = {}
+        ridge_eval_by_h: dict[int, list[dict[str, Any]]] = {}
+        eval_rows_by_h: dict[int, list[dict[str, Any]]] = {}
         for h in ALL_HORIZONS:
             full_table = None
             if needs_full_table:
@@ -761,8 +812,8 @@ def run_phase1_dev_suite(
                     regime_name=regime_name,
                 )
                 assert_no_holdout_leakage(full_table, max_allowed_date=dev_end, label=f"{regime_name}_h{h}")
+                full_table_by_h[h] = full_table
 
-            ridge_table = None
             ridge_eval_rows = None
             if "ridge" in models:
                 ridge_table = build_supervised_table(
@@ -780,6 +831,8 @@ def run_phase1_dev_suite(
                     r for r in ridge_table
                     if dev_start <= str(r["target_period_end"]) <= dev_end
                 ]
+                ridge_table_by_h[h] = ridge_table
+                ridge_eval_by_h[h] = ridge_eval_rows
 
             if full_table is not None:
                 eval_rows = [
@@ -807,8 +860,13 @@ def run_phase1_dev_suite(
             assert_no_holdout_leakage(eval_rows, max_allowed_date=dev_end, label=f"eval_{regime_name}_h{h}")
             if ridge_eval_rows is not None:
                 assert len(ridge_eval_rows) == len(eval_rows)
+            eval_rows_by_h[h] = eval_rows
 
-            for m in models:
+        for m in models:
+            _check_wall_budget(f"regime={regime_name}:model_start={m}")
+            t0 = time.monotonic()
+            for h in ALL_HORIZONS:
+                eval_rows = eval_rows_by_h[h]
                 if m in ("seasonal_naive", "ets", "chronos2"):
                     cached_m = univariate_cache[(m, surv_delay)]
                     step_idx = h + surv_delay - 1
@@ -817,21 +875,19 @@ def run_phase1_dev_suite(
                         for ev in eval_rows
                     }
                 elif m == "ridge":
-                    assert ridge_table is not None and ridge_eval_rows is not None
                     pred_map = _predict_tabular_model(
                         model_name="ridge",
-                        all_rows=ridge_table,
-                        eval_rows=ridge_eval_rows,
+                        all_rows=ridge_table_by_h[h],
+                        eval_rows=ridge_eval_by_h[h],
                         horizon=h,
                         surv_delay=surv_delay,
                         ridge_alpha=ridge_alpha,
                         ridge_refit_every=ridge_refit_every,
                     )
                 else:
-                    assert full_table is not None
                     pred_map = _predict_tabular_model(
                         model_name=m,
-                        all_rows=full_table,
+                        all_rows=full_table_by_h[h],
                         eval_rows=eval_rows,
                         horizon=h,
                         surv_delay=surv_delay,
@@ -851,6 +907,12 @@ def run_phase1_dev_suite(
                         "y": float(ev["y"]),
                         "q_pred": pred_map[origin],
                     })
+            now = time.monotonic()
+            _log_progress(
+                f"[phase1] regime={regime_name} model={m} "
+                f"done in {now - t0:.1f}s (elapsed {now - suite_start:.1f}s)"
+            )
+            _check_wall_budget(f"regime={regime_name}:model={m}")
 
         naive_recs = regime_records.get("seasonal_naive")
         regime_summary: dict[str, Any] = {
@@ -978,8 +1040,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--ridge-refit-every",
         type=int,
-        default=1,
-        help="Origins between RidgeQuantile refits (1 = every origin; raise only if needed).",
+        default=13,
+        help="Origins between RidgeQuantile refits (default: 13; quarterly strictly causal refit).",
     )
     parser.add_argument(
         "--ets-refit-every",
@@ -990,8 +1052,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--tree-refit-every",
         type=int,
-        default=4,
-        help="Origins between LightGBM/XGBoost refits.",
+        default=13,
+        help="Origins between LightGBM/XGBoost refits (default: 13; quarterly strictly causal refit).",
     )
     parser.add_argument("--chronos-model-id", default="amazon/chronos-2")
     parser.add_argument("--chronos-device-map", default="auto")

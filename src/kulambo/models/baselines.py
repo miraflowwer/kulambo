@@ -62,8 +62,22 @@ class SeasonalNaive52:
         return preds
 
 
+try:
+    import numpy as _NUMPY  # type: ignore[import-not-found]
+except ImportError:
+    _NUMPY = None
+
+
 def _solve_linear_system(a: list[list[float]], b: list[float]) -> list[float]:
-    """Gaussian elimination with partial pivoting (pure stdlib)."""
+    """Solve Ax = b using NumPy when installed, else stdlib Gaussian elimination."""
+    if _NUMPY is not None:
+        mat_a = _NUMPY.asarray(a, dtype=_NUMPY.float64)
+        vec_b = _NUMPY.asarray(b, dtype=_NUMPY.float64)
+        try:
+            return _NUMPY.linalg.solve(mat_a, vec_b).tolist()
+        except _NUMPY.linalg.LinAlgError:
+            pass
+    # Pure stdlib Gaussian elimination with partial pivoting (fallback).
     n = len(b)
     mat = [row[:] + [b[i]] for i, row in enumerate(a)]
     for col in range(n):
@@ -337,20 +351,37 @@ class LightGBMQuantile:
 
     def fit(self, x_train: Any, y_train: Any) -> LightGBMQuantile:
         import lightgbm as lgb  # optional dependency
+        import numpy as np  # optional dependency
 
+        x_arr = np.asarray(x_train, dtype=np.float32)
+        y_arr = np.asarray(y_train, dtype=np.float32)
         self.models_ = {}
         for q in QUANTILES:
-            cfg = {"objective": "quantile", "alpha": q, "verbose": -1, "random_state": 42}
+            cfg = {
+                "objective": "quantile",
+                "alpha": q,
+                "n_estimators": 100,
+                "num_leaves": 15,
+                "max_depth": 4,
+                "min_child_samples": 15,
+                "n_jobs": -1,
+                "verbose": -1,
+                "force_col_wise": True,
+                "random_state": 42,
+            }
             cfg.update(self.params)
             model = lgb.LGBMRegressor(**cfg)
-            model.fit(x_train, y_train)
+            model.fit(x_arr, y_arr)
             self.models_[q] = model
         return self
 
     def predict_quantiles(self, x_rows: Any) -> list[list[float]]:
-        cols = [list(self.models_[q].predict(x_rows)) for q in QUANTILES]
+        import numpy as np  # optional dependency
+
+        x_arr = np.asarray(x_rows, dtype=np.float32)
+        cols = [list(self.models_[q].predict(x_arr)) for q in QUANTILES]
         n = len(cols[0])
-        return [clip_and_sort_quantiles([cols[j][i] for j in range(5)]) for i in range(n)]
+        return [clip_and_sort_quantiles([float(cols[j][i]) for j in range(5)]) for i in range(n)]
 
     def explain_treeshap(self, x_rows: Any, quantile: float = 0.50) -> Any:
         import shap  # optional dependency
@@ -367,26 +398,36 @@ class XGBoostQuantile:
         self.models_: dict[float, Any] = {}
 
     def fit(self, x_train: Any, y_train: Any) -> XGBoostQuantile:
+        import numpy as np  # optional dependency
         import xgboost as xgb  # optional dependency
 
+        x_arr = np.asarray(x_train, dtype=np.float32)
+        y_arr = np.asarray(y_train, dtype=np.float32)
         self.models_ = {}
         for q in QUANTILES:
             cfg = {
                 "objective": "reg:quantileerror",
                 "quantile_alpha": q,
-                "random_state": 42,
+                "n_estimators": 100,
+                "max_depth": 4,
+                "tree_method": "hist",
+                "n_jobs": -1,
                 "verbosity": 0,
+                "random_state": 42,
             }
             cfg.update(self.params)
             model = xgb.XGBRegressor(**cfg)
-            model.fit(x_train, y_train)
+            model.fit(x_arr, y_arr)
             self.models_[q] = model
         return self
 
     def predict_quantiles(self, x_rows: Any) -> list[list[float]]:
-        cols = [list(self.models_[q].predict(x_rows)) for q in QUANTILES]
+        import numpy as np  # optional dependency
+
+        x_arr = np.asarray(x_rows, dtype=np.float32)
+        cols = [list(self.models_[q].predict(x_arr)) for q in QUANTILES]
         n = len(cols[0])
-        return [clip_and_sort_quantiles([cols[j][i] for j in range(5)]) for i in range(n)]
+        return [clip_and_sort_quantiles([float(cols[j][i]) for j in range(5)]) for i in range(n)]
 
     def explain_treeshap(self, x_rows: Any, quantile: float = 0.50) -> Any:
         import shap  # optional dependency
