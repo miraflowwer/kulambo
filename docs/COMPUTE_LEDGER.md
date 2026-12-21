@@ -7,11 +7,11 @@ All Phase 1-4 estimates are anchored to the **verified Colab Pro balance of `336
 | Budget Envelope | Target Hardware | Scope | Hard Cap (CU) | Spent (CU) | Remaining (CU) | Status |
 |---|---|---|---:|---:|---:|---|
 | Phase 0 Feasibility Pilot | Colab T4 / L4 | Forecasting ladder + Chronos-2 smoke test + checkpoint resume (Phase 4 4-bit deferred) | **3.00** | 0.00 | 3.00 | **COMPLETE** (forecasting pilot; <0.05 CU billed, 336.08 -> 336.08) |
-| Phases 1-2 Forecasting Core | CPU / Colab T4 / L4 | Baselines, Chronos-2 zero-shot/FT, `50K/180K/450K` ladder, `L in {16,26,52}`, factorial ablations (5 seeds) | **90.00** | 0.00 | 90.00 | **UNLOCKED** |
+| Phases 1-2 Forecasting Core | CPU / Colab T4 / L4 | Baselines, Chronos-2 zero-shot/FT, `50K/180K/450K` ladder, `L in {16,26,52}`, factorial ablations (5 seeds) | **90.00** | 1.82 | 88.18 | **IN PROGRESS** (`phase1_dev_01` complete; Phase 2 ready) |
 | Retry & Reproducibility Reserve | Colab T4 / L4 | Disconnect recovery, reporting-delay reruns, clean end-to-end reproduction | **60.00** | 0.00 | 60.00 | Protected |
 | Gated Phase 4 Optional LLM Track | Colab L4 / A100 | Deterministic baselines (0 CU), zero-shot Extraction & Briefing leaderboards, max 1 gated QLoRA run (4-bit load test deferred until unlock) | **80.00** | 0.00 | 80.00 | Locked until Phase 3 |
-| Untouched Safety Reserve | — | QCU thesis revisions or Phase II QCESD pilot | **103.08** | 0.00 | 103.08 | Untouched |
-| **Total** | | | **336.08** | **0.00** | **336.08** | |
+| Untouched Safety Reserve | - | QCU thesis revisions or Phase II QCESD pilot | **103.08** | 0.00 | 103.08 | Untouched |
+| **Total** | | | **336.08** | **1.82** | **334.26** | |
 
 ## 2. Verified Phase 4 Model Weight Sizes (from Hugging Face API, 2026-12-21)
 
@@ -34,3 +34,11 @@ Run summary: `date_utc=2026-12-21T13:14:15Z`, `python=3.13.18`, `gpu=NVIDIA L4`,
 | `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | < 0.05 billed | `amazon/chronos-2` zero-shot smoke test | 6.88 load / 4.50 infer | 0.497 | 0.00 | `true` | Verified quantile columns: `["0.05", "0.1", "0.5", "0.9", "0.95"]` |
 | `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | — | `phase4_4bit_load` | — | — | 0.00 | — | Skipped intentionally to preserve CU until Phase 4 unlock |
 | `pilot_00` | `2026-12-21T13:14:15Z` | `NVIDIA L4` | 23.66 | < 0.05 billed | **Total pilot session** | **36.0** (0.60 min) | **0.497** | **0.00** | **`true`** | Balance verified `336.08 -> 336.08` CU |
+
+## 4. Phase 1 Dev Baseline Log (`phase1_dev_01` from `01_phase1_baselines_dev.ipynb`)
+
+Run summary: `date_utc=2026-12-21`, `protocol_commit=0a62bad`, `gpu=NVIDIA L4`, `wall_min=8.21`, `cu_used=1.82` (total billed including aborted run before commit `0a62bad` speedup), balance `336.08 -> 334.26 CU`, Phases 1-2 remaining `88.18 / 90.00 CU`. Holdout `2024-2025` remained strictly untouched.
+
+| Run ID | Date (UTC) | GPU Model | Protocol Commit | Task | Wall Time (min) | CU Used | Balance After (CU) | Phases 1-2 Remaining (CU) | Notes |
+|---|---|---|---|---|---:|---:|---:|---:|---|
+| `phase1_dev_01` | `2026-12-21` | `NVIDIA L4` | `0a62bad` | All 6 Phase 1 models x 4 regimes (`2021-2023` & `2022-2023` dev) + TreeSHAP | 8.21 | 1.82 | 334.26 | 88.18 / 90.00 | Total CU incl. aborted run prior to `0a62bad` speedup; summary archived in `docs/PHASE1_DEV_FINDINGS.md` and `artifacts/phase1_dev/phase1_colab_dev_summary.json` |

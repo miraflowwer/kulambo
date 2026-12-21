@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "phase1_dev_01",
+  "protocol_commit": "0a62bad",
+  "attribution_disclaimer": "Tree-model-specific associative TreeSHAP attribution on dev (q50, h=1); NOT causal effects.",
+  "models": {
+    "lightgbm": [
+      {"feature": "case_lag_1", "mean_abs_shap": 47.5671},
+      {"feature": "case_lag_2", "mean_abs_shap": 4.3535},
+      {"feature": "case_lag_3", "mean_abs_shap": 4.1776},
+      {"feature": "cos_wn", "mean_abs_shap": 3.2271},
+      {"feature": "TempMax_ERA5-Land_lag_3", "mean_abs_shap": 2.0667},
+      {"feature": "SH_ERA5-Land_lag_2", "mean_abs_shap": 1.9222},
+      {"feature": "Temp_ERA5-Land_lag_8", "mean_abs_shap": 1.5652},
+      {"feature": "Pressure_ERA5-Land_lag_4", "mean_abs_shap": 1.1491},
+      {"feature": "case_lag_4", "mean_abs_shap": 1.0865},
+      {"feature": "SH_ERA5-Land_lag_1", "mean_abs_shap": 0.9468},
+      {"feature": "Temp_ERA5-Land_lag_3", "mean_abs_shap": 0.8666},
+      {"feature": "SH_ERA5-Land_lag_8", "mean_abs_shap": 0.8525}
+    ],
+    "xgboost": [
+      {"feature": "case_lag_1", "mean_abs_shap": 35.8129},
+      {"feature": "case_lag_2", "mean_abs_shap": 2.5245},
+      {"feature": "cos_wn", "mean_abs_shap": 2.4629},
+      {"feature": "case_lag_3", "mean_abs_shap": 1.7136},
+      {"feature": "SH_ERA5-Land_lag_6", "mean_abs_shap": 1.5847},
+      {"feature": "SH_ERA5-Land_lag_4", "mean_abs_shap": 1.1464},
+      {"feature": "Temp_ERA5-Land_lag_8", "mean_abs_shap": 1.1334},
+      {"feature": "Pressure_ERA5-Land_lag_2", "mean_abs_shap": 0.9821},
+      {"feature": "TempMax_ERA5-Land_lag_1", "mean_abs_shap": 0.8858},
+      {"feature": "RH_ERA5-Land_lag_2", "mean_abs_shap": 0.8778},
+      {"feature": "case_lag_8", "mean_abs_shap": 0.8524},
+      {"feature": "SH_ERA5-Land_lag_5", "mean_abs_shap": 0.7339}
+    ]
+  }
+}

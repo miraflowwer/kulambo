@@ -1,0 +1,151 @@
+{
+  "schema_version": "1.0.0",
+  "run_id": "phase1_dev_01",
+  "date_utc": "2026-12-21",
+  "notebook": "notebooks/01_phase1_baselines_dev.ipynb",
+  "protocol_commit": "0a62bad",
+  "scope": "phase1_dev_baselines_only_holdout_untouched",
+  "telemetry": {
+    "gpu": "NVIDIA L4",
+    "wall_min": 8.21,
+    "cu_used": 1.82,
+    "cu_used_note": "Total billed CU including aborted run before commit 0a62bad speedup.",
+    "colab_balance_before_cu": 336.08,
+    "colab_balance_after_cu": 334.26,
+    "phases_1_2_remaining_cu": 88.18,
+    "phases_1_2_cap_cu": 90.0
+  },
+  "chronos2_contamination_audit": "amazon/chronos-2 is evaluated zero-shot. Its pre-training corpus cutoff relative to Quezon City / OpenDengue 2021-2023 must be documented before treating zero-shot scores as strictly out-of-sample against local expanding-window baselines.",
+  "outbreak_alert_note": {
+    "epi_recall": null,
+    "epi_fa_per_yr": 0.0,
+    "epi_pr_auc": 0.0,
+    "reason": "Zero weekly epidemic-threshold exceedances occurred in Quezon City during 2021-2023 under both standard 5-year rolling PIDSR thresholds and the {2020, 2021}-excluded sensitivity."
+  },
+  "results": {
+    "retrospective_zero": {
+      "surveillance_delay_weeks": 0,
+      "era5_delay_weeks": 0,
+      "disable_weather": false,
+      "models": {
+        "seasonal_naive": {
+          "dev_2021_2023": {"wis_h1_4": 17.567, "wis_h5_8": 17.867, "cov80": 0.8846, "cov90": 0.9936, "mase": 0.5297, "boot_diff_vs_naive": null, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 19.737, "wis_h5_8": 20.115, "cov80": 0.8365, "cov90": 0.9904, "mase": 0.6175, "boot_diff_vs_naive": null, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "ridge": {
+          "dev_2021_2023": {"wis_h1_4": 10.990, "wis_h5_8": 18.384, "cov80": 0.9263, "cov90": 0.9888, "mase": 0.2982, "boot_diff_vs_naive": {"mean_diff": -6.730, "ci95_low": -11.862, "ci95_high": -2.320}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 9.857, "wis_h5_8": 14.151, "cov80": 0.9615, "cov90": 0.9952, "mase": 0.2435, "boot_diff_vs_naive": {"mean_diff": -9.740, "ci95_low": -16.236, "ci95_high": -4.951}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "ets": {
+          "dev_2021_2023": {"wis_h1_4": 17.379, "wis_h5_8": 21.199, "cov80": 0.8510, "cov90": 0.9792, "mase": 0.5009, "boot_diff_vs_naive": {"mean_diff": -0.390, "ci95_low": -6.491, "ci95_high": 6.354}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 16.171, "wis_h5_8": 19.265, "cov80": 0.8990, "cov90": 0.9976, "mase": 0.4401, "boot_diff_vs_naive": {"mean_diff": -3.533, "ci95_low": -9.697, "ci95_high": 1.446}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "lightgbm": {
+          "dev_2021_2023": {"wis_h1_4": 9.349, "wis_h5_8": 17.283, "cov80": 0.6106, "cov90": 0.7901, "mase": 0.2779, "boot_diff_vs_naive": {"mean_diff": -8.403, "ci95_low": -12.486, "ci95_high": -5.029}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 9.512, "wis_h5_8": 15.377, "cov80": 0.7067, "cov90": 0.8870, "mase": 0.3155, "boot_diff_vs_naive": {"mean_diff": -10.009, "ci95_low": -15.051, "ci95_high": -6.458}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "xgboost": {
+          "dev_2021_2023": {"wis_h1_4": 10.223, "wis_h5_8": 19.926, "cov80": 0.5353, "cov90": 0.7276, "mase": 0.2758, "boot_diff_vs_naive": {"mean_diff": -7.563, "ci95_low": -10.863, "ci95_high": -4.895}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 11.594, "wis_h5_8": 19.362, "cov80": 0.5553, "cov90": 0.7404, "mase": 0.2990, "boot_diff_vs_naive": {"mean_diff": -8.003, "ci95_low": -12.184, "ci95_high": -5.098}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "chronos2": {
+          "dev_2021_2023": {"wis_h1_4": 6.450, "wis_h5_8": 9.527, "cov80": 0.7564, "cov90": 0.8798, "mase": 0.1923, "boot_diff_vs_naive": {"mean_diff": -11.275, "ci95_low": -15.261, "ci95_high": -8.070}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 7.862, "wis_h5_8": 11.551, "cov80": 0.7668, "cov90": 0.8894, "mase": 0.2373, "boot_diff_vs_naive": {"mean_diff": -11.700, "ci95_low": -16.899, "ci95_high": -7.936}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        }
+      }
+    },
+    "min_realistic": {
+      "surveillance_delay_weeks": 1,
+      "era5_delay_weeks": 1,
+      "disable_weather": false,
+      "models": {
+        "seasonal_naive": {
+          "dev_2021_2023": {"wis_h1_4": 17.653, "wis_h5_8": 17.924, "cov80": 0.8846, "cov90": 0.9936, "mase": 0.5310, "boot_diff_vs_naive": null, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 19.848, "wis_h5_8": 20.181, "cov80": 0.8365, "cov90": 0.9904, "mase": 0.6186, "boot_diff_vs_naive": null, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "ridge": {
+          "dev_2021_2023": {"wis_h1_4": 12.894, "wis_h5_8": 19.864, "cov80": 0.9103, "cov90": 0.9920, "mase": 0.3559, "boot_diff_vs_naive": {"mean_diff": -4.928, "ci95_low": -10.487, "ci95_high": 0.171}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 11.142, "wis_h5_8": 14.746, "cov80": 0.9688, "cov90": 0.9976, "mase": 0.2656, "boot_diff_vs_naive": {"mean_diff": -8.540, "ci95_low": -14.943, "ci95_high": -3.867}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "ets": {
+          "dev_2021_2023": {"wis_h1_4": 17.876, "wis_h5_8": 21.152, "cov80": 0.8862, "cov90": 0.9840, "mase": 0.5428, "boot_diff_vs_naive": {"mean_diff": 0.053, "ci95_low": -5.552, "ci95_high": 6.072}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 17.430, "wis_h5_8": 20.060, "cov80": 0.9135, "cov90": 0.9928, "mase": 0.5078, "boot_diff_vs_naive": {"mean_diff": -2.339, "ci95_low": -8.346, "ci95_high": 2.412}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "lightgbm": {
+          "dev_2021_2023": {"wis_h1_4": 11.234, "wis_h5_8": 18.602, "cov80": 0.5369, "cov90": 0.7933, "mase": 0.3422, "boot_diff_vs_naive": {"mean_diff": -6.619, "ci95_low": -10.610, "ci95_high": -3.204}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 11.193, "wis_h5_8": 15.506, "cov80": 0.6394, "cov90": 0.9062, "mase": 0.3838, "boot_diff_vs_naive": {"mean_diff": -8.436, "ci95_low": -13.124, "ci95_high": -5.067}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "xgboost": {
+          "dev_2021_2023": {"wis_h1_4": 12.210, "wis_h5_8": 22.435, "cov80": 0.4888, "cov90": 0.6891, "mase": 0.3234, "boot_diff_vs_naive": {"mean_diff": -5.679, "ci95_low": -8.901, "ci95_high": -2.922}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 13.758, "wis_h5_8": 20.916, "cov80": 0.5337, "cov90": 0.7284, "mase": 0.3508, "boot_diff_vs_naive": {"mean_diff": -5.964, "ci95_low": -10.123, "ci95_high": -2.648}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "chronos2": {
+          "dev_2021_2023": {"wis_h1_4": 7.272, "wis_h5_8": 10.287, "cov80": 0.7468, "cov90": 0.8846, "mase": 0.2172, "boot_diff_vs_naive": {"mean_diff": -10.542, "ci95_low": -14.437, "ci95_high": -7.427}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 8.898, "wis_h5_8": 12.435, "cov80": 0.7476, "cov90": 0.8918, "mase": 0.2697, "boot_diff_vs_naive": {"mean_diff": -10.765, "ci95_low": -15.751, "ci95_high": -7.237}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        }
+      }
+    },
+    "conservative_lgu": {
+      "surveillance_delay_weeks": 2,
+      "era5_delay_weeks": 1,
+      "disable_weather": false,
+      "models": {
+        "seasonal_naive": {
+          "dev_2021_2023": {"wis_h1_4": 17.732, "wis_h5_8": 17.979, "cov80": 0.8846, "cov90": 0.9936, "mase": 0.5321, "boot_diff_vs_naive": null, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 19.948, "wis_h5_8": 20.239, "cov80": 0.8365, "cov90": 0.9904, "mase": 0.6196, "boot_diff_vs_naive": null, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "ridge": {
+          "dev_2021_2023": {"wis_h1_4": 14.693, "wis_h5_8": 21.193, "cov80": 0.9038, "cov90": 0.9856, "mase": 0.4150, "boot_diff_vs_naive": {"mean_diff": -3.216, "ci95_low": -9.237, "ci95_high": 2.589}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 12.171, "wis_h5_8": 15.309, "cov80": 0.9712, "cov90": 0.9976, "mase": 0.2917, "boot_diff_vs_naive": {"mean_diff": -7.641, "ci95_low": -14.146, "ci95_high": -3.007}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "ets": {
+          "dev_2021_2023": {"wis_h1_4": 19.530, "wis_h5_8": 22.673, "cov80": 0.8365, "cov90": 0.9840, "mase": 0.6276, "boot_diff_vs_naive": {"mean_diff": 1.602, "ci95_low": -4.275, "ci95_high": 7.768}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 20.142, "wis_h5_8": 22.677, "cov80": 0.8389, "cov90": 0.9880, "mase": 0.6273, "boot_diff_vs_naive": {"mean_diff": 0.186, "ci95_low": -6.539, "ci95_high": 6.196}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "lightgbm": {
+          "dev_2021_2023": {"wis_h1_4": 13.115, "wis_h5_8": 19.996, "cov80": 0.5016, "cov90": 0.7532, "mase": 0.3996, "boot_diff_vs_naive": {"mean_diff": -4.756, "ci95_low": -8.786, "ci95_high": -1.281}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 12.594, "wis_h5_8": 16.012, "cov80": 0.6418, "cov90": 0.9111, "mase": 0.4344, "boot_diff_vs_naive": {"mean_diff": -7.150, "ci95_low": -11.822, "ci95_high": -3.761}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "xgboost": {
+          "dev_2021_2023": {"wis_h1_4": 14.376, "wis_h5_8": 23.567, "cov80": 0.4535, "cov90": 0.6362, "mase": 0.3708, "boot_diff_vs_naive": {"mean_diff": -3.555, "ci95_low": -7.021, "ci95_high": -0.348}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 15.769, "wis_h5_8": 21.104, "cov80": 0.5144, "cov90": 0.6923, "mase": 0.3930, "boot_diff_vs_naive": {"mean_diff": -4.042, "ci95_low": -8.926, "ci95_high": 0.285}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "chronos2": {
+          "dev_2021_2023": {"wis_h1_4": 8.053, "wis_h5_8": 11.076, "cov80": 0.7372, "cov90": 0.8734, "mase": 0.2407, "boot_diff_vs_naive": {"mean_diff": -9.837, "ci95_low": -13.648, "ci95_high": -6.821}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 9.837, "wis_h5_8": 13.311, "cov80": 0.7308, "cov90": 0.8750, "mase": 0.2986, "boot_diff_vs_naive": {"mean_diff": -9.919, "ci95_low": -14.624, "ci95_high": -6.572}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        }
+      }
+    },
+    "no_weather": {
+      "surveillance_delay_weeks": 0,
+      "era5_delay_weeks": 0,
+      "disable_weather": true,
+      "models": {
+        "seasonal_naive": {
+          "dev_2021_2023": {"wis_h1_4": 17.567, "wis_h5_8": 17.867, "cov80": 0.8846, "cov90": 0.9936, "mase": 0.5297, "boot_diff_vs_naive": null, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 19.737, "wis_h5_8": 20.115, "cov80": 0.8365, "cov90": 0.9904, "mase": 0.6175, "boot_diff_vs_naive": null, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "ridge": {
+          "dev_2021_2023": {"wis_h1_4": 10.486, "wis_h5_8": 17.369, "cov80": 0.9551, "cov90": 0.9840, "mase": 0.2743, "boot_diff_vs_naive": {"mean_diff": -7.239, "ci95_low": -12.260, "ci95_high": -3.005}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 9.784, "wis_h5_8": 14.739, "cov80": 0.9688, "cov90": 0.9880, "mase": 0.2401, "boot_diff_vs_naive": {"mean_diff": -9.817, "ci95_low": -16.194, "ci95_high": -5.032}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "ets": {
+          "dev_2021_2023": {"wis_h1_4": 17.379, "wis_h5_8": 21.199, "cov80": 0.8510, "cov90": 0.9792, "mase": 0.5009, "boot_diff_vs_naive": {"mean_diff": -0.390, "ci95_low": -6.491, "ci95_high": 6.354}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 16.171, "wis_h5_8": 19.265, "cov80": 0.8990, "cov90": 0.9976, "mase": 0.4401, "boot_diff_vs_naive": {"mean_diff": -3.533, "ci95_low": -9.697, "ci95_high": 1.446}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "lightgbm": {
+          "dev_2021_2023": {"wis_h1_4": 8.402, "wis_h5_8": 13.802, "cov80": 0.6474, "cov90": 0.8077, "mase": 0.2584, "boot_diff_vs_naive": {"mean_diff": -9.356, "ci95_low": -13.121, "ci95_high": -6.220}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 9.835, "wis_h5_8": 15.291, "cov80": 0.6731, "cov90": 0.8389, "mase": 0.3103, "boot_diff_vs_naive": {"mean_diff": -9.714, "ci95_low": -14.431, "ci95_high": -5.997}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "xgboost": {
+          "dev_2021_2023": {"wis_h1_4": 8.822, "wis_h5_8": 15.258, "cov80": 0.6490, "cov90": 0.8157, "mase": 0.2484, "boot_diff_vs_naive": {"mean_diff": -8.929, "ci95_low": -12.082, "ci95_high": -6.287}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 10.374, "wis_h5_8": 17.742, "cov80": 0.6707, "cov90": 0.8365, "mase": 0.2858, "boot_diff_vs_naive": {"mean_diff": -9.231, "ci95_low": -13.383, "ci95_high": -6.005}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        },
+        "chronos2": {
+          "dev_2021_2023": {"wis_h1_4": 6.450, "wis_h5_8": 9.527, "cov80": 0.7564, "cov90": 0.8798, "mase": 0.1923, "boot_diff_vs_naive": {"mean_diff": -11.275, "ci95_low": -15.261, "ci95_high": -8.070}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0},
+          "dev_2022_2023_post_covid": {"wis_h1_4": 7.862, "wis_h5_8": 11.551, "cov80": 0.7668, "cov90": 0.8894, "mase": 0.2373, "boot_diff_vs_naive": {"mean_diff": -11.700, "ci95_low": -16.899, "ci95_high": -7.936}, "epi_recall": null, "epi_fa_per_yr": 0.0, "epi_pr_auc": 0.0}
+        }
+      }
+    }
+  }
+}
