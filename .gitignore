@@ -63,6 +63,7 @@ mlruns/
 web/node_modules/
 web/dist/
 web/.vite/
+web/public/data/
 playwright-report/
 test-results/
 

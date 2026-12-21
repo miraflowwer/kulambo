@@ -122,6 +122,10 @@ class TestDataQA(unittest.TestCase):
         matched_psgc = {r["psgc_10"] for r in summary}
         self.assertEqual(len(matched_psgc), QC_BARANGAY_COUNT)
         self.assertEqual(sum(r["population_2024"] for r in summary), QC_POPULATION_2024)
+        names = {r["barangay"] for r in summary}
+        self.assertIn("Doña Imelda", names)
+        self.assertIn("Doña Josefa", names)
+        self.assertFalse(any("Ã±" in n or "Ã" in n for n in names))
 
 
 if __name__ == "__main__":

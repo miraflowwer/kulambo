@@ -29,13 +29,19 @@ VERIFIED_BARANGAY_ALIASES: dict[str, str] = {
 }
 
 
-def _norm_brgy_name(name: str) -> str:
+def repair_utf8_mojibake(name: str) -> str:
+    """Repair UTF-8 text accidentally decoded as Latin-1 (e.g. 'DoÃ±a' -> 'Doña')."""
     text = name or ""
-    if "Ã" in text:
+    if "Ã" in text or "Â" in text:
         try:
-            text = text.encode("latin-1").decode("utf-8")
+            return text.encode("latin-1").decode("utf-8")
         except UnicodeError:
-            pass
+            return text
+    return text
+
+
+def _norm_brgy_name(name: str) -> str:
+    text = repair_utf8_mojibake(name)
     raw = unicodedata.normalize("NFKD", text)
     ascii_only = "".join(ch for ch in raw if not unicodedata.combining(ch))
     s = re.sub(r"\s+", " ", ascii_only.strip().lower())
@@ -126,11 +132,14 @@ def build_barangay_incidence_summary(
         cases = b.get(col)
         pop = p["population_2024"] if p else None
         per_100k = (cases / pop * 100_000.0) if (cases is not None and pop and pop > 0) else None
+        display_name = repair_utf8_mojibake(str(b["barangay"]))
+        if p is not None and ("Ã" in display_name or "Â" in display_name):
+            display_name = repair_utf8_mojibake(str(p["barangay"]))
         summary.append({
             "year": year,
             "ADM4_PCODE": b["ADM4_PCODE"],
             "psgc_10": p["psgc_10"] if p else None,
-            "barangay": b["barangay"],
+            "barangay": display_name,
             "district": district_map.get(canon_norm) if district_map else None,
             "case_count": cases,
             "population_2024": pop,
