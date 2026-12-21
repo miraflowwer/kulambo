@@ -192,9 +192,13 @@ class TestColabNotebookHygiene(unittest.TestCase):
             "RUN_NANBEIGE_3B",
             "RUN_MUSE_30B",
             "RUN_QWEN4_35B",
+            "USE_GOOGLE_DRIVE_CKPTS",
             "miraflowwer/kulambo.git",
-            "llm_int8_enable_fp32_cpu_offload",
-            "offload_folder",
+            "llama-server",
+            "Nanbeige4.3-3B-Q4_K_M.gguf",
+            "Muse-Glimmer-1.5-30B-UD-IQ4_XS.gguf",
+            "Qwen4-35B-A3B-UD-IQ4_XS-00001-of-00002.gguf",
+            "Qwen4-35B-A3B-UD-IQ4_XS-00002-of-00002.gguf",
             "enable_thinking",
             "</think>",
             "COPY-PASTE COLAB PHASE 4 SCORECARD",
@@ -208,7 +212,7 @@ class TestColabNotebookHygiene(unittest.TestCase):
         ):
             self.assertIn(required, joined, f"Missing required guard/symbol: {required}")
 
-        for forbidden in ("push_to_hub", "upload_file", "git push", "-----BEGIN"):
+        for forbidden in ("bitsandbytes", "push_to_hub", "upload_file", "git push", "-----BEGIN"):
             self.assertNotIn(forbidden, joined)
         self.assertIsNone(re.search(r"\bhf_[A-Za-z0-9]{20,}\b", raw))
         self.assertIsNone(re.search(r"\bsk-[A-Za-z0-9_-]{24,}\b", raw))
