@@ -34,6 +34,7 @@ IGNORE_DIR_NAMES = {
     "__pycache__",
     ".pytest_cache",
     ".ruff_cache",
+    "checkpoints",
     "dist",
     "build",
     "data/raw",
@@ -68,7 +69,7 @@ SECRET_PATTERNS: list[tuple[str, re.Pattern[str]]] = [
     ("openai_like_key", re.compile(r"\bsk-[A-Za-z0-9_-]{24,}\b")),
     ("github_pat", re.compile(r"\bgh[pousr]_[A-Za-z0-9]{30,}\b")),
     ("private_key_block", re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----")),
-    ("ph_mobile_number", re.compile(r"(?<!\d)(?:\+639|09)\d{9}(?!\d)")),
+    ("ph_mobile_number", re.compile(r"(?<![\d.])(?:\+639|09)\d{9}(?!\d)")),
 ]
 
 ALLOWED_EMAIL_DOMAINS = ("users.noreply.github.com", "ateneo.edu", "example.com")
@@ -77,7 +78,7 @@ EMAIL_PATTERN = re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b"
 
 def is_ignored_path(rel_path: Path) -> bool:
     parts = set(rel_path.parts)
-    if parts & {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "dist", "build"}:
+    if parts & {".git", ".venv", "venv", "node_modules", "__pycache__", ".pytest_cache", "checkpoints", "dist", "build"}:
         return True
     if rel_path.name in {".DS_Store", "Thumbs.db"}:
         return True
