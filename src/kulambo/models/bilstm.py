@@ -148,7 +148,16 @@ if HAS_TORCH:
                 revin_eps=self.revin_eps,
                 revin_min_std=self.revin_min_std,
             )
-            h, _ = self.lstm(x_norm)
+            if x_norm.device.type == "cpu":
+                # Avoid PyTorch CPU oneDNN primitive error at eval batch_size=1 on Apple Silicon.
+                prev_mkldnn = torch.backends.mkldnn.enabled
+                torch.backends.mkldnn.enabled = False
+                try:
+                    h, _ = self.lstm(x_norm)
+                finally:
+                    torch.backends.mkldnn.enabled = prev_mkldnn
+            else:
+                h, _ = self.lstm(x_norm)
             if self.entity_module is not None:
                 if entity_idx is None:
                     entity_idx = torch.zeros(x_seq.shape[0], dtype=torch.long, device=x_seq.device)

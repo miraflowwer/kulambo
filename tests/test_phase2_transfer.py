@@ -477,6 +477,19 @@ class TestPhase2TransferData(unittest.TestCase):
         self.assertEqual(attr["attribution_disclaimer"], ATTRIBUTION_DISCLAIMER)
         self.assertEqual(len(attr["by_channel"]), 12)
 
+        lstm_cpu = build_bilstm_quantile(
+            BiLSTMConfig(in_channels=4, num_entities=32, horizon=8)
+        ).to("cpu")
+        lstm_cpu.eval()
+        prev_mkldnn = torch.backends.mkldnn.enabled
+        with torch.no_grad():
+            out_b1 = lstm_cpu(torch.randn(1, 26, 4))
+        self.assertEqual(torch.backends.mkldnn.enabled, prev_mkldnn)
+        self.assertEqual(tuple(out_b1.shape), (1, 8, 5))
+        self.assertTrue(bool(torch.isfinite(out_b1).all()))
+        self.assertTrue(bool((out_b1 >= 0.0).all()))
+        self.assertTrue(bool((out_b1[:, :, 1:] >= out_b1[:, :, :-1]).all()))
+
         import importlib.util
 
         if importlib.util.find_spec("onnx") and importlib.util.find_spec("onnxruntime"):
