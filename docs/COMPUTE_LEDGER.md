@@ -67,3 +67,11 @@ Cumulative Phase 4 spend: `12.14 / 80.00 CU` (`67.86 CU` remaining); total accou
 |---|---|---|---|---:|---:|---:|---:|---|---|
 | `phase4_aborted_01` | `2026-12-21` | `NVIDIA A100 (Colab Pro)` | In-process BF16 `transformers` + `bitsandbytes` load (`Qwen4-35B-A3B`) | - | 10.05 | 324.21 | 69.95 / 80.00 | **ABORTED (`SIGKILL`)** | Host RAM OOM (`SIGKILL`) during in-process load of 113.65 GB BF16 `Qwen4-35B-A3B` including unquantized 20B n-gram table; remediated in `notebooks/03_phase4_llm_benchmarks.ipynb` via crash-isolated `llama-server` CUDA subprocess with pre-quantized GGUF weights (`HARD_MAX_MINUTES=25`) |
 | `phase4_port_collision_02` | `2026-12-22` | `NVIDIA A100 (40,013 MiB, CUDA 13.0)` | GGUF `llama-server` `b13584` dry-run | 3.13 | 2.09 | 322.12 | 67.86 / 80.00 | **PORT COLLISION** | CUDA 13.0 / `b13584` / `40,013 MiB` A100 and 400 MB/s GGUF download verified; Colab internal runtime proxy occupied port `8080`, fixed via ephemeral `pick_free_port()` per model |
+
+## 8. Phase 4B Completed GGUF Benchmark Log (`phase4_gguf_03`)
+
+Run summary: `date_utc=2026-12-21T23:58:21Z`, `hardware=NVIDIA A100-SXM4-40GB (40.0 GB)`, `wall_min=9.97`, `cu_used=~1.60 est. (pending final balance confirmation from 322.12 CU)`, status **`COMPLETE (QLoRA SKIPPED)`**. Archived in `docs/PHASE4_LLM_FINDINGS.md` and `artifacts/phase4_eval/colab_llm_scorecard.json`.
+
+| Run ID | Date (UTC) | Hardware | Task | Wall Time (min) | CU Used | Balance After (CU) | Status | Notes |
+|---|---|---|---|---:|---:|---:|---|---|
+| `phase4_gguf_03` | `2026-12-21T23:58:21Z` | `NVIDIA A100-SXM4-40GB` | Zero-shot GGUF Extraction + EN/TL Briefing (`Nanbeige4.3-3B`, `Muse-Glimmer-1.5-30B`, `Qwen4-35B-A3B`) via `llama-server b13584` | 9.97 | ~1.60 est. | pending final confirmation (from `322.12 CU`) | **COMPLETE - QLoRA SKIPPED** | `Nanbeige` ok (`191.24 s`, `0.0` pass), `Muse-30B` ok (`201.43 s`, ext `F1=0.9596` / `NumExact=1.0`, brief `0.0 EN / 0.333 TL`), `Qwen4-35B` isolated HTTP `500`; deterministic baselines (`F1=0.9975`, brief `1.000`, `0.034 ms`, `PHP 0`) retained |

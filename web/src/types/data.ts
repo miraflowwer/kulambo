@@ -417,5 +417,138 @@ export interface LocalBarangayOverlay {
   >;
 }
 
-export type TabId = "snapshot" | "replay" | "sensitivity" | "benchmark" | "barangay";
+export interface RidgeHorizonBundle {
+  n_train_rows: number;
+  embargo: number;
+  fold_medians: Record<string, number>;
+  scaler_means: Record<string, number>;
+  scaler_stds: Record<string, number>;
+  intercept: number;
+  weights: number[];
+  residual_quantiles: Quantile5;
+}
+
+export interface RidgeLiteBundle {
+  schema_version: string;
+  model_id: string;
+  tier: string;
+  regime: string;
+  alpha: number;
+  generated_at_utc: string;
+  data_cutoff: string;
+  valid_until: string;
+  is_retrospective_backtest: boolean;
+  protocol_commit: string;
+  split_manifest_sha256: string;
+  feature_columns: string[];
+  case_lags: number[];
+  weather_lags: number[];
+  weather_columns: string[];
+  quantiles: number[];
+  horizons: number[];
+  parity_check: {
+    evaluator: string;
+    atol: number;
+    max_abs_diff_vs_ridge: number;
+    passed: boolean;
+  };
+  snapshot_cross_check?: {
+    snapshot_ridge_regime: string;
+    max_abs_diff_vs_snapshot_ridge: number;
+    note: string;
+  };
+  baseline_seed_tail: SeedTailRow[];
+  causal_pidsr_thresholds: SnapshotPidsrHorizon[];
+  horizons_models: Record<string, RidgeHorizonBundle>;
+  golden_parity_cases: GoldenParityCase[];
+  licensing_note: string;
+}
+
+export interface KulamboTailRow {
+  YR: number;
+  WN: number;
+  period_end: string;
+  period_duration_days: number;
+  case_count: number;
+}
+
+export interface KulamboOnnxMeta {
+  schema_version: string;
+  model_id: string;
+  tier: string;
+  model_url_path: string;
+  onnx_size_bytes: number;
+  opset: number;
+  generated_at_utc: string;
+  data_cutoff: string;
+  valid_until: string;
+  is_retrospective_backtest: boolean;
+  context_length: number;
+  in_channels: number;
+  channels: string[];
+  entity_idx: number;
+  entity_note: string;
+  quantiles: number[];
+  horizons: number[];
+  baseline_seed_tail_26w: KulamboTailRow[];
+  causal_pidsr_thresholds: SnapshotPidsrHorizon[];
+  golden_parity_cases: Array<{
+    case_id: string;
+    description: string;
+    case_multiplier: number;
+    expected_quantiles_by_horizon: Record<string, Quantile5>;
+  }>;
+  licensing_note: string;
+}
+
+export interface ColabExtractionEntry {
+  n_documents: number;
+  field_f1: number;
+  numeric_exact_match: number;
+  null_abstention_precision: number;
+  period_conflict_detection_rate: number;
+  avg_latency_ms: number;
+  total_mismatch_entries?: number;
+  docs_with_mismatches?: number;
+}
+
+export interface ColabBriefingEntry {
+  n_cases: number;
+  overall_pass_rate: number;
+  numeric_fidelity_rate: number;
+  date_cutoff_fidelity_rate: number;
+  causal_guard_pass_rate: number;
+  medical_safety_pass_rate: number;
+  language_check_pass_rate: number;
+  avg_latency_ms: number;
+}
+
+export interface ColabLlmScorecard {
+  schema_version: string;
+  created_at_utc: string;
+  scope: string;
+  hardware: {
+    device: string;
+    gpu_name: string;
+    vram_gb: number;
+  };
+  total_wall_minutes: number;
+  hard_max_minutes: number;
+  cu_used_estimate: string;
+  q_lora_decision: string;
+  run_log: Array<{
+    key: string;
+    repo_id: string;
+    file: string;
+    status: string;
+    wall_seconds?: number;
+    error?: string;
+  }>;
+  extraction_leaderboard: Record<string, ColabExtractionEntry>;
+  briefing_leaderboard: Record<string, ColabBriefingEntry>;
+  briefing_by_language: Record<string, Record<"en" | "tl", Omit<ColabBriefingEntry, "avg_latency_ms">>>;
+}
+
+export type ForecasterTier = "ridge" | "lightgbm" | "kulambo_tl";
+export type TabId = "snapshot" | "replay" | "sensitivity" | "benchmark" | "barangay" | "briefing";
 export type PidsrMode = "std" | "covid_excl";

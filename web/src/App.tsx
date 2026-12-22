@@ -3,11 +3,13 @@ import { ArchiveBanner } from "./components/ArchiveBanner.tsx";
 import { Footer } from "./components/Footer.tsx";
 import { BarangayTab } from "./components/tabs/BarangayTab.tsx";
 import { BenchmarkTab } from "./components/tabs/BenchmarkTab.tsx";
+import { BriefingTab } from "./components/tabs/BriefingTab.tsx";
 import { ReplayTab } from "./components/tabs/ReplayTab.tsx";
 import { SensitivityTab } from "./components/tabs/SensitivityTab.tsx";
 import { SnapshotTab } from "./components/tabs/SnapshotTab.tsx";
 import { evaluateArchiveGuard } from "./engine/archiveGuard.ts";
 import type {
+  ColabLlmScorecard,
   Feb2025ReplayTrace,
   HoldoutManifest,
   HoldoutScorecard,
@@ -22,6 +24,7 @@ const TABS: Array<{ id: TabId; label: string }> = [
   { id: "sensitivity", label: "Sensitivity Lab" },
   { id: "benchmark", label: "Holdout Benchmark" },
   { id: "barangay", label: "QC Districts & Barangays" },
+  { id: "briefing", label: "LGU Brief & Verifier" },
 ];
 
 interface CoreData {
@@ -29,6 +32,7 @@ interface CoreData {
   manifest: HoldoutManifest;
   replay: Feb2025ReplayTrace;
   scorecard: HoldoutScorecard;
+  llmScorecard: ColabLlmScorecard;
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
@@ -44,11 +48,10 @@ export function App() {
   const [coreData, setCoreData] = useState<CoreData | null>(null);
   const [coreError, setCoreError] = useState<string | null>(null);
 
-  // Lazy-fetched ONLY when the user opens the Sensitivity Lab tab.
-  const [bundle, setBundle] = useState<LightGbmWinnerBundle | null>(null);
-  const [bundleLoading, setBundleLoading] = useState<boolean>(false);
-  const [bundleError, setBundleError] = useState<string | null>(null);
-  const bundleAttemptedRef = useRef<boolean>(false);
+  // Lazy-fetched ONLY when the user opens the Sensitivity Lab on the LightGBM tier.
+  const [lgbmBundle, setLgbmBundle] = useState<LightGbmWinnerBundle | null>(null);
+  const [lgbmLoading, setLgbmLoading] = useState<boolean>(false);
+  const [lgbmError, setLgbmError] = useState<string | null>(null);
 
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
@@ -60,10 +63,11 @@ export function App() {
       fetchJson<HoldoutManifest>(`${base}holdout_run_manifest.json`),
       fetchJson<Feb2025ReplayTrace>(`${base}feb2025_replay_trace.json`),
       fetchJson<HoldoutScorecard>(`${base}holdout_scorecard.json`),
+      fetchJson<ColabLlmScorecard>(`${base}colab_llm_scorecard.json`),
     ])
-      .then(([snapshot, manifest, replay, scorecard]) => {
+      .then(([snapshot, manifest, replay, scorecard, llmScorecard]) => {
         if (!cancelled) {
-          setCoreData({ snapshot, manifest, replay, scorecard });
+          setCoreData({ snapshot, manifest, replay, scorecard, llmScorecard });
         }
       })
       .catch((err) => {
@@ -76,27 +80,14 @@ export function App() {
     };
   }, []);
 
-  const loadBundle = useCallback(() => {
-    setBundleLoading(true);
-    setBundleError(null);
+  const loadLgbm = useCallback(() => {
+    setLgbmLoading(true);
+    setLgbmError(null);
     fetchJson<LightGbmWinnerBundle>(`${import.meta.env.BASE_URL}data/lightgbm_winner_bundle.json`)
-      .then((loaded) => {
-        setBundle(loaded);
-      })
-      .catch((err) => {
-        setBundleError(err instanceof Error ? err.message : String(err));
-      })
-      .finally(() => {
-        setBundleLoading(false);
-      });
+      .then((loaded) => setLgbmBundle(loaded))
+      .catch((err) => setLgbmError(err instanceof Error ? err.message : String(err)))
+      .finally(() => setLgbmLoading(false));
   }, []);
-
-  useEffect(() => {
-    if (activeTab === "sensitivity" && !bundleAttemptedRef.current) {
-      bundleAttemptedRef.current = true;
-      loadBundle();
-    }
-  }, [activeTab, loadBundle]);
 
   const archiveGuard = useMemo(() => {
     if (!coreData) return null;
@@ -188,14 +179,20 @@ export function App() {
               {activeTab === "replay" && <ReplayTab replay={coreData.replay} />}
               {activeTab === "sensitivity" && (
                 <SensitivityTab
-                  bundle={bundle}
-                  loading={bundleLoading}
-                  error={bundleError}
-                  onRetry={() => loadBundle()}
+                  lgbmBundle={lgbmBundle}
+                  lgbmLoading={lgbmLoading}
+                  lgbmError={lgbmError}
+                  onLoadLgbm={loadLgbm}
                 />
               )}
               {activeTab === "benchmark" && <BenchmarkTab scorecard={coreData.scorecard} />}
               {activeTab === "barangay" && <BarangayTab />}
+              {activeTab === "briefing" && (
+                <BriefingTab
+                  snapshot={coreData.snapshot}
+                  llmScorecard={coreData.llmScorecard}
+                />
+              )}
             </div>
           )}
         </div>

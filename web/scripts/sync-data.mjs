@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Repeatable allowlist-only data sync for Kulambo Phase 3B static web build.
- * Copies strictly 5 non-reconstructing model/evaluation JSON files from
+ * Repeatable allowlist-only data sync for Kulambo Phase 4C static web build.
+ * Copies strictly 8 non-reconstructing model/evaluation JSON files from
  * ../artifacts/ into web/public/data/. Never copies ODC-ODbL v1.0 raw or
  * derived UPRI-NOAH barangay tables.
  */
@@ -35,13 +35,25 @@ const ALLOWED_SOURCES = [
     src: path.join(repoRoot, "artifacts", "phase3_web", "lightgbm_winner_bundle.json"),
     dest: "lightgbm_winner_bundle.json",
   },
+  {
+    src: path.join(repoRoot, "artifacts", "phase3_web", "ridge_lite_bundle.json"),
+    dest: "ridge_lite_bundle.json",
+  },
+  {
+    src: path.join(repoRoot, "artifacts", "phase3_web", "kulambo_tl_onnx_meta.json"),
+    dest: "kulambo_tl_onnx_meta.json",
+  },
+  {
+    src: path.join(repoRoot, "artifacts", "phase4_eval", "colab_llm_scorecard.json"),
+    dest: "colab_llm_scorecard.json",
+  },
 ];
 
 const allowedNames = new Set(ALLOWED_SOURCES.map((item) => item.dest));
 
 fs.mkdirSync(outDir, { recursive: true });
 
-// Remove any stray files in public/data/ outside the strict 5-file allowlist.
+// Remove any stray files in public/data/ outside the strict 8-file allowlist.
 for (const entry of fs.readdirSync(outDir)) {
   if (!allowedNames.has(entry)) {
     fs.rmSync(path.join(outDir, entry), { recursive: true, force: true });
