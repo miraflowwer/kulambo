@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="820" height="410" viewBox="0 0 820 410" role="img" aria-labelledby="title desc">
+  <title id="title">Figure 2: Reporting-Delay Sensitivity Curves (d = 0, 1, 2 weeks)</title>
+  <desc id="desc">WIS(1-4) increases monotonically with surveillance delay across models. LightGBM degrades by +10.82 WIS from d=0 (27.08) to d=2 (37.90), and Ridge overtakes LightGBM at d&gt;=1.</desc>
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect x="0" y="0" width="820" height="410" rx="8" fill="#FFFFFF" stroke="#E4E0D8" stroke-width="1"/>
+  <text x="68" y="28" font-size="15.5" font-weight="700" fill="#171A1C">Figure 2. Reporting-Delay Sensitivity on Holdout (d = 0, 1, 2 weeks)</text>
+  <text x="68" y="46" font-size="11.5" fill="#57606A">Horizon-averaged WIS (1-4; lower is better). Faster reporting cuts LightGBM error by 10.82 WIS.</text>
+  <line x1="68" y1="348.0" x2="596" y2="348.0" stroke="#EAE6DE" stroke-width="1"/>
+  <text x="58" y="352.0" font-size="11" fill="#57606A" text-anchor="end">20</text>
+  <line x1="68" y1="290.5" x2="596" y2="290.5" stroke="#EAE6DE" stroke-width="1"/>
+  <text x="58" y="294.5" font-size="11" fill="#57606A" text-anchor="end">30</text>
+  <line x1="68" y1="233.0" x2="596" y2="233.0" stroke="#EAE6DE" stroke-width="1"/>
+  <text x="58" y="237.0" font-size="11" fill="#57606A" text-anchor="end">40</text>
+  <line x1="68" y1="175.5" x2="596" y2="175.5" stroke="#EAE6DE" stroke-width="1"/>
+  <text x="58" y="179.5" font-size="11" fill="#57606A" text-anchor="end">50</text>
+  <line x1="68" y1="118.0" x2="596" y2="118.0" stroke="#EAE6DE" stroke-width="1"/>
+  <text x="58" y="122.0" font-size="11" fill="#57606A" text-anchor="end">60</text>
+  <line x1="68.0" y1="72" x2="68.0" y2="348" stroke="#EAE6DE" stroke-width="0.9" stroke-dasharray="2 3"/>
+  <text x="68.0" y="368" font-size="10.8" fill="#57606A" text-anchor="middle">d = 0 wk (retrospective)</text>
+  <line x1="332.0" y1="72" x2="332.0" y2="348" stroke="#EAE6DE" stroke-width="0.9" stroke-dasharray="2 3"/>
+  <text x="332.0" y="368" font-size="10.8" fill="#57606A" text-anchor="middle">d = 1 wk (min realistic)</text>
+  <line x1="596.0" y1="72" x2="596.0" y2="348" stroke="#EAE6DE" stroke-width="0.9" stroke-dasharray="2 3"/>
+  <text x="596.0" y="368" font-size="10.8" fill="#57606A" text-anchor="middle">d = 2 wk (conservative LGU)</text>
+  <text x="20" y="210.0" font-size="11.5" fill="#57606A" text-anchor="middle" transform="rotate(-90 20 210.0)">WIS (h = 1..4, lower is better)</text>
+  <line x1="68" y1="348" x2="596" y2="348" stroke="#E4E0D8" stroke-width="1.2"/>
+  <line x1="74.0" y1="307.3" x2="74.0" y2="245.1" stroke="#0F5C5C" stroke-width="1.2" stroke-dasharray="3 2" opacity="0.65"/>
+  <line x1="74.0" y1="245.1" x2="590.0" y2="245.1" stroke="#0F5C5C" stroke-width="1.1" stroke-dasharray="3 2" opacity="0.5"/>
+  <rect x="82.0" y="223.1" width="166" height="20" rx="3" fill="#F7F5F0" stroke="#0F5C5C" stroke-opacity="0.45" stroke-width="0.8"/>
+  <text x="89.0" y="236.1" font-size="10.2" font-weight="700" fill="#0F5C5C">LightGBM lag cost: +10.82 WIS</text>
+  <path d="M 68.0 96.6 L 332.0 94.5 L 596.0 92.6" fill="none" stroke="#6B7280" stroke-width="2.5" stroke-dasharray="3 3"/>
+  <circle cx="68.0" cy="96.6" r="4.0" fill="#6B7280" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="332.0" cy="94.5" r="4.0" fill="#6B7280" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="596.0" cy="92.6" r="4.0" fill="#6B7280" stroke="#FFFFFF" stroke-width="1.2"/>
+  <path d="M 68.0 271.6 L 332.0 235.3 L 596.0 190.0" fill="none" stroke="#B45309" stroke-width="2.5" stroke-dasharray="6 3"/>
+  <circle cx="68.0" cy="271.6" r="4.0" fill="#B45309" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="332.0" cy="235.3" r="4.0" fill="#B45309" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="596.0" cy="190.0" r="4.0" fill="#B45309" stroke="#FFFFFF" stroke-width="1.2"/>
+  <path d="M 68.0 307.3 L 332.0 274.9 L 596.0 245.1" fill="none" stroke="#0F5C5C" stroke-width="2.5"/>
+  <circle cx="68.0" cy="307.3" r="4.0" fill="#0F5C5C" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="332.0" cy="274.9" r="4.0" fill="#0F5C5C" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="596.0" cy="245.1" r="4.0" fill="#0F5C5C" stroke="#FFFFFF" stroke-width="1.2"/>
+  <path d="M 68.0 306.6 L 332.0 280.7 L 596.0 256.8" fill="none" stroke="#5B4B8A" stroke-width="2.5"/>
+  <circle cx="68.0" cy="306.6" r="4.0" fill="#5B4B8A" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="332.0" cy="280.7" r="4.0" fill="#5B4B8A" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="596.0" cy="256.8" r="4.0" fill="#5B4B8A" stroke="#FFFFFF" stroke-width="1.2"/>
+  <path d="M 68.0 326.1 L 332.0 303.0 L 596.0 281.6" fill="none" stroke="#B91C1C" stroke-width="2.5" stroke-dasharray="8 4"/>
+  <circle cx="68.0" cy="326.1" r="4.0" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="332.0" cy="303.0" r="4.0" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1.2"/>
+  <circle cx="596.0" cy="281.6" r="4.0" fill="#B91C1C" stroke="#FFFFFF" stroke-width="1.2"/>
+  <line x1="601.0" y1="92.6" x2="612.0" y2="92.6" stroke="#6B7280" stroke-width="0.9" opacity="0.7"/>
+  <text x="617.0" y="96.6" font-size="11.0" font-weight="600" fill="#6B7280">SeasonalNaive52: 64.43</text>
+  <line x1="601.0" y1="190.0" x2="612.0" y2="190.0" stroke="#B45309" stroke-width="0.9" opacity="0.7"/>
+  <text x="617.0" y="194.0" font-size="11.0" font-weight="600" fill="#B45309">Kulambo-TL: 47.48</text>
+  <line x1="601.0" y1="245.1" x2="612.0" y2="240.9" stroke="#0F5C5C" stroke-width="0.9" opacity="0.7"/>
+  <text x="617.0" y="244.9" font-size="11.0" font-weight="600" fill="#0F5C5C">LightGBM (weather): 37.90</text>
+  <line x1="601.0" y1="256.8" x2="612.0" y2="260.9" stroke="#5B4B8A" stroke-width="0.9" opacity="0.7"/>
+  <text x="617.0" y="264.9" font-size="11.0" font-weight="600" fill="#5B4B8A">Ridge (weather): 35.86</text>
+  <line x1="601.0" y1="281.6" x2="612.0" y2="281.6" stroke="#B91C1C" stroke-width="0.9" opacity="0.7"/>
+  <text x="617.0" y="285.6" font-size="11.0" font-weight="600" fill="#B91C1C">Chronos-2* (server): 31.55</text>
+  <text x="68" y="392" font-size="9.9" fill="#57606A">Ridge overtakes LightGBM at d=1 (31.70 vs 32.72) and d=2 (35.86 vs 37.90). *Chronos-2 requires contamination disclosure.</text>
+</svg>

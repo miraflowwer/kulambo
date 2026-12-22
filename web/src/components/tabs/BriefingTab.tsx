@@ -231,9 +231,9 @@ export function BriefingTab({ snapshot, llmScorecard }: BriefingTabProps) {
                     <tr><td>reporting_period_start</td><td>{extraction.record.reporting_period_start ?? "null"}</td></tr>
                     <tr><td>reporting_period_end</td><td>{extraction.record.reporting_period_end ?? "null"}</td></tr>
                     <tr><td>geography</td><td>{extraction.record.geography ?? "null"}</td></tr>
-                    <tr><td className="num">cumulative_cases</td><td>{extraction.record.cumulative_cases ?? "null"}</td></tr>
-                    <tr><td className="num">weekly_cases</td><td>{extraction.record.weekly_cases ?? "null"}</td></tr>
-                    <tr><td className="num">deaths</td><td>{extraction.record.deaths ?? "null"}</td></tr>
+                    <tr><td>cumulative_cases</td><td className="num">{extraction.record.cumulative_cases ?? "null"}</td></tr>
+                    <tr><td>weekly_cases</td><td className="num">{extraction.record.weekly_cases ?? "null"}</td></tr>
+                    <tr><td>deaths</td><td className="num">{extraction.record.deaths ?? "null"}</td></tr>
                     <tr><td>top_barangays</td><td>{extraction.record.top_barangays.length ? extraction.record.top_barangays.join(", ") : "[]"}</td></tr>
                     <tr><td>warning_status</td><td>{extraction.record.warning_status ?? "null"}</td></tr>
                     <tr>
@@ -262,13 +262,15 @@ export function BriefingTab({ snapshot, llmScorecard }: BriefingTabProps) {
           <div>
             <h2 className="card-title">Phase 4 open-weights LLM benchmark ({llmScorecard.hardware.gpu_name})</h2>
             <p className="card-caption" style={{ marginBottom: 10 }}>
-              Colab A100 run (<span className="tabular">{llmScorecard.total_wall_minutes.toFixed(2)} min</span>,{" "}
-              {llmScorecard.cu_used_estimate}) comparing zero-shot GGUF models against local deterministic baselines.
+              Colab A100 run (
+              <span className="tabular">{llmScorecard.total_wall_minutes.toFixed(2)} min</span>,{" "}
+              {llmScorecard.cu_used_estimate.replace(" (", ", ").replace(/\)$/, "")}) comparing zero-shot GGUF models
+              against local deterministic baselines.
               <strong> Decision: QLoRA skipped.</strong> Deterministic templates deliver 100% EN/TL verification pass at
               0.03 ms and PHP 0 hosting cost.
             </p>
           </div>
-          <span className="status-badge teal" style={{ marginBottom: 0 }}>
+          <span className="status-badge teal" style={{ marginBottom: 0, alignSelf: "flex-start" }}>
             QLoRA: SKIPPED
           </span>
         </div>

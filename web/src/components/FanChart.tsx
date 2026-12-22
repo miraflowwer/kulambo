@@ -30,7 +30,7 @@ interface FanChartProps {
 
 const SVG_W = 760;
 const SVG_H = 324;
-const PAD = { top: 34, right: 20, bottom: 44, left: 52 };
+const PAD = { top: 34, right: 36, bottom: 44, left: 52 };
 
 function niceMax(value: number): number {
   if (value <= 0) return 100;
