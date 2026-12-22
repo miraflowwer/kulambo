@@ -1,6 +1,6 @@
-# Table 3: Phase 2 Stage 2 Transfer & Weather Factorial Ablation (`dev 2021-2023`)
+# Phase 2 Stage 2 Transfer & Weather Factorial Ablation (`dev 2021-2023`)
 
-Architecture tier: `small` | Context length `L = 26` weeks | Seeds: `[42, 101, 202, 303, 404]` | Dev winning variant: `kulambo_tl_ph17_ms_to_qc_no_weather`.
+Architecture tier: `small` | Context length `L = 26` weeks | Seeds: `[42, 101, 202, 303, 404]` | Selected development variant: `kulambo_tl_ph17_ms_to_qc_no_weather`.
 
 | Model Variant | Transfer Scope | Channels | Seed Mean WIS (1-4) +/- SD | Ens WIS (1-4) | Ens WIS (5-8) | Cov80 | Cov90 | MASE | WAPE |
 |---|---|---|---:|---:|---:|---:|---:|---:|---:|

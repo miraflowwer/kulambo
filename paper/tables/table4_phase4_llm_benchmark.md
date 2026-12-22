@@ -1,4 +1,4 @@
-# Table 4: Phase 4 Deterministic vs. Open-Weights LLM Benchmarks (Colab A100)
+# Phase 4 Deterministic vs. Open-Weights LLM Benchmarks (Colab A100)
 
 Hardware: `NVIDIA A100-SXM4-40GB` (40.0 GB VRAM) | Wall time: `9.97 min` | Decision: `SKIPPED_IN_FAVOR_OF_DETERMINISTIC_TEMPLATES_AND_CLAIM_VERIFIER`.
 

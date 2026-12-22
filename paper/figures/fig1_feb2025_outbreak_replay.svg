@@ -1,98 +1,106 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="840" height="420" viewBox="0 0 840 420" role="img" aria-labelledby="title desc">
-  <title id="title">Figure 1: February 2025 Outbreak Replay (h = 2 weeks ahead)</title>
-  <desc id="desc">2025 W01 to W14 actual cases vs LightGBM and Kulambo-TL h=2 q50 predictions. Peak W08 actual is 622. At W10 actual is 321, Kulambo-TL h=2 q50 is 616.25, LightGBM h=2 q50 is 348.41.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="520" viewBox="0 0 840 520" role="img" aria-labelledby="title desc">
+  <title id="title">Observed weekly dengue cases and two-week-ahead forecasts, 2025 W01 to W14</title>
+  <desc id="desc">Observed cases peak at 622 in W08. In W10, 321 cases were observed; the two-week median forecast was 348.41 from weather-free LightGBM and 616.25 from Kulambo-TL. Shaded bands are 80% prediction intervals. February 15 is marked for context only and is not a model input.</desc>
   <style>
-    text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+    text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
   </style>
-  <rect x="0" y="0" width="840" height="420" rx="8" fill="#FFFFFF" stroke="#E4E0D8" stroke-width="1"/>
-  <text x="64" y="28" font-size="15.5" font-weight="700" fill="#171A1C">Figure 1. February 2025 Outbreak Replay (2025 W01-W14, h = 2 weeks)</text>
-  <text x="64" y="46" font-size="11.5" fill="#57606A">Observed DC_QC vs. LightGBM (no_weather) and Kulambo-TL 5-seed median q50 with 80% PI bands. Event date is display-only.</text>
-  <line x1="64" y1="358.0" x2="802" y2="358.0" stroke="#EAE6DE" stroke-width="1"/>
-  <text x="54" y="362.0" font-size="11" fill="#57606A" text-anchor="end">0</text>
-  <line x1="64" y1="302.3" x2="802" y2="302.3" stroke="#EAE6DE" stroke-width="1"/>
-  <text x="54" y="306.3" font-size="11" fill="#57606A" text-anchor="end">150</text>
-  <line x1="64" y1="246.7" x2="802" y2="246.7" stroke="#EAE6DE" stroke-width="1"/>
-  <text x="54" y="250.7" font-size="11" fill="#57606A" text-anchor="end">300</text>
-  <line x1="64" y1="191.0" x2="802" y2="191.0" stroke="#EAE6DE" stroke-width="1"/>
-  <text x="54" y="195.0" font-size="11" fill="#57606A" text-anchor="end">450</text>
-  <line x1="64" y1="135.4" x2="802" y2="135.4" stroke="#EAE6DE" stroke-width="1"/>
-  <text x="54" y="139.4" font-size="11" fill="#57606A" text-anchor="end">600</text>
-  <line x1="64" y1="79.7" x2="802" y2="79.7" stroke="#EAE6DE" stroke-width="1"/>
-  <text x="54" y="83.7" font-size="11" fill="#57606A" text-anchor="end">750</text>
-  <text x="18" y="217.0" font-size="11.5" fill="#57606A" text-anchor="middle" transform="rotate(-90 18 217.0)">Weekly Dengue Cases</text>
-  <path d="M 64.0 243.2 L 120.8 246.3 L 177.5 262.3 L 234.3 229.4 L 291.1 234.4 L 347.8 236.5 L 404.6 224.4 L 461.4 241.0 L 518.2 187.1 L 574.9 89.2 L 631.7 160.0 L 688.5 192.7 L 745.2 219.1 L 802.0 243.6 L 802.0 290.1 L 745.2 267.7 L 688.5 240.1 L 631.7 213.7 L 574.9 164.9 L 518.2 234.4 L 461.4 283.1 L 404.6 268.8 L 347.8 283.4 L 291.1 283.8 L 234.3 287.4 L 177.5 315.9 L 120.8 312.2 L 64.0 313.5 Z" fill="#B45309" fill-opacity="0.11"/>
-  <path d="M 64.0 265.5 L 120.8 239.7 L 177.5 276.5 L 234.3 218.6 L 291.1 258.2 L 347.8 239.6 L 404.6 252.2 L 461.4 222.9 L 518.2 195.6 L 574.9 178.8 L 631.7 195.4 L 688.5 240.0 L 745.2 264.3 L 802.0 251.5 L 802.0 291.9 L 745.2 283.0 L 688.5 277.7 L 631.7 262.4 L 574.9 272.7 L 518.2 270.1 L 461.4 264.0 L 404.6 271.4 L 347.8 270.2 L 291.1 277.5 L 234.3 276.8 L 177.5 313.7 L 120.8 280.4 L 64.0 300.3 Z" fill="#0F5C5C" fill-opacity="0.13"/>
-  <line x1="380.2" y1="76" x2="380.2" y2="358" stroke="#B91C1C" stroke-width="1.3" stroke-dasharray="5 4"/>
-  <rect x="304.2" y="54" width="152" height="19" rx="3" fill="#F7F5F0" stroke="#B91C1C" stroke-opacity="0.45" stroke-width="0.8"/>
-  <text x="380.2" y="67" font-size="10.2" font-weight="600" fill="#B91C1C" text-anchor="middle">2025-02-15 outbreak (display)</text>
-  <path d="M 64.0 282.4 L 120.8 281.9 L 177.5 290.4 L 234.3 259.1 L 291.1 259.0 L 347.8 259.9 L 404.6 246.3 L 461.4 261.6 L 518.2 210.7 L 574.9 129.3 L 631.7 188.0 L 688.5 217.1 L 745.2 243.8 L 802.0 266.1" fill="none" stroke="#B45309" stroke-width="2.2" stroke-dasharray="6 3"/>
-  <path d="M 64.0 286.9 L 120.8 264.8 L 177.5 290.7 L 234.3 238.5 L 291.1 266.5 L 347.8 259.8 L 404.6 268.4 L 461.4 259.4 L 518.2 229.6 L 574.9 228.7 L 631.7 227.8 L 688.5 265.6 L 745.2 272.3 L 802.0 275.1" fill="none" stroke="#0F5C5C" stroke-width="2.4"/>
-  <path d="M 64.0 283.8 L 120.8 225.5 L 177.5 248.5 L 234.3 245.2 L 291.1 233.7 L 347.8 250.0 L 404.6 195.9 L 461.4 127.2 L 518.2 199.6 L 574.9 238.9 L 631.7 257.4 L 688.5 266.7 L 745.2 299.4 L 802.0 293.8" fill="none" stroke="#171A1C" stroke-width="2.4"/>
-  <line x1="64" y1="358" x2="802" y2="358" stroke="#E4E0D8" stroke-width="1.2"/>
-  <line x1="64.0" y1="358" x2="64.0" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="64.0" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W01</text>
-  <line x1="120.8" y1="358" x2="120.8" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="120.8" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W02</text>
-  <line x1="177.5" y1="358" x2="177.5" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="177.5" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W03</text>
-  <line x1="234.3" y1="358" x2="234.3" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="234.3" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W04</text>
-  <line x1="291.1" y1="358" x2="291.1" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="291.1" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W05</text>
-  <line x1="347.8" y1="358" x2="347.8" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="347.8" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W06</text>
-  <line x1="404.6" y1="358" x2="404.6" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="404.6" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W07</text>
-  <line x1="461.4" y1="358" x2="461.4" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="461.4" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W08</text>
-  <line x1="518.2" y1="358" x2="518.2" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="518.2" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W09</text>
-  <line x1="574.9" y1="358" x2="574.9" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="574.9" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W10</text>
-  <line x1="631.7" y1="358" x2="631.7" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="631.7" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W11</text>
-  <line x1="688.5" y1="358" x2="688.5" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="688.5" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W12</text>
-  <line x1="745.2" y1="358" x2="745.2" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="745.2" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W13</text>
-  <line x1="802.0" y1="358" x2="802.0" y2="362" stroke="#57606A" stroke-width="0.8"/>
-  <text x="802.0" y="376" font-size="10.2" fill="#57606A" text-anchor="middle">W14</text>
-  <circle cx="64.0" cy="283.8" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="120.8" cy="225.5" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="177.5" cy="248.5" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="234.3" cy="245.2" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="291.1" cy="233.7" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="347.8" cy="250.0" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="404.6" cy="195.9" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="461.4" cy="127.2" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="461.4" cy="261.6" r="4.2" fill="#B45309" stroke="#FFFFFF" stroke-width="1.2"/>
-  <circle cx="461.4" cy="259.4" r="4.2" fill="#0F5C5C" stroke="#FFFFFF" stroke-width="1.2"/>
-  <circle cx="518.2" cy="199.6" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="574.9" cy="238.9" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="574.9" cy="129.3" r="4.2" fill="#B45309" stroke="#FFFFFF" stroke-width="1.2"/>
-  <circle cx="574.9" cy="228.7" r="4.2" fill="#0F5C5C" stroke="#FFFFFF" stroke-width="1.2"/>
-  <circle cx="631.7" cy="257.4" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="688.5" cy="266.7" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="745.2" cy="299.4" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <circle cx="802.0" cy="293.8" r="3.0" fill="#171A1C" stroke="#FFFFFF" stroke-width="1"/>
-  <line x1="461.4" y1="123.2" x2="425.4" y2="103.2" stroke="#171A1C" stroke-width="0.9"/>
-  <rect x="327.4" y="86.2" width="102" height="20" rx="3" fill="#F7F5F0" stroke="#E4E0D8" stroke-width="0.8"/>
-  <text x="378.4" y="100.2" font-size="10.2" font-weight="600" fill="#171A1C" text-anchor="middle">W08 peak: 622</text>
-  <line x1="579.9" y1="129.3" x2="602.9" y2="119.3" stroke="#B45309" stroke-width="1"/>
-  <rect x="602.9" y="102.3" width="150" height="31" rx="3" fill="#FEF3C7" stroke="#B45309" stroke-opacity="0.55" stroke-width="0.8"/>
-  <text x="609.9" y="115.3" font-size="10" font-weight="700" fill="#B45309">W10 Kulambo-TL: 616.25</text>
-  <text x="609.9" y="127.3" font-size="9.5" fill="#57606A">log-RevIN post-peak overshoot</text>
-  <line x1="579.9" y1="228.7" x2="602.9" y2="238.7" stroke="#0F5C5C" stroke-width="1"/>
-  <rect x="602.9" y="229.7" width="128" height="19" rx="3" fill="#F7F5F0" stroke="#0F5C5C" stroke-opacity="0.5" stroke-width="0.8"/>
-  <text x="609.9" y="242.7" font-size="10" font-weight="600" fill="#0F5C5C">W10 LightGBM: 348.41</text>
-  <line x1="569.9" y1="241.9" x2="602.9" y2="280.9" stroke="#171A1C" stroke-width="0.9"/>
-  <rect x="602.9" y="270.9" width="102" height="19" rx="3" fill="#F7F5F0" stroke="#E4E0D8" stroke-width="0.8"/>
-  <text x="609.9" y="283.9" font-size="10" font-weight="600" fill="#171A1C">W10 actual: 321</text>
-  <line x1="64" y1="396" x2="86" y2="396" stroke="#171A1C" stroke-width="2.4"/>
-  <text x="92" y="400" font-size="10.8" fill="#171A1C">Actual DC_QC</text>
-  <line x1="194" y1="396" x2="216" y2="396" stroke="#0F5C5C" stroke-width="2.4"/>
-  <text x="222" y="400" font-size="10.8" fill="#171A1C">LightGBM h=2 q50 (80% PI)</text>
-  <line x1="392" y1="396" x2="414" y2="396" stroke="#B45309" stroke-width="2.2" stroke-dasharray="6 3"/>
-  <text x="420" y="400" font-size="10.8" fill="#171A1C">Kulambo-TL h=2 q50 (80% PI)</text>
-  <text x="802" y="400" font-size="9.8" fill="#57606A" text-anchor="end">Source: feb2025_replay_trace.json</text>
+  <rect x="0" y="0" width="840" height="520" fill="#FFFFFF"/>
+  <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" stroke="#C4560B" stroke-width="2" stroke-opacity="0.42"/></pattern></defs>
+  <rect x="545.6" y="40" width="53.3" height="330" fill="#F0F2F5"/>
+  <line x1="66" y1="370.0" x2="812" y2="370.0" stroke="#E3E6EA" stroke-width="1"/>
+  <text x="57.0" y="375.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="end">0</text>
+  <line x1="66" y1="304.0" x2="812" y2="304.0" stroke="#E3E6EA" stroke-width="1"/>
+  <text x="57.0" y="309.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="end">150</text>
+  <line x1="66" y1="238.0" x2="812" y2="238.0" stroke="#E3E6EA" stroke-width="1"/>
+  <text x="57.0" y="243.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="end">300</text>
+  <line x1="66" y1="172.0" x2="812" y2="172.0" stroke="#E3E6EA" stroke-width="1"/>
+  <text x="57.0" y="177.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="end">450</text>
+  <line x1="66" y1="106.0" x2="812" y2="106.0" stroke="#E3E6EA" stroke-width="1"/>
+  <text x="57.0" y="111.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="end">600</text>
+  <line x1="66" y1="40.0" x2="812" y2="40.0" stroke="#E3E6EA" stroke-width="1"/>
+  <text x="57.0" y="45.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="end">750</text>
+  <text x="17" y="205.0" font-size="15" fill="#565D66" text-anchor="middle" transform="rotate(-90 17 205.0)">Weekly dengue cases</text>
+  <path d="M 92.6 260.3 L 145.9 229.8 L 199.2 273.4 L 252.5 204.7 L 305.8 251.6 L 359.1 229.6 L 412.4 244.5 L 465.6 209.8 L 518.9 177.4 L 572.2 157.5 L 625.5 177.1 L 678.8 230.1 L 732.1 258.9 L 785.4 243.8 L 785.4 291.6 L 732.1 281.0 L 678.8 274.8 L 625.5 256.6 L 572.2 268.8 L 518.9 265.7 L 465.6 258.5 L 412.4 267.3 L 359.1 265.9 L 305.8 274.5 L 252.5 273.7 L 199.2 317.4 L 145.9 278.0 L 92.6 301.6 Z" fill="#008A6E" fill-opacity="0.2"/>
+  <path d="M 92.6 233.9 L 145.9 237.5 L 199.2 256.6 L 252.5 217.5 L 305.8 223.5 L 359.1 226.0 L 412.4 211.6 L 465.6 231.2 L 518.9 167.4 L 572.2 51.3 L 625.5 135.2 L 678.8 173.9 L 732.1 205.3 L 785.4 234.4 L 785.4 289.5 L 732.1 262.9 L 678.8 230.2 L 625.5 198.9 L 572.2 141.0 L 518.9 223.4 L 465.6 281.2 L 412.4 264.3 L 359.1 281.5 L 305.8 282.0 L 252.5 286.3 L 199.2 320.1 L 145.9 315.7 L 92.6 317.2 Z" fill="url(#hatch)" stroke="#C4560B" stroke-width="0.8" stroke-opacity="0.6"/>
+  <line x1="412.4" y1="32" x2="412.4" y2="370.0" stroke="#565D66" stroke-width="1.3" stroke-dasharray="2 3"/>
+  <text x="412.4" y="25.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">Feb 15 (context)</text>
+  <path d="M 92.6 280.3 L 145.9 279.8 L 199.2 289.9 L 252.5 252.7 L 305.8 252.7 L 359.1 253.7 L 412.4 237.6 L 465.6 255.7 L 518.9 195.3 L 572.2 98.9 L 625.5 168.4 L 678.8 202.9 L 732.1 234.5 L 785.4 261.0" fill="none" stroke="#C4560B" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="3 4"/>
+  <path d="M 92.6 274.2 L 98.7 284.9 L 86.6 284.9 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 145.9 273.7 L 152.0 284.3 L 139.9 284.3 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 199.2 283.8 L 205.3 294.4 L 193.1 294.4 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 252.5 246.6 L 258.6 257.3 L 246.4 257.3 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 305.8 246.6 L 311.9 257.2 L 299.7 257.2 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 359.1 247.6 L 365.1 258.3 L 353.0 258.3 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 412.4 231.5 L 418.4 242.1 L 406.3 242.1 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 465.6 249.6 L 471.7 260.3 L 459.6 260.3 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 518.9 189.2 L 525.0 199.8 L 512.9 199.8 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 572.2 92.8 L 578.3 103.4 L 566.1 103.4 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 625.5 162.4 L 631.6 173.0 L 619.4 173.0 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 678.8 196.8 L 684.9 207.4 L 672.7 207.4 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 732.1 228.5 L 738.1 239.1 L 726.0 239.1 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 785.4 254.9 L 791.4 265.6 L 779.3 265.6 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 92.6 285.7 L 145.9 259.5 L 199.2 290.2 L 252.5 228.3 L 305.8 261.5 L 359.1 253.5 L 412.4 263.7 L 465.6 253.1 L 518.9 217.7 L 572.2 216.7 L 625.5 215.6 L 678.8 260.5 L 732.1 268.4 L 785.4 271.7" fill="none" stroke="#008A6E" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="10 4"/>
+  <rect x="88.1" y="281.2" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="141.4" y="255.0" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="194.7" y="285.7" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="248.0" y="223.8" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="301.3" y="257.0" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="354.6" y="249.0" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="407.9" y="259.2" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="461.1" y="248.6" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="514.4" y="213.2" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="567.7" y="212.2" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="621.0" y="211.1" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="674.3" y="256.0" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="727.6" y="263.9" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <rect x="780.9" y="267.2" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <path d="M 92.6 282.0 L 145.9 212.9 L 199.2 240.2 L 252.5 236.2 L 305.8 222.6 L 359.1 242.0 L 412.4 177.7 L 465.6 96.3 L 518.9 182.1 L 572.2 228.8 L 625.5 250.8 L 678.8 261.8 L 732.1 300.5 L 785.4 293.9" fill="none" stroke="#101214" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="92.6" cy="282.0" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="145.9" cy="212.9" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="199.2" cy="240.2" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="252.5" cy="236.2" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="305.8" cy="222.6" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="359.1" cy="242.0" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="412.4" cy="177.7" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="465.6" cy="96.3" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="518.9" cy="182.1" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="572.2" cy="228.8" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="625.5" cy="250.8" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="678.8" cy="261.8" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="732.1" cy="300.5" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <circle cx="785.4" cy="293.9" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <text x="465.6" y="64.3" font-size="15" font-weight="700" fill="#101214" text-anchor="middle">W08 peak</text>
+  <text x="465.6" y="83.3" font-size="15" font-weight="700" fill="#101214" text-anchor="middle">622 cases</text>
+  <line x1="66" y1="370.0" x2="812" y2="370.0" stroke="#565D66" stroke-width="1.2"/>
+  <text x="92.6" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W01</text>
+  <text x="145.9" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W02</text>
+  <text x="199.2" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W03</text>
+  <text x="252.5" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W04</text>
+  <text x="305.8" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W05</text>
+  <text x="359.1" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W06</text>
+  <text x="412.4" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W07</text>
+  <text x="465.6" y="392.0" font-size="15" font-weight="700" fill="#101214" text-anchor="middle">W08</text>
+  <text x="518.9" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W09</text>
+  <text x="572.2" y="392.0" font-size="15" font-weight="700" fill="#101214" text-anchor="middle">W10</text>
+  <text x="625.5" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W11</text>
+  <text x="678.8" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W12</text>
+  <text x="732.1" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W13</text>
+  <text x="785.4" y="392.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">W14</text>
+  <line x1="66" y1="408.0" x2="812" y2="408.0" stroke="#E3E6EA" stroke-width="1"/>
+  <path d="M 66.0 428.0 L 110.0 428.0" fill="none" stroke="#101214" stroke-width="2.6" stroke-linejoin="round"/>
+  <circle cx="88.0" cy="428.0" r="4.5" fill="#101214" stroke="#FFFFFF" stroke-width="1.4"/>
+  <text x="120.0" y="433.0" font-size="15" font-weight="400" fill="#101214" text-anchor="start">Observed</text>
+  <text x="120.0" y="458.0" font-size="18" font-weight="700" fill="#101214" text-anchor="start">W10: 321</text>
+  <path d="M 314.7 428.0 L 358.7 428.0" fill="none" stroke="#008A6E" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="10 4"/>
+  <rect x="332.2" y="423.5" width="9.0" height="9.0" fill="#008A6E" stroke="#FFFFFF" stroke-width="1.4"/>
+  <text x="368.7" y="433.0" font-size="15" font-weight="400" fill="#101214" text-anchor="start">LightGBM (no weather)</text>
+  <text x="368.7" y="458.0" font-size="18" font-weight="700" fill="#101214" text-anchor="start">W10: 348.41</text>
+  <path d="M 563.3 428.0 L 607.3 428.0" fill="none" stroke="#C4560B" stroke-width="2.6" stroke-linejoin="round" stroke-dasharray="3 4"/>
+  <path d="M 585.3 421.9 L 591.4 432.6 L 579.3 432.6 Z" fill="#C4560B" stroke="#FFFFFF" stroke-width="1.4"/>
+  <text x="617.3" y="433.0" font-size="15" font-weight="400" fill="#101214" text-anchor="start">Kulambo-TL</text>
+  <text x="617.3" y="458.0" font-size="18" font-weight="700" fill="#101214" text-anchor="start">W10: 616.25</text>
+  <rect x="314.7" y="477.0" width="44" height="16" fill="#008A6E" fill-opacity="0.2"/>
+  <text x="368.7" y="490.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="start">80% interval</text>
+  <rect x="563.3" y="477.0" width="44" height="16" fill="url(#hatch)" stroke="#C4560B" stroke-width="0.8" stroke-opacity="0.6"/>
+  <text x="617.3" y="490.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="start">80% interval</text>
 </svg>

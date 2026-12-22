@@ -23,21 +23,20 @@ ALLOWED_INPUT_FILES = {
     "colab_llm_scorecard": Path("artifacts/phase4_eval/colab_llm_scorecard.json"),
 }
 
-# Editorial palette matching web/src/index.css
-BG_CANVAS = "#F7F5F0"
 BG_CARD = "#FFFFFF"
-BORDER = "#E4E0D8"
-GRID = "#EAE6DE"
-INK = "#171A1C"
-MUTED = "#57606A"
-TEAL = "#0F5C5C"
-TEAL_SOFT = "#3B7E7E"
-AMBER = "#B45309"
-AMBER_BG = "#FEF3C7"
-CRIMSON = "#B91C1C"
+GRID = "#E3E6EA"
+INK = "#101214"
+MUTED = "#565D66"
 SLATE = "#6B7280"
-PURPLE_MUTED = "#5B4B8A"
-FONT_STACK = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+BAR_CONTEXT = "#9AA1AB"
+HIGHLIGHT = "#F0F2F5"
+# One hue per model, shared with the web charts; dash and marker shape carry identity in grayscale.
+SERIES_LIGHTGBM = "#008A6E"
+SERIES_KULAMBO = "#C4560B"
+SERIES_RIDGE = "#A13FA8"
+FONT_BODY = 15
+FONT_VALUE = 18
+FONT_STACK = "Helvetica Neue, Helvetica, Arial, sans-serif"
 
 DISPLAY_NAMES = {
     "chronos2@holdout_delay_0": "Chronos-2*",
@@ -47,8 +46,8 @@ DISPLAY_NAMES = {
     "ridge@no_weather": "Ridge (no weather)",
     "xgboost@no_weather": "XGBoost (no weather)",
     "xgboost@retrospective_zero": "XGBoost (weather)",
-    "kulambo_tl@holdout_delay_0": "Kulambo-TL (5-seed)",
-    "bilstm@holdout_delay_0": "BiLSTM (5-seed)",
+    "kulambo_tl@holdout_delay_0": "Kulambo-TL",
+    "bilstm@holdout_delay_0": "BiLSTM",
     "ets@holdout_delay_0": "ETS",
     "seasonal_naive@holdout_delay_0": "SeasonalNaive52",
 }
@@ -106,7 +105,7 @@ def _svg_open(width: int, height: int, title: str, desc: str) -> str:
         f"  <style>\n"
         f"    text {{ font-family: {FONT_STACK}; font-variant-numeric: tabular-nums; }}\n"
         f"  </style>\n"
-        f'  <rect x="0" y="0" width="{width}" height="{height}" rx="8" fill="{BG_CARD}" stroke="{BORDER}" stroke-width="1"/>\n'
+        f'  <rect x="0" y="0" width="{width}" height="{height}" fill="{BG_CARD}"/>\n'
     )
 
 
@@ -150,16 +149,16 @@ def build_table1_holdout_leaderboard(data: dict[str, dict[str, Any]]) -> str:
     manifest = data["holdout_manifest"]
     rows = sc["primary_delay0_leaderboard"]
     lines = [
-        "# Table 1: Single-Shot 2024-2025 Holdout Leaderboard (`d = 0`)",
+        "# Full 2024-2025 Holdout Results (`d = 0`)",
         "",
         f"Protocol commit `{sc['protocol_commit']}` | Split manifest SHA-256 `{sc['split_manifest_sha256'][:12]}...` | "
-        f"Binding local deployment winner: `{manifest['deployment_winner']['entry_key']}` | "
+        f"Selected browser model: `{manifest['deployment_winner']['entry_key']}` | "
         "Covers all 8 evaluated models (11 `d = 0` regime entries).",
         "",
         "| Rank | Model (`model@regime`) | Browser Deployable | WIS (1-4) | WIS (5-8) | Cov80 | Cov90 | MASE | WAPE | Epi PR-AUC (Std) | COVID-excl Recall | COVID-excl FA/yr |",
         "|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    winner_key = manifest["deployment_winner"]["entry_key"]
+    selected_key = manifest["deployment_winner"]["entry_key"]
     for idx, row in enumerate(rows, start=1):
         model = row["model"]
         regime = row["regime"]
@@ -168,8 +167,8 @@ def build_table1_holdout_leaderboard(data: dict[str, dict[str, Any]]) -> str:
         epi_std = res["outbreak_standard_5yr"]["epidemic_h1_4_mean"]
         epi_cov = res["outbreak_covid_excl_2020_2021"]["epidemic_h1_4_mean"]
         label = f"`{key}`*" if model == "chronos2" else f"`{key}`"
-        if key == winner_key:
-            label = f"**{label} (winner)**"
+        if key == selected_key:
+            label = f"**{label} (selected browser model)**"
         dep = "Yes" if row["is_browser_deployable"] else "No (server-only)"
         lines.append(
             f"| {idx} | {label} | {dep} | {row['wis_h1_4']:.2f} | {row['wis_h5_8']:.2f} | "
@@ -199,7 +198,7 @@ def build_table1_holdout_leaderboard(data: dict[str, dict[str, Any]]) -> str:
 def build_table2_reporting_delay(data: dict[str, dict[str, Any]]) -> str:
     sc = data["holdout_scorecard"]
     lines = [
-        "# Table 2: Reporting-Delay Sensitivity (`d = 0, 1, 2` Weeks, Holdout 2024-2025)",
+        "# Reporting-Delay Sensitivity (`d = 0, 1, 2` Weeks, Holdout 2024-2025)",
         "",
         "Weather-enabled tabular models span `retrospective_zero (0, 0)`, `min_realistic (1, 1)`, and "
         "`conservative_lgu (2, 1)`. Neural, foundation, and univariate models ran weather-free under `holdout_delay_{0,1,2}`.",
@@ -237,7 +236,7 @@ def build_table2_reporting_delay(data: dict[str, dict[str, Any]]) -> str:
         f"`Ridge` overtakes `LightGBM` at both `d = 1` ({ridge_d1:.2f} vs {lgb_d1:.2f}) and `d = 2` "
         f"({ridge_d2:.2f} vs {lgb_d2:.2f}).",
         "",
-        "*\\*Requires `Chronos-2` pre-training contamination audit disclosure (see Table 1).*",
+        "*\\*Requires `Chronos-2` pre-training contamination audit disclosure given with the full holdout results.*",
         "",
     ])
     return "\n".join(lines)
@@ -248,21 +247,21 @@ def build_table3_phase2_ablation(data: dict[str, dict[str, Any]]) -> str:
     models = s2["models"]
     ordered = sorted(models.items(), key=lambda kv: kv[1]["dev_2021_2023"]["ensemble"]["h1_4"]["wis"])
     lines = [
-        "# Table 3: Phase 2 Stage 2 Transfer & Weather Factorial Ablation (`dev 2021-2023`)",
+        "# Phase 2 Stage 2 Transfer & Weather Factorial Ablation (`dev 2021-2023`)",
         "",
         f"Architecture tier: `{s2['tier']}` | Context length `L = {s2['context_length']}` weeks | "
-        f"Seeds: `{s2['seeds']}` | Dev winning variant: `{s2['winning_kulambo_tl_variant']}`.",
+        f"Seeds: `{s2['seeds']}` | Selected development variant: `{s2['winning_kulambo_tl_variant']}`.",
         "",
         "| Model Variant | Transfer Scope | Channels | Seed Mean WIS (1-4) +/- SD | Ens WIS (1-4) | Ens WIS (5-8) | Cov80 | Cov90 | MASE | WAPE |",
         "|---|---|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
-    winner = s2["winning_kulambo_tl_variant"]
+    selected = s2["winning_kulambo_tl_variant"]
     for key, payload in ordered:
         transfer, channels = STAGE2_META.get(key, ("unknown", "unknown"))
         ss = payload["dev_2021_2023"]["seed_stats"]
         ens14 = payload["dev_2021_2023"]["ensemble"]["h1_4"]
         ens58 = payload["dev_2021_2023"]["ensemble"]["h5_8"]
-        name = f"**`{key}`**" if key == winner else f"`{key}`"
+        name = f"**`{key}`**" if key == selected else f"`{key}`"
         lines.append(
             f"| {name} | {transfer} | {channels} | {ss['wis_h1_4_mean']:.3f} +/- {ss['wis_h1_4_sd']:.3f} | "
             f"{ens14['wis']:.3f} | {ens58['wis']:.3f} | {_pct(ens14['cov80'])} | {_pct(ens14['cov90'])} | "
@@ -287,7 +286,7 @@ def build_table4_phase4_llm(data: dict[str, dict[str, Any]]) -> str:
     c = data["colab_llm_scorecard"]
     hw = c["hardware"]
     lines = [
-        "# Table 4: Phase 4 Deterministic vs. Open-Weights LLM Benchmarks (Colab A100)",
+        "# Phase 4 Deterministic vs. Open-Weights LLM Benchmarks (Colab A100)",
         "",
         f"Hardware: `{hw['gpu_name']}` ({hw['vram_gb']:.1f} GB VRAM) | Wall time: `{c['total_wall_minutes']:.2f} min` | "
         f"Decision: `{c['q_lora_decision']}`.",
@@ -337,247 +336,223 @@ def build_table4_phase4_llm(data: dict[str, dict[str, Any]]) -> str:
     return "\n".join(lines)
 
 
+def _marker(shape: str, cx: float, cy: float, color: str, size: float = 4.5) -> str:
+    """Return one data marker; shapes differ so series stay separable in grayscale."""
+    ring = f'fill="{color}" stroke="{BG_CARD}" stroke-width="1.4"'
+    if shape == "square":
+        return f'  <rect x="{cx - size:.1f}" y="{cy - size:.1f}" width="{2 * size:.1f}" height="{2 * size:.1f}" {ring}/>\n'
+    if shape == "triangle":
+        s = size * 1.35
+        return f'  <path d="M {cx:.1f} {cy - s:.1f} L {cx + s:.1f} {cy + s * 0.75:.1f} L {cx - s:.1f} {cy + s * 0.75:.1f} Z" {ring}/>\n'
+    if shape == "diamond":
+        s = size * 1.35
+        return f'  <path d="M {cx:.1f} {cy - s:.1f} L {cx + s:.1f} {cy:.1f} L {cx:.1f} {cy + s:.1f} L {cx - s:.1f} {cy:.1f} Z" {ring}/>\n'
+    return f'  <circle cx="{cx:.1f}" cy="{cy:.1f}" r="{size:.1f}" {ring}/>\n'
+
+
+def _polyline(points: list[tuple[float, float]], color: str, dash: str = "", width: float = 2.6) -> str:
+    path = " ".join(f"{'M' if i == 0 else 'L'} {x:.1f} {y:.1f}" for i, (x, y) in enumerate(points))
+    dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
+    return f'  <path d="{path}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round"{dash_attr}/>\n'
+
+
+def _text(x: float, y: float, content: str, *, size: float = FONT_BODY, fill: str = INK, anchor: str = "start", weight: int = 400) -> str:
+    return (
+        f'  <text x="{x:.1f}" y="{y:.1f}" font-size="{size}" font-weight="{weight}" fill="{fill}" '
+        f'text-anchor="{anchor}">{_esc(content)}</text>\n'
+    )
+
+
 def build_fig1_replay_svg(data: dict[str, dict[str, Any]]) -> str:
-    trace = data["replay_trace"]
-    weeks = [w for w in trace["weeks"] if w["target_yr"] == 2025 and 1 <= w["target_wn"] <= 14]
-    width, height = 840, 420
-    pad_l, pad_r, pad_t, pad_b = 64, 38, 76, 62
+    weeks = [w for w in data["replay_trace"]["weeks"] if w["target_yr"] == 2025 and 1 <= w["target_wn"] <= 14]
+    width, height = 840, 520
+    pad_l, pad_r, pad_t, pad_b = 66, 28, 40, 150
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
-
-    y_max = 760.0
-    n = len(weeks)
+    base_y = pad_t + plot_h
+    y_max = 750.0
+    # Half-week inset keeps the first and last ticks, markers, and bands inside the axes.
+    step = plot_w / len(weeks)
 
     def x_for(i: float) -> float:
-        return pad_l + (i / (n - 1)) * plot_w
+        return pad_l + (i + 0.5) * step
 
     def y_for(v: float) -> float:
-        return pad_t + plot_h - (v / y_max) * plot_h
+        return base_y - (v / y_max) * plot_h
 
-    def poly_band(model: str, lo_key: str, hi_key: str) -> str:
-        hi = [f"{'M' if i == 0 else 'L'} {x_for(i):.1f} {y_for(w['forecasts'][model]['h2']['quantiles'][hi_key]):.1f}" for i, w in enumerate(weeks)]
-        lo = [f"L {x_for(i):.1f} {y_for(weeks[i]['forecasts'][model]['h2']['quantiles'][lo_key]):.1f}" for i in range(n - 1, -1, -1)]
-        return " ".join(hi + lo) + " Z"
+    def quantile(model: str, i: int, key: str) -> float:
+        return float(weeks[i]["forecasts"][model]["h2"]["quantiles"][key])
 
-    def line_path(vals: list[float]) -> str:
-        return " ".join(f"{'M' if i == 0 else 'L'} {x_for(i):.1f} {y_for(v):.1f}" for i, v in enumerate(vals))
+    def band(model: str) -> str:
+        upper = [(x_for(i), y_for(quantile(model, i, "q90"))) for i in range(len(weeks))]
+        lower = [(x_for(i), y_for(quantile(model, i, "q10"))) for i in reversed(range(len(weeks)))]
+        return " ".join(f"{'M' if i == 0 else 'L'} {x:.1f} {y:.1f}" for i, (x, y) in enumerate(upper + lower)) + " Z"
 
     actuals = [float(w["actual_dc_qc"]) for w in weeks]
-    lgb_q50 = [float(w["forecasts"]["lightgbm"]["h2"]["quantiles"]["q50"]) for w in weeks]
-    ktl_q50 = [float(w["forecasts"]["kulambo_tl"]["h2"]["quantiles"]["q50"]) for w in weeks]
+    idx = {w["target_wn"]: i for i, w in enumerate(weeks)}
+    w08, w10 = idx[8], idx[10]
+    # Points sit at week midpoints; February 15 is the midpoint of W07 (February 12 to 18).
+    event_x = x_for(idx[7])
 
-    w08_idx = next(i for i, w in enumerate(weeks) if w["target_wn"] == 8)
-    w10_idx = next(i for i, w in enumerate(weeks) if w["target_wn"] == 10)
-    w07_idx = next(i for i, w in enumerate(weeks) if w["target_wn"] == 7)
-    # Feb 15, 2025 falls between W06 (end Feb 11) and W07 (end Feb 18).
-    marker_x = x_for(w07_idx - 0.43)
-
-    w08_act = actuals[w08_idx]
-    w10_act = actuals[w10_idx]
-    w10_lgb = lgb_q50[w10_idx]
-    w10_ktl = ktl_q50[w10_idx]
+    series = [
+        ("Observed", actuals, INK, "", "circle", f"{actuals[w10]:.0f}"),
+        ("LightGBM (no weather)", [quantile("lightgbm", i, "q50") for i in range(len(weeks))], SERIES_LIGHTGBM, "10 4", "square",
+         f"{quantile('lightgbm', w10, 'q50'):.2f}"),
+        ("Kulambo-TL", [quantile("kulambo_tl", i, "q50") for i in range(len(weeks))], SERIES_KULAMBO, "3 4", "triangle",
+         f"{quantile('kulambo_tl', w10, 'q50'):.2f}"),
+    ]
 
     parts = [
         _svg_open(
             width,
             height,
-            "Figure 1: February 2025 Outbreak Replay (h = 2 weeks ahead)",
-            f"2025 W01 to W14 actual cases vs LightGBM and Kulambo-TL h=2 q50 predictions. "
-            f"Peak W08 actual is {w08_act:.0f}. At W10 actual is {w10_act:.0f}, "
-            f"Kulambo-TL h=2 q50 is {w10_ktl:.2f}, LightGBM h=2 q50 is {w10_lgb:.2f}.",
+            "Observed weekly dengue cases and two-week-ahead forecasts, 2025 W01 to W14",
+            f"Observed cases peak at {actuals[w08]:.0f} in W08. In W10, {series[0][5]} cases were observed; the "
+            f"two-week median forecast was {series[1][5]} from weather-free LightGBM and {series[2][5]} from Kulambo-TL. "
+            "Shaded bands are 80% prediction intervals. February 15 is marked for context only and is not a model input.",
         ),
-        f'  <text x="{pad_l}" y="28" font-size="15.5" font-weight="700" fill="{INK}">Figure 1. February 2025 Outbreak Replay (2025 W01-W14, h = 2 weeks)</text>\n',
-        f'  <text x="{pad_l}" y="46" font-size="11.5" fill="{MUTED}">Observed DC_QC vs. LightGBM (no_weather) and Kulambo-TL 5-seed median q50 with 80% PI bands. Event date is display-only.</text>\n',
+        '  <defs><pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+        f'<line x1="0" y1="0" x2="0" y2="7" stroke="{SERIES_KULAMBO}" stroke-width="2" stroke-opacity="0.42"/></pattern></defs>\n',
+        f'  <rect x="{x_for(w10) - step / 2:.1f}" y="{pad_t}" width="{step:.1f}" height="{plot_h}" fill="{HIGHLIGHT}"/>\n',
     ]
-
-    for tick in [0, 150, 300, 450, 600, 750]:
+    for tick in (0, 150, 300, 450, 600, 750):
         y = y_for(tick)
         parts.append(f'  <line x1="{pad_l}" y1="{y:.1f}" x2="{width - pad_r}" y2="{y:.1f}" stroke="{GRID}" stroke-width="1"/>\n')
-        parts.append(f'  <text x="{pad_l - 10}" y="{y + 4:.1f}" font-size="11" fill="{MUTED}" text-anchor="end">{tick}</text>\n')
-
-    # Y-axis rotated title
+        parts.append(_text(pad_l - 9, y + 5, str(tick), fill=MUTED, anchor="end"))
     y_mid = pad_t + plot_h / 2
-    parts.append(f'  <text x="18" y="{y_mid:.1f}" font-size="11.5" fill="{MUTED}" text-anchor="middle" transform="rotate(-90 18 {y_mid:.1f})">Weekly Dengue Cases</text>\n')
+    parts.append(
+        f'  <text x="17" y="{y_mid:.1f}" font-size="{FONT_BODY}" fill="{MUTED}" text-anchor="middle" '
+        f'transform="rotate(-90 17 {y_mid:.1f})">Weekly dengue cases</text>\n'
+    )
 
-    # 80% PI shaded bands
-    parts.append(f'  <path d="{poly_band("kulambo_tl", "q10", "q90")}" fill="{AMBER}" fill-opacity="0.11"/>\n')
-    parts.append(f'  <path d="{poly_band("lightgbm", "q10", "q90")}" fill="{TEAL}" fill-opacity="0.13"/>\n')
+    parts.append(f'  <path d="{band("lightgbm")}" fill="{SERIES_LIGHTGBM}" fill-opacity="0.2"/>\n')
+    parts.append(f'  <path d="{band("kulambo_tl")}" fill="url(#hatch)" stroke="{SERIES_KULAMBO}" stroke-width="0.8" stroke-opacity="0.6"/>\n')
+    parts.append(f'  <line x1="{event_x:.1f}" y1="{pad_t - 8}" x2="{event_x:.1f}" y2="{base_y:.1f}" stroke="{MUTED}" stroke-width="1.3" stroke-dasharray="2 3"/>\n')
+    parts.append(_text(event_x, pad_t - 15, "Feb 15 (context)", fill=MUTED, anchor="middle"))
 
-    # Feb 15, 2025 reference marker
-    parts.append(f'  <line x1="{marker_x:.1f}" y1="{pad_t}" x2="{marker_x:.1f}" y2="{pad_t + plot_h}" stroke="{CRIMSON}" stroke-width="1.3" stroke-dasharray="5 4"/>\n')
-    parts.append(f'  <rect x="{marker_x - 76:.1f}" y="{pad_t - 22}" width="152" height="19" rx="3" fill="{BG_CANVAS}" stroke="{CRIMSON}" stroke-opacity="0.45" stroke-width="0.8"/>\n')
-    parts.append(f'  <text x="{marker_x:.1f}" y="{pad_t - 9}" font-size="10.2" font-weight="600" fill="{CRIMSON}" text-anchor="middle">2025-02-15 outbreak (display)</text>\n')
+    for _, values, color, dash, shape, _ in reversed(series):
+        points = [(x_for(i), y_for(v)) for i, v in enumerate(values)]
+        parts.append(_polyline(points, color, dash))
+        parts.extend(_marker(shape, x, y, color) for x, y in points)
 
-    # Series paths
-    parts.append(f'  <path d="{line_path(ktl_q50)}" fill="none" stroke="{AMBER}" stroke-width="2.2" stroke-dasharray="6 3"/>\n')
-    parts.append(f'  <path d="{line_path(lgb_q50)}" fill="none" stroke="{TEAL}" stroke-width="2.4"/>\n')
-    parts.append(f'  <path d="{line_path(actuals)}" fill="none" stroke="{INK}" stroke-width="2.4"/>\n')
+    parts.append(_text(x_for(w08), y_for(actuals[w08]) - 32, "W08 peak", anchor="middle", weight=700))
+    parts.append(_text(x_for(w08), y_for(actuals[w08]) - 13, f"{actuals[w08]:.0f} cases", anchor="middle", weight=700))
 
-    # X-axis baseline & week labels
-    parts.append(f'  <line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{width - pad_r}" y2="{pad_t + plot_h}" stroke="{BORDER}" stroke-width="1.2"/>\n')
+    parts.append(f'  <line x1="{pad_l}" y1="{base_y:.1f}" x2="{width - pad_r}" y2="{base_y:.1f}" stroke="{MUTED}" stroke-width="1.2"/>\n')
     for i, w in enumerate(weeks):
-        x = x_for(i)
-        parts.append(f'  <line x1="{x:.1f}" y1="{pad_t + plot_h}" x2="{x:.1f}" y2="{pad_t + plot_h + 4}" stroke="{MUTED}" stroke-width="0.8"/>\n')
-        parts.append(f'  <text x="{x:.1f}" y="{pad_t + plot_h + 18}" font-size="10.2" fill="{MUTED}" text-anchor="middle">W{w["target_wn"]:02d}</text>\n')
+        parts.append(_text(x_for(i), base_y + 22, f"W{w['target_wn']:02d}", fill=INK if i in (w08, w10) else MUTED,
+                           anchor="middle", weight=700 if i in (w08, w10) else 400))
 
-    # Data points
-    for i in range(n):
-        cx = x_for(i)
-        parts.append(f'  <circle cx="{cx:.1f}" cy="{y_for(actuals[i]):.1f}" r="3.0" fill="{INK}" stroke="{BG_CARD}" stroke-width="1"/>\n')
-        if i in (w08_idx, w10_idx):
-            parts.append(f'  <circle cx="{cx:.1f}" cy="{y_for(ktl_q50[i]):.1f}" r="4.2" fill="{AMBER}" stroke="{BG_CARD}" stroke-width="1.2"/>\n')
-            parts.append(f'  <circle cx="{cx:.1f}" cy="{y_for(lgb_q50[i]):.1f}" r="4.2" fill="{TEAL}" stroke="{BG_CARD}" stroke-width="1.2"/>\n')
-
-    # Non-overlapping callout annotations for W08 peak and W10 overshoot
-    w08_x, w08_y = x_for(w08_idx), y_for(w08_act)
-    parts.append(f'  <line x1="{w08_x:.1f}" y1="{w08_y - 4:.1f}" x2="{w08_x - 36:.1f}" y2="{w08_y - 24:.1f}" stroke="{INK}" stroke-width="0.9"/>\n')
-    parts.append(f'  <rect x="{w08_x - 134:.1f}" y="{w08_y - 41:.1f}" width="102" height="20" rx="3" fill="{BG_CANVAS}" stroke="{BORDER}" stroke-width="0.8"/>\n')
-    parts.append(f'  <text x="{w08_x - 83:.1f}" y="{w08_y - 27:.1f}" font-size="10.2" font-weight="600" fill="{INK}" text-anchor="middle">W08 peak: {w08_act:.0f}</text>\n')
-
-    w10_x = x_for(w10_idx)
-    ktl_y = y_for(w10_ktl)
-    lgb_y = y_for(w10_lgb)
-    act_y = y_for(w10_act)
-    parts.append(f'  <line x1="{w10_x + 5:.1f}" y1="{ktl_y:.1f}" x2="{w10_x + 28:.1f}" y2="{ktl_y - 10:.1f}" stroke="{AMBER}" stroke-width="1"/>\n')
-    parts.append(f'  <rect x="{w10_x + 28:.1f}" y="{ktl_y - 27:.1f}" width="150" height="31" rx="3" fill="{AMBER_BG}" stroke="{AMBER}" stroke-opacity="0.55" stroke-width="0.8"/>\n')
-    parts.append(f'  <text x="{w10_x + 35:.1f}" y="{ktl_y - 14:.1f}" font-size="10" font-weight="700" fill="{AMBER}">W10 Kulambo-TL: {w10_ktl:.2f}</text>\n')
-    parts.append(f'  <text x="{w10_x + 35:.1f}" y="{ktl_y - 2:.1f}" font-size="9.5" fill="{MUTED}">log-RevIN post-peak overshoot</text>\n')
-
-    parts.append(f'  <line x1="{w10_x + 5:.1f}" y1="{lgb_y:.1f}" x2="{w10_x + 28:.1f}" y2="{lgb_y + 10:.1f}" stroke="{TEAL}" stroke-width="1"/>\n')
-    parts.append(f'  <rect x="{w10_x + 28:.1f}" y="{lgb_y + 1:.1f}" width="128" height="19" rx="3" fill="{BG_CANVAS}" stroke="{TEAL}" stroke-opacity="0.5" stroke-width="0.8"/>\n')
-    parts.append(f'  <text x="{w10_x + 35:.1f}" y="{lgb_y + 14:.1f}" font-size="10" font-weight="600" fill="{TEAL}">W10 LightGBM: {w10_lgb:.2f}</text>\n')
-
-    parts.append(f'  <line x1="{w10_x - 5:.1f}" y1="{act_y + 3:.1f}" x2="{w10_x + 28:.1f}" y2="{act_y + 42:.1f}" stroke="{INK}" stroke-width="0.9"/>\n')
-    parts.append(f'  <rect x="{w10_x + 28:.1f}" y="{act_y + 32:.1f}" width="102" height="19" rx="3" fill="{BG_CANVAS}" stroke="{BORDER}" stroke-width="0.8"/>\n')
-    parts.append(f'  <text x="{w10_x + 35:.1f}" y="{act_y + 45:.1f}" font-size="10" font-weight="600" fill="{INK}">W10 actual: {w10_act:.0f}</text>\n')
-
-    # Legend row at bottom
-    ly = height - 20
-    parts.append(f'  <line x1="{pad_l}" y1="{ly - 4}" x2="{pad_l + 22}" y2="{ly - 4}" stroke="{INK}" stroke-width="2.4"/>\n')
-    parts.append(f'  <text x="{pad_l + 28}" y="{ly}" font-size="10.8" fill="{INK}">Actual DC_QC</text>\n')
-    parts.append(f'  <line x1="{pad_l + 130}" y1="{ly - 4}" x2="{pad_l + 152}" y2="{ly - 4}" stroke="{TEAL}" stroke-width="2.4"/>\n')
-    parts.append(f'  <text x="{pad_l + 158}" y="{ly}" font-size="10.8" fill="{INK}">LightGBM h=2 q50 (80% PI)</text>\n')
-    parts.append(f'  <line x1="{pad_l + 328}" y1="{ly - 4}" x2="{pad_l + 350}" y2="{ly - 4}" stroke="{AMBER}" stroke-width="2.2" stroke-dasharray="6 3"/>\n')
-    parts.append(f'  <text x="{pad_l + 356}" y="{ly}" font-size="10.8" fill="{INK}">Kulambo-TL h=2 q50 (80% PI)</text>\n')
-    parts.append(f'  <text x="{width - pad_r}" y="{ly}" font-size="9.8" fill="{MUTED}" text-anchor="end">Source: feb2025_replay_trace.json</text>\n')
+    # Key and W10 comparison share one reserved strip so nothing covers the lines.
+    top = base_y + 58
+    col_w = plot_w / 3
+    parts.append(f'  <line x1="{pad_l}" y1="{top - 20:.1f}" x2="{width - pad_r}" y2="{top - 20:.1f}" stroke="{GRID}" stroke-width="1"/>\n')
+    for col, (name, _, color, dash, shape, w10_value) in enumerate(series):
+        x = pad_l + col * col_w
+        parts.append(_polyline([(x, top), (x + 44, top)], color, dash))
+        parts.append(_marker(shape, x + 22, top, color))
+        parts.append(_text(x + 54, top + 5, name))
+        parts.append(_text(x + 54, top + 30, f"W10: {w10_value}", size=FONT_VALUE, weight=700))
+    note_y = top + 62
+    parts.append(f'  <rect x="{pad_l + col_w:.1f}" y="{note_y - 13:.1f}" width="44" height="16" fill="{SERIES_LIGHTGBM}" fill-opacity="0.2"/>\n')
+    parts.append(_text(pad_l + col_w + 54, note_y, "80% interval", fill=MUTED))
+    parts.append(f'  <rect x="{pad_l + 2 * col_w:.1f}" y="{note_y - 13:.1f}" width="44" height="16" fill="url(#hatch)" stroke="{SERIES_KULAMBO}" stroke-width="0.8" stroke-opacity="0.6"/>\n')
+    parts.append(_text(pad_l + 2 * col_w + 54, note_y, "80% interval", fill=MUTED))
     parts.append("</svg>\n")
     return "".join(parts)
 
 
 def build_fig2_delay_svg(data: dict[str, dict[str, Any]]) -> str:
     sc = data["holdout_scorecard"]
-    width, height = 820, 410
-    pad_l, pad_r, pad_t, pad_b = 68, 224, 72, 62
+    width, height = 840, 460
+    pad_l, pad_r, pad_t, pad_b = 66, 232, 22, 64
     plot_w = width - pad_l - pad_r
     plot_h = height - pad_t - pad_b
-    y_min_val, y_max_val = 20.0, 68.0
+    base_y = pad_t + plot_h
+    y_min_val, y_max_val = 20.0, 70.0
 
     def x_for(d: int) -> float:
-        return pad_l + (d / 2.0) * plot_w
+        return pad_l + 18 + (d / 2.0) * (plot_w - 36)
 
     def y_for(v: float) -> float:
-        return pad_t + plot_h - ((v - y_min_val) / (y_max_val - y_min_val)) * plot_h
+        return base_y - ((v - y_min_val) / (y_max_val - y_min_val)) * plot_h
 
-    selected = [
-        ("seasonal_naive", ("holdout_delay_0", "holdout_delay_1", "holdout_delay_2"), "SeasonalNaive52", SLATE, "3 3"),
-        ("kulambo_tl", ("holdout_delay_0", "holdout_delay_1", "holdout_delay_2"), "Kulambo-TL", AMBER, "6 3"),
-        ("lightgbm", ("retrospective_zero", "min_realistic", "conservative_lgu"), "LightGBM (weather)", TEAL, ""),
-        ("ridge", ("retrospective_zero", "min_realistic", "conservative_lgu"), "Ridge (weather)", PURPLE_MUTED, ""),
-        ("chronos2", ("holdout_delay_0", "holdout_delay_1", "holdout_delay_2"), "Chronos-2* (server)", CRIMSON, "8 4"),
+    styles = {
+        "seasonal_naive": (SLATE, "2 4", "circle"),
+        "kulambo_tl": (SERIES_KULAMBO, "3 4", "triangle"),
+        "lightgbm": (SERIES_LIGHTGBM, "10 4", "square"),
+        "ridge": (SERIES_RIDGE, "", "diamond"),
+        "chronos2": (INK, "14 4 2 4", "circle"),
+    }
+    series = [
+        (key, label, [float(sc["results"][key][r]["h1_4"]["wis"]) for r in regimes])
+        for key, regimes, label in DELAY_SERIES_SPEC
+        if key in styles
     ]
-
-    lgb_vals = [sc["results"]["lightgbm"][r]["h1_4"]["wis"] for r in ("retrospective_zero", "min_realistic", "conservative_lgu")]
-    lgb_pen = lgb_vals[2] - lgb_vals[0]
+    by_key = {key: vals for key, _, vals in series}
+    lgb, ridge = by_key["lightgbm"], by_key["ridge"]
 
     parts = [
         _svg_open(
             width,
             height,
-            "Figure 2: Reporting-Delay Sensitivity Curves (d = 0, 1, 2 weeks)",
-            f"WIS(1-4) increases monotonically with surveillance delay across models. "
-            f"LightGBM degrades by +{lgb_pen:.2f} WIS from d=0 ({lgb_vals[0]:.2f}) to d=2 ({lgb_vals[2]:.2f}), "
-            f"and Ridge overtakes LightGBM at d>=1.",
+            "Weighted interval score by reporting delay, 0 to 2 weeks",
+            "Lower scores are better. Every model shown scores worse as reporting delay grows. "
+            f"LightGBM rises by {lgb[2] - lgb[0]:.2f}, from {lgb[0]:.2f} with no delay to {lgb[2]:.2f} at two weeks. "
+            f"Ridge scores lower than LightGBM at one week ({ridge[1]:.2f} against {lgb[1]:.2f}) and at two weeks "
+            f"({ridge[2]:.2f} against {lgb[2]:.2f}).",
         ),
-        f'  <text x="{pad_l}" y="28" font-size="15.5" font-weight="700" fill="{INK}">Figure 2. Reporting-Delay Sensitivity on Holdout (d = 0, 1, 2 weeks)</text>\n',
-        f'  <text x="{pad_l}" y="46" font-size="11.5" fill="{MUTED}">Horizon-averaged WIS (1-4; lower is better). Faster reporting cuts LightGBM error by {lgb_pen:.2f} WIS.</text>\n',
     ]
-
-    for tick in [20, 30, 40, 50, 60]:
+    for tick in (20, 30, 40, 50, 60, 70):
         y = y_for(tick)
         parts.append(f'  <line x1="{pad_l}" y1="{y:.1f}" x2="{pad_l + plot_w}" y2="{y:.1f}" stroke="{GRID}" stroke-width="1"/>\n')
-        parts.append(f'  <text x="{pad_l - 10}" y="{y + 4:.1f}" font-size="11" fill="{MUTED}" text-anchor="end">{tick}</text>\n')
-
-    for d, lbl in [(0, "d = 0 wk (retrospective)"), (1, "d = 1 wk (min realistic)"), (2, "d = 2 wk (conservative LGU)")]:
-        x = x_for(d)
-        parts.append(f'  <line x1="{x:.1f}" y1="{pad_t}" x2="{x:.1f}" y2="{pad_t + plot_h}" stroke="{GRID}" stroke-width="0.9" stroke-dasharray="2 3"/>\n')
-        parts.append(f'  <text x="{x:.1f}" y="{pad_t + plot_h + 20}" font-size="10.8" fill="{MUTED}" text-anchor="middle">{_esc(lbl)}</text>\n')
-
+        parts.append(_text(pad_l - 9, y + 5, str(tick), fill=MUTED, anchor="end"))
     y_mid = pad_t + plot_h / 2
-    parts.append(f'  <text x="20" y="{y_mid:.1f}" font-size="11.5" fill="{MUTED}" text-anchor="middle" transform="rotate(-90 20 {y_mid:.1f})">WIS (h = 1..4, lower is better)</text>\n')
-    parts.append(f'  <line x1="{pad_l}" y1="{pad_t + plot_h}" x2="{pad_l + plot_w}" y2="{pad_t + plot_h}" stroke="{BORDER}" stroke-width="1.2"/>\n')
-
-    # Shaded penalty bracket for LightGBM d=0 -> d=2
-    x0, x2 = x_for(0), x_for(2)
-    y0_lgb, y2_lgb = y_for(lgb_vals[0]), y_for(lgb_vals[2])
-    parts.append(f'  <line x1="{x0 + 6:.1f}" y1="{y0_lgb:.1f}" x2="{x0 + 6:.1f}" y2="{y2_lgb:.1f}" stroke="{TEAL}" stroke-width="1.2" stroke-dasharray="3 2" opacity="0.65"/>\n')
-    parts.append(f'  <line x1="{x0 + 6:.1f}" y1="{y2_lgb:.1f}" x2="{x2 - 6:.1f}" y2="{y2_lgb:.1f}" stroke="{TEAL}" stroke-width="1.1" stroke-dasharray="3 2" opacity="0.5"/>\n')
-    parts.append(f'  <rect x="{x0 + 14:.1f}" y="{y2_lgb - 22:.1f}" width="166" height="20" rx="3" fill="{BG_CANVAS}" stroke="{TEAL}" stroke-opacity="0.45" stroke-width="0.8"/>\n')
-    parts.append(f'  <text x="{x0 + 21:.1f}" y="{y2_lgb - 9:.1f}" font-size="10.2" font-weight="700" fill="{TEAL}">LightGBM lag cost: +{lgb_pen:.2f} WIS</text>\n')
-
-    label_items: list[dict[str, Any]] = []
-    for model_key, regimes, label, color, dash in selected:
-        vals = [sc["results"][model_key][r]["h1_4"]["wis"] for r in regimes]
-        d_path = " ".join(f"{'M' if i == 0 else 'L'} {x_for(i):.1f} {y_for(v):.1f}" for i, v in enumerate(vals))
-        dash_attr = f' stroke-dasharray="{dash}"' if dash else ""
-        parts.append(f'  <path d="{d_path}" fill="none" stroke="{color}" stroke-width="2.5"{dash_attr}/>\n')
-        for i, v in enumerate(vals):
-            parts.append(f'  <circle cx="{x_for(i):.1f}" cy="{y_for(v):.1f}" r="4.0" fill="{color}" stroke="{BG_CARD}" stroke-width="1.2"/>\n')
-        label_items.append({
-            "label": f"{label}: {vals[2]:.2f}",
-            "target_y": y_for(vals[2]),
-            "color": color,
-        })
-
-    resolved = _resolve_label_collisions(label_items, min_gap=20.0, y_min=pad_t + 8, y_max=pad_t + plot_h - 4)
-    rx = pad_l + plot_w
-    for item in resolved:
-        ty = item["target_y"]
-        ly = item["label_y"]
-        if abs(ly - ty) > 1.5:
-            parts.append(f'  <line x1="{rx + 5:.1f}" y1="{ty:.1f}" x2="{rx + 16:.1f}" y2="{ly:.1f}" stroke="{item["color"]}" stroke-width="0.9" opacity="0.7"/>\n')
-        else:
-            parts.append(f'  <line x1="{rx + 5:.1f}" y1="{ty:.1f}" x2="{rx + 16:.1f}" y2="{ty:.1f}" stroke="{item["color"]}" stroke-width="0.9" opacity="0.7"/>\n')
-        parts.append(f'  <text x="{rx + 21:.1f}" y="{ly + 4:.1f}" font-size="11.0" font-weight="600" fill="{item["color"]}">{_esc(item["label"])}</text>\n')
-
-    # Crossover note
-    ridge_d1 = sc["results"]["ridge"]["min_realistic"]["h1_4"]["wis"]
-    lgb_d1 = lgb_vals[1]
     parts.append(
-        f'  <text x="{pad_l}" y="{height - 18}" font-size="9.9" fill="{MUTED}">'
-        f'Ridge overtakes LightGBM at d=1 ({ridge_d1:.2f} vs {lgb_d1:.2f}) and d=2 ({sc["results"]["ridge"]["conservative_lgu"]["h1_4"]["wis"]:.2f} vs {lgb_vals[2]:.2f}). '
-        f'*Chronos-2 requires contamination disclosure.</text>\n'
+        f'  <text x="17" y="{y_mid:.1f}" font-size="{FONT_BODY}" fill="{MUTED}" text-anchor="middle" '
+        f'transform="rotate(-90 17 {y_mid:.1f})">WIS, horizons 1-4 (lower is better)</text>\n'
     )
+    parts.append(f'  <line x1="{pad_l}" y1="{base_y}" x2="{pad_l + plot_w}" y2="{base_y}" stroke="{MUTED}" stroke-width="1.2"/>\n')
+    for d, label in enumerate(("No delay", "1 week", "2 weeks")):
+        parts.append(_text(x_for(d), base_y + 22, label, anchor="middle"))
+    parts.append(_text(pad_l + plot_w / 2, base_y + 48, "Reporting delay", fill=MUTED, anchor="middle"))
+
+    labels: list[dict[str, Any]] = []
+    for key, label, vals in series:
+        color, dash, shape = styles[key]
+        points = [(x_for(d), y_for(v)) for d, v in enumerate(vals)]
+        parts.append(_polyline(points, color, dash))
+        parts.extend(_marker(shape, x, y, color, 5.0) for x, y in points)
+        labels.append({"label": f"{label} {vals[2]:.2f}", "target_y": points[2][1], "color": color})
+
+    edge = pad_l + plot_w
+    for item in _resolve_label_collisions(labels, min_gap=22.0, y_min=pad_t + 8, y_max=base_y - 4):
+        parts.append(
+            f'  <line x1="{x_for(2) + 9:.1f}" y1="{item["target_y"]:.1f}" x2="{edge + 10:.1f}" y2="{item["label_y"]:.1f}" '
+            f'stroke="{item["color"]}" stroke-width="1"/>\n'
+        )
+        parts.append(_text(edge + 15, item["label_y"] + 5, item["label"], weight=600))
     parts.append("</svg>\n")
     return "".join(parts)
 
 
 def build_fig3_wis_comparison_svg(data: dict[str, dict[str, Any]]) -> str:
     sc = data["holdout_scorecard"]
-    manifest = data["holdout_manifest"]
+    selected_key = data["holdout_manifest"]["deployment_winner"]["entry_key"]
     rows = sc["primary_delay0_leaderboard"]
-    winner_key = manifest["deployment_winner"]["entry_key"]
-    pair_lgb = sc["pairwise_comparisons_kulambo_tl_d0"]["lightgbm@retrospective_zero"]["circular_block_bootstrap_h1_4"]
-
-    browser_rows = [r for r in rows if r["is_browser_deployable"]]
-    server_rows = [r for r in rows if not r["is_browser_deployable"]]
+    groups = [
+        ("Can run in the browser", [r for r in rows if r["is_browser_deployable"]]),
+        ("Server only", [r for r in rows if not r["is_browser_deployable"]]),
+    ]
+    by_key = {r["entry_key"]: float(r["wis_h1_4"]) for r in rows}
 
     width = 840
-    row_h = 28
-    group_gap = 26
-    pad_l, pad_r, pad_t, pad_b = 212, 108, 80, 62
-    n_rows = len(browser_rows) + len(server_rows)
-    height = pad_t + n_rows * row_h + group_gap + 44 + pad_b
+    row_h, head_h, group_gap = 30, 32, 16
+    pad_l, pad_r, pad_t, pad_b = 206, 66, 10, 60
+    plot_h = sum(head_h + len(g) * row_h for _, g in groups) + group_gap
+    height = pad_t + plot_h + pad_b
     plot_w = width - pad_l - pad_r
+    base_y = pad_t + plot_h + 6
     x_max = 70.0
 
     def x_for(v: float) -> float:
@@ -587,61 +562,42 @@ def build_fig3_wis_comparison_svg(data: dict[str, dict[str, Any]]) -> str:
         _svg_open(
             width,
             height,
-            "Figure 3: Holdout WIS (1-4) Comparison by Deployment Tier",
-            f"Single-shot 2024-2025 holdout WIS(1-4) across 8 models (11 d=0 entries), grouped by "
-            f"browser-deployable vs server-only. Binding local winner: {winner_key} "
-            f"({manifest['best_deployable_local_baseline']['wis_h1_4']:.2f}).",
+            "Weighted interval score on the 2024-2025 holdout with no reporting delay",
+            f"Lower scores are better. The selected browser model, LightGBM with weather, scored {by_key[selected_key]:.2f}. "
+            f"Kulambo-TL scored {by_key['kulambo_tl@holdout_delay_0']:.2f}. Server-only Chronos-2 scored "
+            f"{by_key['chronos2@holdout_delay_0']:.2f}. Models are grouped by whether they can run in the browser.",
         ),
-        f'  <text x="28" y="28" font-size="15.5" font-weight="700" fill="{INK}">Figure 3. Holdout WIS (1-4) at d = 0, Grouped by Deployment Tier</text>\n',
-        f'  <text x="28" y="46" font-size="11.5" fill="{MUTED}">Lower is better. Kulambo-TL vs LightGBM bootstrap dWIS = {pair_lgb["mean_diff"]:+.2f} [{pair_lgb["ci95_low"]:+.2f}, {pair_lgb["ci95_high"]:+.2f}] (95% CI includes 0).</text>\n',
     ]
-
-    grid_bottom = pad_t + n_rows * row_h + group_gap + 38
-    for tick in [0, 10, 20, 30, 40, 50, 60, 70]:
+    for tick in range(0, 71, 10):
         x = x_for(tick)
-        parts.append(f'  <line x1="{x:.1f}" y1="{pad_t - 6}" x2="{x:.1f}" y2="{grid_bottom}" stroke="{GRID}" stroke-width="1"/>\n')
-        parts.append(f'  <text x="{x:.1f}" y="{grid_bottom + 18}" font-size="10.8" fill="{MUTED}" text-anchor="middle">{tick}</text>\n')
-    parts.append(f'  <text x="{pad_l + plot_w / 2:.1f}" y="{grid_bottom + 36}" font-size="11" fill="{MUTED}" text-anchor="middle">Horizon-Averaged WIS (h = 1..4)</text>\n')
+        parts.append(f'  <line x1="{x:.1f}" y1="{pad_t + head_h - 6}" x2="{x:.1f}" y2="{base_y}" stroke="{GRID}" stroke-width="1"/>\n')
+        parts.append(_text(x, base_y + 20, str(tick), fill=MUTED, anchor="middle"))
+    parts.append(_text(pad_l + plot_w / 2, base_y + 44, "WIS, horizons 1-4 (lower is better)", fill=MUTED, anchor="middle"))
 
-    # Group 1: Browser-deployable
     cur_y = pad_t
-    parts.append(f'  <text x="28" y="{cur_y + 12}" font-size="10.5" font-weight="700" fill="{TEAL}">BROWSER-DEPLOYABLE LOCAL MODELS ({len(browser_rows)} ENTRIES)</text>\n')
-    cur_y += 20
-    for row in browser_rows:
-        key = str(row["entry_key"])
-        wis = float(row["wis_h1_4"])
-        label = DISPLAY_NAMES.get(key, key)
-        is_winner = key == winner_key
-        is_ktl = row["model"] == "kulambo_tl"
-        bar_color = TEAL if is_winner else (AMBER if is_ktl else TEAL_SOFT)
-        if is_winner:
-            parts.append(f'  <rect x="22" y="{cur_y + 1}" width="{width - 44}" height="{row_h - 2}" rx="3" fill="{TEAL}" fill-opacity="0.08"/>\n')
-        parts.append(f'  <text x="{pad_l - 10}" y="{cur_y + 18}" font-size="11.2" font-weight="{"700" if is_winner else "500"}" fill="{INK}" text-anchor="end">{_esc(label)}</text>\n')
-        parts.append(f'  <rect x="{pad_l}" y="{cur_y + 5}" width="{max(2.0, x_for(wis) - pad_l):.1f}" height="{row_h - 10}" rx="3" fill="{bar_color}"/>\n')
-        suffix = " (winner)" if is_winner else ""
-        parts.append(f'  <text x="{x_for(wis) + 7:.1f}" y="{cur_y + 18}" font-size="11.0" font-weight="{"700" if is_winner else "500"}" fill="{bar_color if is_winner else INK}">{wis:.2f}{suffix}</text>\n')
-        cur_y += row_h
-
-    # Group 2: Server-only / non-deployable
-    cur_y += group_gap
-    parts.append(f'  <text x="28" y="{cur_y + 10}" font-size="10.5" font-weight="700" fill="{MUTED}">SERVER-ONLY / NON-BROWSER-DEPLOYABLE ({len(server_rows)} ENTRIES)</text>\n')
-    cur_y += 18
-    for row in server_rows:
-        key = str(row["entry_key"])
-        wis = float(row["wis_h1_4"])
-        label = DISPLAY_NAMES.get(key, key)
-        bar_color = CRIMSON if row["model"] == "chronos2" else SLATE
-        parts.append(f'  <text x="{pad_l - 10}" y="{cur_y + 18}" font-size="11.2" fill="{INK}" text-anchor="end">{_esc(label)}</text>\n')
-        parts.append(f'  <rect x="{pad_l}" y="{cur_y + 5}" width="{max(2.0, x_for(wis) - pad_l):.1f}" height="{row_h - 10}" rx="3" fill="{bar_color}" fill-opacity="0.78"/>\n')
-        suffix = " (audit*)" if row["model"] == "chronos2" else ""
-        parts.append(f'  <text x="{x_for(wis) + 7:.1f}" y="{cur_y + 18}" font-size="11.0" fill="{INK}">{wis:.2f}{suffix}</text>\n')
-        cur_y += row_h
-
-    parts.append(
-        f'  <text x="28" y="{height - 14}" font-size="9.8" fill="{MUTED}">'
-        f'*Chronos-2 (~120M params): pre-training corpus overlap with 2024-2025 surveillance cannot be verified as zero-exposure. '
-        f'Source: holdout_scorecard.json.</text>\n'
-    )
+    for heading, group in groups:
+        parts.append(_text(16, cur_y + 18, heading, weight=700))
+        cur_y += head_h
+        for row in group:
+            key = str(row["entry_key"])
+            wis = float(row["wis_h1_4"])
+            is_selected = key == selected_key
+            if is_selected:
+                color = SERIES_LIGHTGBM
+            elif row["model"] == "kulambo_tl":
+                color = SERIES_KULAMBO
+            else:
+                color = BAR_CONTEXT
+            weight = 700 if is_selected else 400
+            parts.append(_text(pad_l - 10, cur_y + 20, DISPLAY_NAMES.get(key, key), anchor="end", weight=weight))
+            parts.append(f'  <rect x="{pad_l}" y="{cur_y + 6}" width="{x_for(wis) - pad_l:.1f}" height="{row_h - 11}" fill="{color}"/>\n')
+            value = f"{wis:.2f}  Selected browser model" if is_selected else f"{wis:.2f}"
+            parts.append(
+                f'  <text x="{x_for(wis) + 8:.1f}" y="{cur_y + 20}" font-size="{FONT_BODY}" font-weight="{weight}" fill="{INK}" '
+                f'stroke="{BG_CARD}" stroke-width="4" paint-order="stroke">{_esc(value)}</text>\n'
+            )
+            cur_y += row_h
+        cur_y += group_gap
     parts.append("</svg>\n")
     return "".join(parts)
 

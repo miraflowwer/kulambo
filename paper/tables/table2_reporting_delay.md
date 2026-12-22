@@ -1,4 +1,4 @@
-# Table 2: Reporting-Delay Sensitivity (`d = 0, 1, 2` Weeks, Holdout 2024-2025)
+# Reporting-Delay Sensitivity (`d = 0, 1, 2` Weeks, Holdout 2024-2025)
 
 Weather-enabled tabular models span `retrospective_zero (0, 0)`, `min_realistic (1, 1)`, and `conservative_lgu (2, 1)`. Neural, foundation, and univariate models ran weather-free under `holdout_delay_{0,1,2}`.
 
@@ -15,4 +15,4 @@ Weather-enabled tabular models span `retrospective_zero (0, 0)`, `min_realistic 
 
 Key operational takeaway: cutting surveillance lag from 2 weeks to 0 weeks saves **10.82 WIS** for `LightGBM` (37.90 to 27.08). Under realistic lag, `Ridge` overtakes `LightGBM` at both `d = 1` (31.70 vs 32.72) and `d = 2` (35.86 vs 37.90).
 
-*\*Requires `Chronos-2` pre-training contamination audit disclosure (see Table 1).*
+*\*Requires `Chronos-2` pre-training contamination audit disclosure given with the full holdout results.*

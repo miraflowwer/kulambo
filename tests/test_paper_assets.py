@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -57,6 +58,7 @@ class TestPaperAssets(unittest.TestCase):
                 self.assertEqual(b1, b2, f"non-deterministic table {name}")
                 self.assertEqual(b1, committed, f"stale committed table paper/tables/{name}")
                 self.assertNotIn("\u2014", b1.decode("utf-8"), f"em-dash found in {name}")
+                self.assertNotRegex(b1.decode("utf-8"), r"(?m)^# Table \d", f"{name} embeds a table number")
 
             for name in EXPECTED_FIGURES:
                 b1 = (out1 / "figures" / name).read_bytes()
@@ -102,6 +104,14 @@ class TestPaperAssets(unittest.TestCase):
             svg_text = (REPO_ROOT / "paper" / "figures" / name).read_text(encoding="utf-8")
             root = ET.fromstring(svg_text)
             self.assertIn("viewBox", root.attrib, f"{name} missing viewBox")
+            embedded_text = " ".join("".join(node.itertext()) for node in root.iter())
+            self.assertNotRegex(
+                embedded_text,
+                re.compile(r"\b(?:figure|fig\.?)\s*\d", re.IGNORECASE),
+                f"{name} embeds a figure number; captions own the numbering",
+            )
+            self.assertNotRegex(embedded_text, r"\.(?:json|md|py)\b", f"{name} embeds a file path")
+            self.assertNotRegex(embedded_text, re.compile(r"winn(?:er|ing)", re.IGNORECASE), f"{name} uses a winner label")
             for snippet in snippets:
                 self.assertIn(snippet, svg_text, f"{name} missing ground-truth snippet {snippet!r}")
 

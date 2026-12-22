@@ -1,11 +1,11 @@
-# Table 1: Single-Shot 2024-2025 Holdout Leaderboard (`d = 0`)
+# Full 2024-2025 Holdout Results (`d = 0`)
 
-Protocol commit `377055b` | Split manifest SHA-256 `86135417a874...` | Binding local deployment winner: `lightgbm@retrospective_zero` | Covers all 8 evaluated models (11 `d = 0` regime entries).
+Protocol commit `377055b` | Split manifest SHA-256 `86135417a874...` | Selected browser model: `lightgbm@retrospective_zero` | Covers all 8 evaluated models (11 `d = 0` regime entries).
 
 | Rank | Model (`model@regime`) | Browser Deployable | WIS (1-4) | WIS (5-8) | Cov80 | Cov90 | MASE | WAPE | Epi PR-AUC (Std) | COVID-excl Recall | COVID-excl FA/yr |
 |---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
 | 1 | `chronos2@holdout_delay_0`* | No (server-only) | 23.81 | 37.41 | 79.8% | 88.5% | 0.769 | 24.2% | 0.917 | 1.000 | 0.500 |
-| 2 | **`lightgbm@retrospective_zero` (winner)** | Yes | 27.08 | 45.35 | 75.5% | 85.3% | 0.767 | 24.1% | 0.920 | 1.000 | 0.500 |
+| 2 | **`lightgbm@retrospective_zero` (selected browser model)** | Yes | 27.08 | 45.35 | 75.5% | 85.3% | 0.767 | 24.1% | 0.920 | 1.000 | 0.500 |
 | 3 | `ridge@retrospective_zero` | Yes | 27.20 | 41.94 | 67.5% | 83.2% | 0.751 | 23.6% | 0.919 | 1.000 | 0.500 |
 | 4 | `lightgbm@no_weather` | Yes | 28.08 | 47.32 | 68.8% | 80.3% | 0.771 | 24.2% | 0.897 | 1.000 | 0.500 |
 | 5 | `ridge@no_weather` | Yes | 28.79 | 43.68 | 66.8% | 80.0% | 0.807 | 25.4% | 0.913 | 1.000 | 0.500 |
