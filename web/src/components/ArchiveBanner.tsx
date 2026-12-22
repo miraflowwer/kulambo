@@ -1,29 +1,26 @@
 import type { ArchiveGuardResult } from "../engine/archiveGuard.ts";
+import { formatDate } from "../lib/format.ts";
+import { StatusPill } from "./ui/StatusPill.tsx";
 
 interface ArchiveBannerProps {
   guard: ArchiveGuardResult;
   dataCutoff: string;
-  protocolCommit: string;
 }
 
-export function ArchiveBanner({ guard, dataCutoff, protocolCommit }: ArchiveBannerProps) {
-  if (!guard.isArchiveMode) {
-    return null;
-  }
+export function ArchiveBanner({ guard, dataCutoff }: ArchiveBannerProps) {
+  if (!guard.isArchiveMode) return null;
 
   return (
-    <aside className="archive-banner" role="status" aria-live="polite" aria-label="Archive status notice">
-      <div className="container archive-banner-inner">
-        <div className="archive-banner-lead">
-          <span className="archive-tag">
-            {guard.isExpired ? "Retrospective archive (expired)" : "Retrospective backtest"}
-          </span>
-          <span>{guard.reason}</span>
-        </div>
-        <div className="tabular">
-          Cutoff <strong>{dataCutoff}</strong> · Valid until <strong>{guard.validUntil}</strong> · Protocol{" "}
-          <strong>{protocolCommit}</strong>
-        </div>
+    <aside className="archive-strip" aria-label="Archive status">
+      <div className="container">
+        <StatusPill>{guard.isExpired ? "Expired" : "Archived"}</StatusPill>
+        <p>
+          <strong>{guard.isExpired ? "Archived forecast." : "Archived test forecast."}</strong> Data through{" "}
+          <time dateTime={dataCutoff}>{formatDate(dataCutoff)}</time>.{" "}
+          {guard.isExpired ? "Validity ended" : "Valid until"}{" "}
+          <time dateTime={guard.validUntil}>{formatDate(guard.validUntil)}</time>.{" "}
+          <strong>Not a live warning.</strong>
+        </p>
       </div>
     </aside>
   );

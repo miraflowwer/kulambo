@@ -1,11 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { RotateCcw } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
 import { detectDeviceCapability } from "../../engine/deviceCapability.ts";
-import {
-  type KulamboOnnxHandle,
-  loadKulamboOnnxSession,
-  runKulamboGoldenParityCheck,
-  runKulamboOnnxInference,
-} from "../../engine/kulamboOnnxEngine.ts";
+import type { KulamboOnnxHandle } from "../../engine/kulamboOnnxEngine.ts";
 import {
   buildCausalFeaturesFromTail,
   exceedanceProbFromQuantiles,
@@ -14,610 +10,420 @@ import {
   runGoldenParityCheck,
 } from "../../engine/lightgbmEngine.ts";
 import { predictRidgeBundle, runRidgeGoldenParityCheck } from "../../engine/ridgeEngine.ts";
+import type { LazyResource } from "../../hooks/useLazyResource.ts";
+import { type Prediction, useScenarioRunner } from "../../hooks/useScenarioRunner.ts";
+import { formatCases, formatPercent, formatSigned, formatWeek, weeksAhead } from "../../lib/format.ts";
+import { modelLabel, seriesClass, THRESHOLD_WINDOWS } from "../../lib/models.ts";
+import { BASELINE_SCENARIO, type Scenario, type SelectionProps } from "../../state.ts";
 import type {
   ForecasterTier,
-  KulamboOnnxMeta,
   LightGbmWinnerBundle,
-  PidsrMode,
-  Quantile5,
   RidgeLiteBundle,
   SnapshotPidsrHorizon,
 } from "../../types/data.ts";
-import { FanChart, type FanChartPoint } from "../FanChart.tsx";
+import { FanChart, type FanChartPoint } from "../charts/FanChart.tsx";
+import { Notice } from "../ui/Notice.tsx";
+import { Reveal } from "../ui/Reveal.tsx";
+import { SegmentedControl } from "../ui/SegmentedControl.tsx";
+import { TableScroll } from "../ui/Table.tsx";
 
-interface SensitivityTabProps {
-  lgbmBundle: LightGbmWinnerBundle | null;
-  lgbmLoading: boolean;
-  lgbmError: string | null;
-  onLoadLgbm: () => void;
+interface SensitivityTabProps extends SelectionProps {
+  lightgbm: LazyResource<LightGbmWinnerBundle>;
+  ridge: LazyResource<RidgeLiteBundle>;
+  onnx: LazyResource<{ handle: KulamboOnnxHandle; parity: GoldenParityReport }>;
 }
 
-interface LabState {
-  casePct: number;
-  rainPct: number;
-  tempDeltaC: number;
-  rhDeltaPct: number;
+const PARITY_TOLERANCE = 1e-4;
+
+const TIER_DETAILS: Record<ForecasterTier, { size: string; note: string }> = {
+  lightgbm: { size: "0.72 MB compressed", note: "The selected browser model, using cases and weather." },
+  ridge: { size: "32.5 KB", note: "The smallest model, using cases and weather." },
+  kulambo_tl: { size: "0.71 MB plus a 3.8 MB runtime", note: "The research neural model. It uses cases only." },
+};
+
+interface SliderSpec {
+  key: keyof Scenario;
+  label: string;
+  min: number;
+  max: number;
+  step: number;
+  unit: string;
+  spokenUnit: string;
+  isWeather: boolean;
 }
 
-const DEFAULT_LAB: LabState = { casePct: 0, rainPct: 0, tempDeltaC: 0, rhDeltaPct: 0 };
+const SLIDERS: SliderSpec[] = [
+  { key: "casePct", label: "Recent cases", min: -40, max: 80, step: 5, unit: "%", spokenUnit: "percent", isWeather: false },
+  { key: "rainPct", label: "Rainfall", min: -50, max: 100, step: 5, unit: "%", spokenUnit: "percent", isWeather: true },
+  { key: "tempDeltaC", label: "Temperature", min: -2, max: 3, step: 0.5, unit: " °C", spokenUnit: "degrees Celsius", isWeather: true },
+  { key: "rhDeltaPct", label: "Relative humidity", min: -15, max: 15, step: 1, unit: " points", spokenUnit: "points", isWeather: true },
+];
 
-async function fetchJson<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`HTTP ${res.status} fetching ${url}`);
-  return (await res.json()) as T;
+const PRESETS: Array<{ label: string; scenario: Scenario; isWeather: boolean }> = [
+  { label: "30% more cases", scenario: { ...BASELINE_SCENARIO, casePct: 30 }, isWeather: false },
+  { label: "50% more rain", scenario: { ...BASELINE_SCENARIO, rainPct: 50 }, isWeather: true },
+  { label: "1.5 °C warmer", scenario: { ...BASELINE_SCENARIO, tempDeltaC: 1.5 }, isWeather: true },
+];
+
+function sliderText(spec: SliderSpec, value: number): string {
+  return value === 0 ? "No change" : `${formatSigned(value, spec.step < 1 ? 1 : 0)}${spec.unit}`;
 }
 
-export function SensitivityTab({ lgbmBundle, lgbmLoading, lgbmError, onLoadLgbm }: SensitivityTabProps) {
+function isSameScenario(a: Scenario, b: Scenario): boolean {
+  return SLIDERS.every(({ key }) => a[key] === b[key]);
+}
+
+type TabularBundle = LightGbmWinnerBundle | RidgeLiteBundle;
+
+function featuresFor(bundle: TabularBundle, scenario: Scenario) {
+  return buildCausalFeaturesFromTail(
+    bundle.baseline_seed_tail,
+    {
+      caseMultiplier: 1 + scenario.casePct / 100,
+      rainMultiplier: 1 + scenario.rainPct / 100,
+      tempDeltaC: scenario.tempDeltaC,
+      rhDeltaPct: scenario.rhDeltaPct,
+    },
+    { caseLags: bundle.case_lags, weatherLags: bundle.weather_lags, weatherColumns: bundle.weather_columns }
+  );
+}
+
+interface EngineView {
+  resource: LazyResource<unknown>;
+  parity: GoldenParityReport | null;
+  baseline: Prediction | null;
+  scenario: Prediction | null;
+  horizons: number[];
+  thresholds: SnapshotPidsrHorizon[];
+  runError: string | null;
+}
+
+export function SensitivityTab({ lightgbm, ridge, onnx, selection, onChange }: SensitivityTabProps) {
   const capability = useMemo(() => detectDeviceCapability(), []);
-  const [tier, setTier] = useState<ForecasterTier>(() =>
-    capability.recommendedTier === "ridge" ? "ridge" : "lightgbm"
-  );
-  const [lab, setLab] = useState<LabState>(DEFAULT_LAB);
-  const [pidsrMode, setPidsrMode] = useState<PidsrMode>("std");
+  const tier = selection.labTier ?? capability.recommendedTier;
+  const { scenario, pidsrMode } = selection;
+  const [horizon, setHorizon] = useState(1);
 
-  // Lazy-loaded Ridge Lite state
-  const [ridgeBundle, setRidgeBundle] = useState<RidgeLiteBundle | null>(null);
-  const [ridgeLoading, setRidgeLoading] = useState(false);
-  const [ridgeError, setRidgeError] = useState<string | null>(null);
-  const ridgeTriedRef = useRef(false);
-
-  // Strictly opt-in lazy-loaded Kulambo-TL ONNX WASM state
-  const [onnxHandle, setOnnxHandle] = useState<KulamboOnnxHandle | null>(null);
-  const [onnxLoading, setOnnxLoading] = useState(false);
-  const [onnxError, setOnnxError] = useState<string | null>(null);
-  const [onnxParity, setOnnxParity] = useState<GoldenParityReport | null>(null);
-  const [onnxBaseline, setOnnxBaseline] = useState<{ predictionsByHorizon: Record<string, Quantile5>; latencyMs: number } | null>(null);
-  const [onnxPerturbed, setOnnxPerturbed] = useState<{ predictionsByHorizon: Record<string, Quantile5>; latencyMs: number } | null>(null);
-  const onnxTriedRef = useRef(false);
-
-  const loadRidge = useCallback(() => {
-    setRidgeLoading(true);
-    setRidgeError(null);
-    fetchJson<RidgeLiteBundle>(`${import.meta.env.BASE_URL}data/ridge_lite_bundle.json`)
-      .then((loaded) => setRidgeBundle(loaded))
-      .catch((err) => setRidgeError(err instanceof Error ? err.message : String(err)))
-      .finally(() => setRidgeLoading(false));
-  }, []);
-
-  const loadOnnx = useCallback(async () => {
-    setOnnxLoading(true);
-    setOnnxError(null);
-    try {
-      const meta = await fetchJson<KulamboOnnxMeta>(`${import.meta.env.BASE_URL}data/kulambo_tl_onnx_meta.json`);
-      const handle = await loadKulamboOnnxSession(meta, import.meta.env.BASE_URL);
-      const parity = await runKulamboGoldenParityCheck(handle, 1e-2);
-      const baseRes = await runKulamboOnnxInference(handle, 1.0);
-      setOnnxHandle(handle);
-      setOnnxParity(parity);
-      setOnnxBaseline(baseRes);
-      setOnnxPerturbed(baseRes);
-    } catch (err) {
-      setOnnxError(err instanceof Error ? err.message : String(err));
-    } finally {
-      setOnnxLoading(false);
-    }
-  }, []);
-
+  const active = { lightgbm, ridge, kulambo_tl: onnx }[tier];
+  const { status, load } = active;
   useEffect(() => {
-    if (tier === "lightgbm" && !lgbmBundle && !lgbmLoading && !lgbmError) {
-      onLoadLgbm();
-    }
-    if (tier === "ridge" && !ridgeTriedRef.current) {
-      ridgeTriedRef.current = true;
-      loadRidge();
-    }
-    if (tier === "kulambo_tl" && !onnxTriedRef.current) {
-      onnxTriedRef.current = true;
-      void loadOnnx();
-    }
-  }, [tier, lgbmBundle, lgbmLoading, lgbmError, onLoadLgbm, loadRidge, loadOnnx]);
+    if (status === "idle") load();
+  }, [status, load]);
 
-  // Run ONNX inference asynchronously when casePct changes.
-  useEffect(() => {
-    if (tier !== "kulambo_tl" || !onnxHandle) return;
-    let cancelled = false;
-    runKulamboOnnxInference(onnxHandle, 1 + lab.casePct / 100)
-      .then((res) => {
-        if (!cancelled) setOnnxPerturbed(res);
-      })
-      .catch((err) => {
-        if (!cancelled) setOnnxError(err instanceof Error ? err.message : String(err));
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [tier, onnxHandle, lab.casePct]);
-
-  // Compute LightGBM outputs synchronously when active.
-  const lgbmParity = useMemo(() => (lgbmBundle ? runGoldenParityCheck(lgbmBundle, 1e-4) : null), [lgbmBundle]);
-  const lgbmBase = useMemo(() => {
-    if (!lgbmBundle) return null;
-    const feats = buildCausalFeaturesFromTail(lgbmBundle.baseline_seed_tail, {}, {
-      caseLags: lgbmBundle.case_lags,
-      weatherLags: lgbmBundle.weather_lags,
-      weatherColumns: lgbmBundle.weather_columns,
-    });
-    return predictBundleQuantiles(lgbmBundle, feats);
-  }, [lgbmBundle]);
-  const lgbmPert = useMemo(() => {
-    if (!lgbmBundle) return null;
-    const feats = buildCausalFeaturesFromTail(
-      lgbmBundle.baseline_seed_tail,
-      {
-        caseMultiplier: 1 + lab.casePct / 100,
-        rainMultiplier: 1 + lab.rainPct / 100,
-        tempDeltaC: lab.tempDeltaC,
-        rhDeltaPct: lab.rhDeltaPct,
-      },
-      {
-        caseLags: lgbmBundle.case_lags,
-        weatherLags: lgbmBundle.weather_lags,
-        weatherColumns: lgbmBundle.weather_columns,
-      }
-    );
-    return predictBundleQuantiles(lgbmBundle, feats);
-  }, [lgbmBundle, lab]);
-
-  // Compute Ridge outputs synchronously when active.
-  const ridgeParity = useMemo(() => (ridgeBundle ? runRidgeGoldenParityCheck(ridgeBundle, 1e-4) : null), [ridgeBundle]);
-  const ridgeBase = useMemo(() => {
-    if (!ridgeBundle) return null;
-    const feats = buildCausalFeaturesFromTail(ridgeBundle.baseline_seed_tail, {}, {
-      caseLags: ridgeBundle.case_lags,
-      weatherLags: ridgeBundle.weather_lags,
-      weatherColumns: ridgeBundle.weather_columns,
-    });
-    return predictRidgeBundle(ridgeBundle, feats);
-  }, [ridgeBundle]);
-  const ridgePert = useMemo(() => {
-    if (!ridgeBundle) return null;
-    const feats = buildCausalFeaturesFromTail(
-      ridgeBundle.baseline_seed_tail,
-      {
-        caseMultiplier: 1 + lab.casePct / 100,
-        rainMultiplier: 1 + lab.rainPct / 100,
-        tempDeltaC: lab.tempDeltaC,
-        rhDeltaPct: lab.rhDeltaPct,
-      },
-      {
-        caseLags: ridgeBundle.case_lags,
-        weatherLags: ridgeBundle.weather_lags,
-        weatherColumns: ridgeBundle.weather_columns,
-      }
-    );
-    return predictRidgeBundle(ridgeBundle, feats);
-  }, [ridgeBundle, lab]);
-
-  // Unified active view model
-  let activeLoading = false;
-  let activeError: string | null = null;
-  let activeParity: GoldenParityReport | null = null;
-  let activeBase: { predictionsByHorizon: Record<string, Quantile5>; latencyMs: number } | null = null;
-  let activePert: { predictionsByHorizon: Record<string, Quantile5>; latencyMs: number } | null = null;
-  let activeHorizons: number[] = [];
-  let activeThresholds: SnapshotPidsrHorizon[] = [];
-  let activeEngineMeta = "";
-  let retryFn: () => void = onLoadLgbm;
-
-  if (tier === "lightgbm") {
-    activeLoading = lgbmLoading;
-    activeError = lgbmError;
-    activeParity = lgbmParity;
-    activeBase = lgbmBase;
-    activePert = lgbmPert;
-    activeHorizons = lgbmBundle?.horizons ?? [];
-    activeThresholds = lgbmBundle?.causal_pidsr_thresholds ?? [];
-    activeEngineMeta = "4,000 trees, 64 features (Pressure/SH imputed)";
-    retryFn = onLoadLgbm;
-  } else if (tier === "ridge") {
-    activeLoading = ridgeLoading;
-    activeError = ridgeError;
-    activeParity = ridgeParity;
-    activeBase = ridgeBase;
-    activePert = ridgePert;
-    activeHorizons = ridgeBundle?.horizons ?? [];
-    activeThresholds = ridgeBundle?.causal_pidsr_thresholds ?? [];
-    activeEngineMeta = "20 features, linear L2 alpha=10.0 (32.5 KB)";
-    retryFn = loadRidge;
-  } else {
-    activeLoading = onnxLoading;
-    activeError = onnxError;
-    activeParity = onnxParity;
-    activeBase = onnxBaseline;
-    activePert = onnxPerturbed;
-    activeHorizons = onnxHandle?.meta.horizons ?? [];
-    activeThresholds = onnxHandle?.meta.causal_pidsr_thresholds ?? [];
-    activeEngineMeta = "seed42 ONNX opset-17, 4-ch dynamics-only (WASM)";
-    retryFn = () => {
-      void loadOnnx();
-    };
-  }
-
-  const weatherDisabled = tier === "kulambo_tl";
-
-  const thresholdMap = new Map(
-    activeThresholds.map((t) => [
-      t.horizon,
-      pidsrMode === "std" ? t.pidsr_standard_5yr : t.pidsr_covid_excl_2020_2021,
-    ])
+  const lgbmBundle = tier === "lightgbm" ? lightgbm.data : null;
+  const lgbmParity = useMemo(() => lgbmBundle && runGoldenParityCheck(lgbmBundle, PARITY_TOLERANCE), [lgbmBundle]);
+  const lgbmBaseline = useMemo(
+    () => lgbmBundle && predictBundleQuantiles(lgbmBundle, featuresFor(lgbmBundle, BASELINE_SCENARIO)),
+    [lgbmBundle]
   );
+  const lgbmScenario = useMemo(
+    () => lgbmBundle && predictBundleQuantiles(lgbmBundle, featuresFor(lgbmBundle, scenario)),
+    [lgbmBundle, scenario]
+  );
+  const ridgeBundle = tier === "ridge" ? ridge.data : null;
+  const ridgeParity = useMemo(() => ridgeBundle && runRidgeGoldenParityCheck(ridgeBundle, PARITY_TOLERANCE), [ridgeBundle]);
+  const ridgeBaseline = useMemo(
+    () => ridgeBundle && predictRidgeBundle(ridgeBundle, featuresFor(ridgeBundle, BASELINE_SCENARIO)),
+    [ridgeBundle]
+  );
+  const ridgeScenario = useMemo(
+    () => ridgeBundle && predictRidgeBundle(ridgeBundle, featuresFor(ridgeBundle, scenario)),
+    [ridgeBundle, scenario]
+  );
+  const onnxHandle = tier === "kulambo_tl" ? (onnx.data?.handle ?? null) : null;
+  const onnxRun = useScenarioRunner(onnxHandle, 1 + scenario.casePct / 100);
 
-  const chartPoints: FanChartPoint[] = activeBase && activePert
-    ? activeHorizons.map((h) => {
-        const hKey = String(h);
-        const pq = activePert!.predictionsByHorizon[hKey];
-        const bq = activeBase!.predictionsByHorizon[hKey];
-        const thrMeta = activeThresholds.find((t) => t.horizon === h);
-        const thr = thresholdMap.get(h);
-        return {
-          label: thrMeta ? `2026 W${String(thrMeta.target_wn).padStart(2, "0")}` : `h=${h}`,
-          sublabel: `h=${h}`,
-          q05: pq[0],
-          q10: pq[1],
-          q50: pq[2],
-          q90: pq[3],
-          q95: pq[4],
-          baselineQ50: bq[2],
-          alertThreshold: thr?.alert_threshold,
-          epidemicThreshold: thr?.epidemic_threshold,
-        };
-      })
-    : [];
+  const engines: Record<ForecasterTier, EngineView> = {
+    lightgbm: {
+      resource: lightgbm,
+      parity: lgbmParity,
+      baseline: lgbmBaseline,
+      scenario: lgbmScenario,
+      horizons: lgbmBundle?.horizons ?? [],
+      thresholds: lgbmBundle?.causal_pidsr_thresholds ?? [],
+      runError: null,
+    },
+    ridge: {
+      resource: ridge,
+      parity: ridgeParity,
+      baseline: ridgeBaseline,
+      scenario: ridgeScenario,
+      horizons: ridgeBundle?.horizons ?? [],
+      thresholds: ridgeBundle?.causal_pidsr_thresholds ?? [],
+      runError: null,
+    },
+    kulambo_tl: {
+      resource: onnx,
+      parity: onnx.data?.parity ?? null,
+      baseline: onnxRun.baseline,
+      scenario: onnxRun.scenario,
+      horizons: onnxHandle?.meta.horizons ?? [],
+      thresholds: onnxHandle?.meta.causal_pidsr_thresholds ?? [],
+      runError: onnxRun.error,
+    },
+  };
+  const engine = engines[tier];
+  const loadError = engine.resource.error ?? engine.runError;
+  const usesWeather = tier !== "kulambo_tl";
+  const isBaseline = isSameScenario(scenario, BASELINE_SCENARIO);
+  const label = modelLabel(tier);
+
+  const rows =
+    engine.baseline && engine.scenario
+      ? engine.horizons.map((h) => {
+          const meta = engine.thresholds.find((t) => t.horizon === h);
+          const window = pidsrMode === "std" ? meta?.pidsr_standard_5yr : meta?.pidsr_covid_excl_2020_2021;
+          return {
+            horizon: h,
+            week: meta?.target_wn ?? h,
+            year: meta?.target_yr ?? 2026,
+            baseline: engine.baseline!.predictionsByHorizon[String(h)],
+            scenario: engine.scenario!.predictionsByHorizon[String(h)],
+            alert: window?.alert_threshold,
+            epidemic: window?.epidemic_threshold,
+          };
+        })
+      : [];
+  const selected = rows.find((row) => row.horizon === horizon) ?? rows[0];
+
+  const points: FanChartPoint[] = rows.map((row) => ({
+    id: String(row.horizon),
+    label: formatWeek(row.week),
+    year: row.year,
+    description: `${row.year} ${formatWeek(row.week)}, ${weeksAhead(row.horizon)}`,
+    forecast: row.scenario,
+    baseline: row.baseline[2],
+    alert: row.alert,
+    epidemic: row.epidemic,
+  }));
 
   return (
     <section aria-labelledby="lab-heading">
-      <div className="section-header">
-        <div className="section-title-group">
-          <span className="status-badge amber">OBSERVATIONAL SENSITIVITY LAB · NOT CAUSAL</span>
-          <h1 id="lab-heading" className="page-title">
-            In-browser multi-tier covariate sensitivity lab
-          </h1>
-          <p className="page-subtitle">
-            Runs all three local forecasters directly inside your browser (no backend, no API calls), gated by your
-            device capability profile.
-          </p>
-        </div>
-      </div>
-
-      <div className="card" style={{ marginBottom: 16 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
-          <div>
-            <h2 className="card-title" style={{ marginBottom: 2 }}>
-              Device capability &amp; local forecaster tier
-            </h2>
-            <div style={{ fontSize: "var(--text-sm)", color: "var(--ink-muted)" }}>{capability.summary}</div>
-          </div>
-          <span className="status-badge teal" style={{ marginBottom: 0 }}>
-            Recommended: {capability.recommendedTier === "ridge" ? "Lite (Ridge)" : "Standard (LightGBM)"}
-          </span>
-        </div>
-
-        <div className="tier-grid" role="group" aria-label="Local forecaster tier">
-          <button
-            type="button"
-            className={`tier-btn ${tier === "ridge" ? "active" : ""}`}
-            onClick={() => setTier("ridge")}
-          >
-            <div className="tier-title">Lite: Ridge@retrospective_zero</div>
-            <div className="tier-meta tabular">32.5 KB JSON · lag-resilient linear fallback</div>
-          </button>
-          <button
-            type="button"
-            className={`tier-btn ${tier === "lightgbm" ? "active" : ""}`}
-            onClick={() => setTier("lightgbm")}
-          >
-            <div className="tier-title">Standard Winner: LightGBM</div>
-            <div className="tier-meta tabular">0.72 MB gz · default binding holdout winner</div>
-          </button>
-          <button
-            type="button"
-            className={`tier-btn ${tier === "kulambo_tl" ? "active" : ""}`}
-            disabled={!capability.canRunOnnx}
-            onClick={() => setTier("kulambo_tl")}
-          >
-            <div className="tier-title">Research Neural: Kulambo-TL ONNX</div>
-            <div className="tier-meta tabular">
-              {capability.canRunOnnx
-                ? "0.71 MB + WASM runtime · opt-in 4-ch seed42"
-                : "Unavailable (WebAssembly missing)"}
-            </div>
-          </button>
-        </div>
-
-        {capability.probe.saveData && tier === "kulambo_tl" && (
-          <div className="callout amber" style={{ marginTop: 10 }}>
-            <strong>Save-Data warning:</strong> Your browser reports Save-Data enabled. Loading the ONNX WASM runtime
-            transfers extra bytes; Lite (`Ridge`, 32.5 KB) is recommended on constrained connections.
-          </div>
-        )}
-
-        <p style={{ margin: "10px 0 0", fontSize: "var(--text-sm)", color: "var(--ink-muted)" }}>
-          {capability.offlineModelsNote}
+      <div className="view-header">
+        <h1 id="lab-heading">
+          Test how the forecast reacts <span className="serif">to its inputs</span>
+        </h1>
+        <p>
+          Change the last weeks of data the model saw and compare the result with the archived forecast. These are
+          invented scenarios, not history.
         </p>
       </div>
 
-      <div className="callout crimson" style={{ marginBottom: 16 }}>
-        <strong>Observational sensitivity only (NOT causal effects):</strong> Perturbing recent case counts, rainfall,
-        temperature, or humidity measures how a non-causal forecaster responds to shifted input covariates. Do{" "}
-        <strong>not</strong> interpret these deltas as fogging, cleanup, vaccination, or policy intervention effects.
-      </div>
+      <Notice tone="info" title="This shows how the model behaves, not what causes dengue">
+        <p>
+          A lower number after changing rain or cases does not mean that fogging, cleanup, or any other action would
+          lower real cases.
+        </p>
+      </Notice>
 
-      {activeLoading && (
-        <div className="card">
-          <p style={{ margin: 0, color: "var(--ink-muted)" }}>
-            Lazy-loading {tier === "ridge" ? "Ridge Lite bundle (32.5 KB)" : tier === "lightgbm" ? "LightGBM winner bundle (~0.72 MB gz)" : "Kulambo-TL ONNX model & WASM runtime"}...
-          </p>
-        </div>
-      )}
+      <div className="stage lab">
+        <div className="summary panel">
+          <fieldset className="tier-list">
+            <legend>Model</legend>
+            {(["lightgbm", "ridge", "kulambo_tl"] as const).map((key) => {
+              const unavailable = key === "kulambo_tl" && !capability.canRunOnnx;
+              return (
+                <label key={key} className="tier">
+                  <input
+                    type="radio"
+                    name="lab-model"
+                    checked={tier === key}
+                    disabled={unavailable}
+                    onChange={() => onChange({ labTier: key })}
+                  />
+                  <span>
+                    <strong>{modelLabel(key)}</strong> {TIER_DETAILS[key].size}
+                    <span className="tier-note">
+                      {unavailable ? "Unavailable: this browser has no WebAssembly." : TIER_DETAILS[key].note}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+          <p className="hint">{capability.summary}</p>
+          <Reveal show={capability.probe.saveData && tier === "kulambo_tl"}>
+            <Notice tone="warn" title="Data saver is on">
+              <p>Kulambo-TL downloads about 4.5 MB. Ridge needs 32.5 KB.</p>
+            </Notice>
+          </Reveal>
 
-      {!activeLoading && (activeError || !activeBase || !activePert || !activeParity) && (
-        <div className="callout crimson">
-          <strong>Unable to load {tier} engine:</strong> {activeError ?? "Not initialized."}
-          <div style={{ marginTop: 10 }}>
-            <button type="button" className="action-btn" onClick={retryFn}>
-              Retry load
+          <div className="scenario-head">
+            <h2>Scenario</h2>
+            <button
+              type="button"
+              className="button"
+              disabled={isBaseline}
+              onClick={() => onChange({ scenario: BASELINE_SCENARIO })}
+            >
+              <RotateCcw size={16} aria-hidden="true" />
+              Reset
             </button>
           </div>
+          {selected && !loadError && (
+            <p className="lab-result" role="status">
+              <span className="figure-value">
+                {formatCases(selected.scenario[2])} <small>cases</small>
+              </span>{" "}
+              {weeksAhead(selected.horizon)} in this scenario,{" "}
+              {isBaseline
+                ? "the same as the archived data because nothing has changed"
+                : `${formatSigned(selected.scenario[2] - selected.baseline[2])} against the unchanged forecast`}
+              .
+            </p>
+          )}
+          {SLIDERS.map((spec) => {
+            const disabled = spec.isWeather && !usesWeather;
+            const value = scenario[spec.key];
+            return (
+              <div key={spec.key} className="slider" data-disabled={disabled ? "" : undefined}>
+                <div className="scrubber-head">
+                  <label htmlFor={`lab-${spec.key}`}>{spec.label}</label>
+                  <output htmlFor={`lab-${spec.key}`}>{disabled ? "Not used" : sliderText(spec, value)}</output>
+                </div>
+                <input
+                  id={`lab-${spec.key}`}
+                  type="range"
+                  min={spec.min}
+                  max={spec.max}
+                  step={spec.step}
+                  value={value}
+                  disabled={disabled}
+                  aria-valuetext={value === 0 ? "No change" : `${value > 0 ? "plus" : "minus"} ${Math.abs(value)} ${spec.spokenUnit}`}
+                  onChange={(event) => onChange({ scenario: { ...scenario, [spec.key]: Number(event.target.value) } })}
+                />
+              </div>
+            );
+          })}
+          <div className="button-row" role="group" aria-label="Example scenarios">
+            {PRESETS.map((preset) => (
+              <button
+                key={preset.label}
+                type="button"
+                className="button"
+                disabled={preset.isWeather && !usesWeather}
+                aria-pressed={isSameScenario(scenario, preset.scenario)}
+                onClick={() => onChange({ scenario: preset.scenario })}
+              >
+                {preset.label}
+              </button>
+            ))}
+          </div>
         </div>
-      )}
 
-      {!activeLoading && activeBase && activePert && activeParity && (
-        <>
-          <div className="kpi-grid">
-            <div className="kpi-card">
-              <div className="kpi-label">Golden parity self-check</div>
-              <div className="kpi-value" style={{ color: activeParity.passed ? "var(--teal)" : "var(--epi-ink)" }}>
-                {activeParity.passed ? "PASS" : "FAIL"}
+        <div className="stage-main panel">
+          {loadError ? (
+            <Notice tone="bad" title={`${label} could not be loaded`} role="alert">
+              <p>{loadError}</p>
+              <div className="button-row">
+                {engine.resource.error && (
+                  <button type="button" className="button" onClick={load}>
+                    Try again
+                  </button>
+                )}
+                {tier !== "ridge" && (
+                  <button type="button" className="button" onClick={() => onChange({ labTier: "ridge" })}>
+                    Use Ridge instead
+                  </button>
+                )}
               </div>
-              <div className="kpi-sub tabular">
-                max_abs_diff: {activeParity.maxAbsDiff.toExponential(2)} (&lt; {activeParity.atol}, {activeParity.totalChecks} checks)
+            </Notice>
+          ) : !selected || !engine.parity ? (
+            <p className="empty chart-placeholder" role="status">
+              Loading {label} ({TIER_DETAILS[tier].size})
+            </p>
+          ) : (
+            <>
+              {!engine.parity.passed && (
+                <Notice tone="bad" title="This model failed its self-check" role="alert">
+                  <p>Its results in this browser do not match the reference results, so do not rely on them.</p>
+                </Notice>
+              )}
+              <div className="toolbar">
+                <SegmentedControl
+                  label="Weeks ahead"
+                  options={rows.map((row) => ({
+                    value: row.horizon,
+                    label: String(row.horizon),
+                    ariaLabel: weeksAhead(row.horizon),
+                  }))}
+                  value={selected.horizon}
+                  onChange={setHorizon}
+                />
+                <SegmentedControl
+                  label="Alert levels based on"
+                  options={THRESHOLD_WINDOWS}
+                  value={pidsrMode}
+                  onChange={(value) => onChange({ pidsrMode: value })}
+                />
               </div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-label">Client inference latency</div>
-              <div className="kpi-value tabular">{activePert.latencyMs.toFixed(2)} ms</div>
-              <div className="kpi-sub tabular">All 8 horizons x 5 quantiles in browser</div>
-            </div>
-            <div className="kpi-card">
-              <div className="kpi-label">Active engine</div>
-              <div className="kpi-value">{tier === "kulambo_tl" ? "Kulambo-TL" : tier === "ridge" ? "Ridge Lite" : "LightGBM"}</div>
-              <div className="kpi-sub tabular">{activeEngineMeta}</div>
-            </div>
-          </div>
-
-          <div className="lab-grid">
-            <div className="card lab-controls">
-              <h2 className="card-title">
-                {weatherDisabled ? "Perturb 26-week case sequence" : "Perturb 2025 W45-W52 seed tail"}
-              </h2>
-              <p className="card-caption">
-                {weatherDisabled
-                  ? "Kulambo-TL is a dynamics-only 4-channel model (log1p_cases, sin_wn, cos_wn, period_dur_norm); weather sliders apply to LightGBM and Ridge tiers."
-                  : "Pressure/SH remain imputed from training fold medians per horizon when null in WN 40-52."}
+              <FanChart
+                points={points}
+                ariaLabel={`${label} scenario forecast compared with the forecast from unchanged data, eight weeks. Exact values are in the table below.`}
+                seriesClassName={seriesClass(tier)}
+                medianLabel="Scenario median"
+                baselineLabel="Unchanged data"
+                selectedIndex={rows.indexOf(selected)}
+                onSelect={(index) => setHorizon(rows[index].horizon)}
+              />
+              <p className="hint">
+                Self-check {engine.parity.passed ? "passed" : "failed"}: {engine.parity.totalChecks} reference values,
+                largest difference {engine.parity.maxAbsDiff.toExponential(2)}. Last run took{" "}
+                {engine.scenario!.latencyMs.toFixed(2)} ms on this device.
               </p>
+            </>
+          )}
+        </div>
+      </div>
 
-              <div className="slider-field">
-                <div className="slider-header">
-                  <label htmlFor="slider-cases" className="slider-label">
-                    Recent case trajectory
-                  </label>
-                  <span className="slider-val">
-                    {lab.casePct >= 0 ? "+" : ""}
-                    {lab.casePct}%
-                  </span>
-                </div>
-                <input
-                  id="slider-cases"
-                  type="range"
-                  className="range-input"
-                  min={-40}
-                  max={80}
-                  step={5}
-                  value={lab.casePct}
-                  onChange={(e) => setLab((prev) => ({ ...prev, casePct: Number(e.target.value) }))}
-                />
-              </div>
-
-              <div className="slider-field" style={{ opacity: weatherDisabled ? 0.5 : 1 }}>
-                <div className="slider-header">
-                  <label htmlFor="slider-rain" className="slider-label">
-                    Rainfall (RF_NASA)
-                  </label>
-                  <span className="slider-val">
-                    {lab.rainPct >= 0 ? "+" : ""}
-                    {lab.rainPct}%
-                  </span>
-                </div>
-                <input
-                  id="slider-rain"
-                  type="range"
-                  className="range-input"
-                  disabled={weatherDisabled}
-                  min={-50}
-                  max={100}
-                  step={5}
-                  value={lab.rainPct}
-                  onChange={(e) => setLab((prev) => ({ ...prev, rainPct: Number(e.target.value) }))}
-                />
-              </div>
-
-              <div className="slider-field" style={{ opacity: weatherDisabled ? 0.5 : 1 }}>
-                <div className="slider-header">
-                  <label htmlFor="slider-temp" className="slider-label">
-                    Temperature (Temp / Max / Min)
-                  </label>
-                  <span className="slider-val">
-                    {lab.tempDeltaC >= 0 ? "+" : ""}
-                    {lab.tempDeltaC.toFixed(1)} °C
-                  </span>
-                </div>
-                <input
-                  id="slider-temp"
-                  type="range"
-                  className="range-input"
-                  disabled={weatherDisabled}
-                  min={-2}
-                  max={3}
-                  step={0.5}
-                  value={lab.tempDeltaC}
-                  onChange={(e) => setLab((prev) => ({ ...prev, tempDeltaC: Number(e.target.value) }))}
-                />
-              </div>
-
-              <div className="slider-field" style={{ opacity: weatherDisabled ? 0.5 : 1 }}>
-                <div className="slider-header">
-                  <label htmlFor="slider-rh" className="slider-label">
-                    Relative humidity (RH)
-                  </label>
-                  <span className="slider-val">
-                    {lab.rhDeltaPct >= 0 ? "+" : ""}
-                    {lab.rhDeltaPct}%
-                  </span>
-                </div>
-                <input
-                  id="slider-rh"
-                  type="range"
-                  className="range-input"
-                  disabled={weatherDisabled}
-                  min={-15}
-                  max={15}
-                  step={1}
-                  value={lab.rhDeltaPct}
-                  onChange={(e) => setLab((prev) => ({ ...prev, rhDeltaPct: Number(e.target.value) }))}
-                />
-              </div>
-
-              <div style={{ fontSize: "var(--text-sm)", fontWeight: 600, marginTop: 14 }}>Presets</div>
-              <div className="preset-row">
-                <button type="button" className="action-btn" onClick={() => setLab(DEFAULT_LAB)}>
-                  Baseline 2025 W52
-                </button>
-                <button
-                  type="button"
-                  className="action-btn"
-                  onClick={() => setLab({ casePct: 30, rainPct: 0, tempDeltaC: 0, rhDeltaPct: 0 })}
-                >
-                  +30% Surge
-                </button>
-                <button
-                  type="button"
-                  className="action-btn"
-                  disabled={weatherDisabled}
-                  onClick={() => setLab({ casePct: 0, rainPct: 50, tempDeltaC: 0, rhDeltaPct: 0 })}
-                >
-                  Heavy Monsoon +50% Rain
-                </button>
-                <button
-                  type="button"
-                  className="action-btn"
-                  disabled={weatherDisabled}
-                  onClick={() => setLab({ casePct: 0, rainPct: 0, tempDeltaC: 1.5, rhDeltaPct: 0 })}
-                >
-                  Warm Spell +1.5°C
-                </button>
-                <button type="button" className="action-btn" onClick={() => setLab(DEFAULT_LAB)}>
-                  Reset
-                </button>
-              </div>
-            </div>
-
-            <div className="lab-main">
-              <div className="card">
-                <div className="controls-bar" style={{ justifyContent: "space-between" }}>
-                  <div>
-                    <h2 className="card-title" style={{ marginBottom: 0 }}>
-                      Baseline vs. perturbed 8-week fan
-                    </h2>
-                  </div>
-                  <div className="segmented" role="group" aria-label="PIDSR threshold window">
-                    <button
-                      type="button"
-                      className={`pill-btn ${pidsrMode === "std" ? "active" : ""}`}
-                      onClick={() => setPidsrMode("std")}
-                    >
-                      Standard 5-yr
-                    </button>
-                    <button
-                      type="button"
-                      className={`pill-btn ${pidsrMode === "covid_excl" ? "active" : ""}`}
-                      onClick={() => setPidsrMode("covid_excl")}
-                    >
-                      Excl. 2020-2021
-                    </button>
-                  </div>
-                </div>
-
-                <FanChart
-                  points={chartPoints}
-                  ariaLabel={`Baseline versus perturbed ${tier} 8-week dengue forecast fan chart`}
-                  showBaselineQ50
-                  baselineLabel="Baseline q50"
-                  medianLabel="Perturbed q50"
-                />
-              </div>
-
-              <div className="card stack-gap">
-                <h2 className="card-title">Delta table (h = 1-8)</h2>
-                <div className="table-scroll">
-                  <table className="data-table">
-                    <thead>
-                      <tr>
-                        <th>Horizon</th>
-                        <th className="num">Baseline q50</th>
-                        <th className="num">Perturbed q50</th>
-                        <th className="num">Delta q50</th>
-                        <th className="num">Perturbed 90% PI</th>
-                        <th className="num">P(&gt; Alert)</th>
-                        <th className="num">P(&gt; Epidemic)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {activeHorizons.map((h) => {
-                        const hKey = String(h);
-                        const bq = activeBase!.predictionsByHorizon[hKey];
-                        const pq = activePert!.predictionsByHorizon[hKey];
-                        const delta = pq[2] - bq[2];
-                        const thr = thresholdMap.get(h);
-                        const pAlert = thr ? exceedanceProbFromQuantiles(pq, thr.alert_threshold) : 0;
-                        const pEpi = thr ? exceedanceProbFromQuantiles(pq, thr.epidemic_threshold) : 0;
-                        return (
-                          <tr key={h}>
-                            <td>
-                              <strong>h = {h}</strong>
-                            </td>
-                            <td className="num">{bq[2].toFixed(1)}</td>
-                            <td className="num">
-                              <strong>{pq[2].toFixed(1)}</strong>
-                            </td>
-                            <td
-                              className="num"
-                              style={{
-                                color:
-                                  Math.abs(delta) < 0.05
-                                    ? "var(--ink-muted)"
-                                    : delta > 0
-                                      ? "var(--alert-ink)"
-                                      : "var(--teal)",
-                              }}
-                            >
-                              {delta >= 0 ? "+" : ""}
-                              {delta.toFixed(1)}
-                            </td>
-                            <td className="num">
-                              {pq[0].toFixed(1)}-{pq[4].toFixed(1)}
-                            </td>
-                            <td className="num">{(pAlert * 100).toFixed(1)}%</td>
-                            <td className="num">{(pEpi * 100).toFixed(1)}%</td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              </div>
-            </div>
-          </div>
-        </>
+      {rows.length > 0 && !loadError && (
+        <section className="block panel" aria-labelledby="lab-table-heading">
+          <h2 id="lab-table-heading">Scenario against unchanged data</h2>
+          <TableScroll label="Scenario comparison table">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Week</th>
+                  <th scope="col" className="num">Unchanged median</th>
+                  <th scope="col" className="num">Scenario median</th>
+                  <th scope="col" className="num">Difference</th>
+                  <th scope="col" className="num">Scenario 90% range</th>
+                  <th scope="col" className="num">Chance above alert level</th>
+                  <th scope="col" className="num">Chance above epidemic level</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.horizon} data-selected={row === selected ? "" : undefined}>
+                    <th scope="row">
+                      {row.year} {formatWeek(row.week)}
+                    </th>
+                    <td className="num">{formatCases(row.baseline[2])}</td>
+                    <td className="num strong">{formatCases(row.scenario[2])}</td>
+                    <td className="num">{formatSigned(row.scenario[2] - row.baseline[2])}</td>
+                    <td className="num">
+                      {formatCases(row.scenario[0])} to {formatCases(row.scenario[4])}
+                    </td>
+                    <td className="num">
+                      {row.alert === undefined ? "n/a" : formatPercent(exceedanceProbFromQuantiles(row.scenario, row.alert))}
+                    </td>
+                    <td className="num">
+                      {row.epidemic === undefined
+                        ? "n/a"
+                        : formatPercent(exceedanceProbFromQuantiles(row.scenario, row.epidemic))}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+          <p className="block-note">
+            {usesWeather
+              ? "The scenario changes the last eight weeks of input, 2025 W45 to W52. Missing pressure and humidity readings are filled with training medians."
+              : "Kulambo-TL reads 26 weeks of cases and no weather, so the weather controls do not apply."}{" "}
+            {capability.offlineModelsNote}
+          </p>
+        </section>
       )}
     </section>
   );

@@ -189,6 +189,19 @@ export interface LeaderboardRow {
   epi_fa_per_yr_covid_excl: number;
 }
 
+/** One entry as recorded in the selection gate, which carries fewer fields than a leaderboard row. */
+export interface SelectionEntry {
+  entry_key: string;
+  model: string;
+  regime: string;
+  is_browser_deployable: boolean;
+  wis_h1_4: number;
+  cov80_h1_4: number;
+  cov90_h1_4: number;
+  false_alarms_per_year_std: number;
+  false_alarms_per_year_covid_excl: number;
+}
+
 export interface OutbreakMeanSummary {
   episode_recall: number;
   useful_lead_recall_ge_min: number;
@@ -206,6 +219,8 @@ export interface ScorecardResultEntry {
     wis: number;
     cov80: number;
     cov90: number;
+    /** 80% coverage over the quarter of forecasts with the highest observed counts. */
+    cov80_top_quartile: number;
     mae: number;
     rmse: number;
     wape: number;
@@ -272,9 +287,9 @@ export interface HoldoutScorecard {
   pairwise_comparisons_kulambo_tl_d0: Record<string, PairwiseComparison>;
   winner_selection: {
     deployment_winner: DeploymentWinner;
-    candidate: LeaderboardRow;
-    best_deployable_local_baseline: LeaderboardRow;
-    best_overall_baseline: LeaderboardRow & { audit_note?: string };
+    candidate: SelectionEntry;
+    best_deployable_local_baseline: SelectionEntry;
+    best_overall_baseline: SelectionEntry & { audit_note?: string };
     gate_vs_best_deployable_local: {
       wis_reduction_pct: number;
       ci95_excludes_zero: boolean;

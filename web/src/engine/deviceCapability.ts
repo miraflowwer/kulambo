@@ -18,7 +18,7 @@ export interface DeviceCapabilityReport {
 }
 
 const OFFLINE_NOTE =
-  "Chronos-2 (~120M), Nanbeige4.3-3B, Muse-Glimmer-1.5-30B, and Qwen4-35B-A3B exceed static browser memory/transfer budgets and remain offline research benchmarks only.";
+  "Chronos-2 and the language models are too large to run in a browser. Their results were computed offline.";
 
 /** Pure classifier so device tier selection is deterministic and unit-testable. */
 export function classifyDeviceCapability(probe: DeviceProbeInput): DeviceCapabilityReport {
@@ -38,7 +38,7 @@ export function classifyDeviceCapability(probe: DeviceProbeInput): DeviceCapabil
       recommendedTier: "ridge",
       canRunOnnx,
       probe,
-      summary: `Recommended Lite tier (Ridge, 32.5 KB): ${reasons.join(", ")}.`,
+      summary: `Recommended for this device: Ridge, the smallest model (32.5 KB). Reason: ${reasons.join(", ")}.`,
       offlineModelsNote: OFFLINE_NOTE,
     };
   }
@@ -48,8 +48,8 @@ export function classifyDeviceCapability(probe: DeviceProbeInput): DeviceCapabil
     canRunOnnx,
     probe,
     summary: probe.hasWasm
-      ? "Recommended Standard Winner (LightGBM, 0.72 MB gz). Optional Research Neural ONNX (0.71 MB + WASM) is available."
-      : "Recommended Standard Winner (LightGBM, 0.72 MB gz). WebAssembly unavailable; ONNX tier disabled.",
+      ? "Recommended for this device: LightGBM, the selected browser model (0.72 MB compressed)."
+      : "Recommended for this device: LightGBM, the selected browser model (0.72 MB compressed). Kulambo-TL needs WebAssembly, which is unavailable here.",
     offlineModelsNote: OFFLINE_NOTE,
   };
 }

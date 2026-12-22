@@ -1,314 +1,252 @@
 import { useMemo, useState } from "react";
-import type { HoldoutScorecard } from "../../types/data.ts";
-import { DelayChart, type DelaySeries } from "../DelayChart.tsx";
-
-interface BenchmarkTabProps {
-  scorecard: HoldoutScorecard;
-}
+import { formatDate, formatPercent, formatSigned } from "../../lib/format.ts";
+import { CHRONOS_NOTE, modelLabel, regimeLabel, SELECTED_ENTRY_KEY, seriesClass } from "../../lib/models.ts";
+import type { HoldoutScorecard, LeaderboardRow } from "../../types/data.ts";
+import { BarList } from "../charts/BarList.tsx";
+import { DelayChart, type DelaySeries } from "../charts/DelayChart.tsx";
+import { Notice } from "../ui/Notice.tsx";
+import { SortHeader, TableScroll } from "../ui/Table.tsx";
 
 type SortKey = "wis_h1_4" | "wis_h5_8" | "cov80_h1_4" | "cov90_h1_4" | "mase_h1_4" | "epi_fa_per_yr_std";
 
-const MODEL_SERIES_CONFIG: Array<{
-  id: string;
-  label: string;
-  color: string;
-  dashed?: boolean;
-  regimes: [string, string, string];
-}> = [
-  {
-    id: "chronos2",
-    label: "Chronos-2*",
-    color: "#374151",
-    dashed: true,
-    regimes: ["holdout_delay_0", "holdout_delay_1", "holdout_delay_2"],
-  },
-  {
-    id: "lightgbm",
-    label: "LightGBM (weather)",
-    color: "#0f5c5c",
-    regimes: ["retrospective_zero", "min_realistic", "conservative_lgu"],
-  },
-  {
-    id: "ridge",
-    label: "Ridge (weather)",
-    color: "#2563eb",
-    regimes: ["retrospective_zero", "min_realistic", "conservative_lgu"],
-  },
-  {
-    id: "xgboost",
-    label: "XGBoost (weather)",
-    color: "#b45309",
-    regimes: ["retrospective_zero", "min_realistic", "conservative_lgu"],
-  },
-  {
-    id: "kulambo_tl",
-    label: "Kulambo-TL",
-    color: "#7c3aed",
-    regimes: ["holdout_delay_0", "holdout_delay_1", "holdout_delay_2"],
-  },
-  {
-    id: "bilstm",
-    label: "BiLSTM",
-    color: "#b91c1c",
-    regimes: ["holdout_delay_0", "holdout_delay_1", "holdout_delay_2"],
-  },
-  {
-    id: "ets",
-    label: "ETS",
-    color: "#4b5563",
-    regimes: ["holdout_delay_0", "holdout_delay_1", "holdout_delay_2"],
-  },
-  {
-    id: "seasonal_naive",
-    label: "SeasonalNaive52",
-    color: "#9ca3af",
-    dashed: true,
-    regimes: ["holdout_delay_0", "holdout_delay_1", "holdout_delay_2"],
-  },
+const HIGHER_FIRST: ReadonlySet<SortKey> = new Set(["cov80_h1_4", "cov90_h1_4"]);
+const WEATHER_REGIMES = ["retrospective_zero", "min_realistic", "conservative_lgu"] as const;
+const CASES_ONLY_REGIMES = ["holdout_delay_0", "holdout_delay_1", "holdout_delay_2"] as const;
+const DELAY_MODELS = [
+  { id: "seasonal_naive", regimes: CASES_ONLY_REGIMES },
+  { id: "kulambo_tl", regimes: CASES_ONLY_REGIMES },
+  { id: "lightgbm", regimes: WEATHER_REGIMES },
+  { id: "ridge", regimes: WEATHER_REGIMES },
+  { id: "chronos2", regimes: CASES_ONLY_REGIMES },
 ];
 
-export function BenchmarkTab({ scorecard }: BenchmarkTabProps) {
+function entryName(row: LeaderboardRow): string {
+  return modelLabel(row.model);
+}
+
+function barClass(row: LeaderboardRow): string {
+  return row.entry_key === SELECTED_ENTRY_KEY || row.model === "kulambo_tl" ? seriesClass(row.model) : "series-other";
+}
+
+export function BenchmarkTab({ scorecard }: { scorecard: HoldoutScorecard }) {
   const [sortKey, setSortKey] = useState<SortKey>("wis_h1_4");
-  const [sortAsc, setSortAsc] = useState<boolean>(true);
-  const [showNaiveOnDelay, setShowNaiveOnDelay] = useState<boolean>(false);
+  const [ascending, setAscending] = useState(true);
+  const entries = scorecard.primary_delay0_leaderboard;
 
-  const sortedRows = useMemo(() => {
-    const copy = [...scorecard.primary_delay0_leaderboard];
-    copy.sort((a, b) => {
-      const diff = a[sortKey] - b[sortKey];
-      return sortAsc ? diff : -diff;
-    });
-    return copy;
-  }, [scorecard.primary_delay0_leaderboard, sortKey, sortAsc]);
-
+  const sortedRows = useMemo(
+    () => [...entries].sort((a, b) => (a[sortKey] - b[sortKey]) * (ascending ? 1 : -1)),
+    [entries, sortKey, ascending]
+  );
   const handleSort = (key: SortKey) => {
-    if (sortKey === key) {
-      setSortAsc((prev) => !prev);
-    } else {
-      setSortKey(key);
-      setSortAsc(key === "wis_h1_4" || key === "wis_h5_8" || key === "mase_h1_4" || key === "epi_fa_per_yr_std");
-    }
+    setAscending(key === sortKey ? !ascending : !HIGHER_FIRST.has(key));
+    setSortKey(key);
   };
 
-  const delaySeries: DelaySeries[] = useMemo(() => {
-    const out: DelaySeries[] = [];
-    for (const cfg of MODEL_SERIES_CONFIG) {
-      if (cfg.id === "seasonal_naive" && !showNaiveOnDelay) continue;
-      const modelRes = scorecard.results[cfg.id];
-      if (!modelRes) continue;
-      const v0 = modelRes[cfg.regimes[0]]?.h1_4.wis;
-      const v1 = modelRes[cfg.regimes[1]]?.h1_4.wis;
-      const v2 = modelRes[cfg.regimes[2]]?.h1_4.wis;
-      if (v0 === undefined || v1 === undefined || v2 === undefined) continue;
-      out.push({
-        id: cfg.id,
-        label: cfg.label,
-        color: cfg.color,
-        dashed: cfg.dashed,
-        values: [v0, v1, v2],
-      });
-    }
-    return out;
-  }, [scorecard.results, showNaiveOnDelay]);
+  const maxWis = Math.max(...entries.map((row) => row.wis_h1_4));
+  const barsFor = (deployable: boolean) =>
+    entries
+      .filter((row) => row.is_browser_deployable === deployable)
+      .sort((a, b) => a.wis_h1_4 - b.wis_h1_4)
+      .map((row) => ({
+        id: row.entry_key,
+        label: entryName(row),
+        note:
+          row.entry_key === SELECTED_ENTRY_KEY
+            ? `${regimeLabel(row.regime)}. Selected browser model`
+            : regimeLabel(row.regime),
+        value: row.wis_h1_4,
+        display: row.wis_h1_4.toFixed(2),
+        className: barClass(row),
+      }));
 
-  const winnerSel = scorecard.winner_selection;
-  const lgbPair = scorecard.pairwise_comparisons_kulambo_tl_d0["lightgbm@retrospective_zero"];
-  const bilstmPair = scorecard.pairwise_comparisons_kulambo_tl_d0["bilstm@holdout_delay_0"];
-  const naivePair = scorecard.pairwise_comparisons_kulambo_tl_d0["seasonal_naive@holdout_delay_0"];
+  const delaySeries: DelaySeries[] = DELAY_MODELS.map(({ id, regimes }) => ({
+    id,
+    label: modelLabel(id),
+    className: seriesClass(id),
+    values: regimes.map((regime) => scorecard.results[id][regime].h1_4.wis) as [number, number, number],
+  }));
+  const delayOf = (id: string) => delaySeries.find((s) => s.id === id)!.values;
+  const [lgb0, lgb1, lgb2] = delayOf("lightgbm");
+  const [, ridge1, ridge2] = delayOf("ridge");
 
-  const lgbLagCost =
-    scorecard.results.lightgbm.conservative_lgu.h1_4.wis - scorecard.results.lightgbm.retrospective_zero.h1_4.wis;
-  const ridgeD1 = scorecard.results.ridge.min_realistic.h1_4.wis;
-  const ridgeD2 = scorecard.results.ridge.conservative_lgu.h1_4.wis;
-  const lgbD1 = scorecard.results.lightgbm.min_realistic.h1_4.wis;
-  const lgbD2 = scorecard.results.lightgbm.conservative_lgu.h1_4.wis;
+  const { candidate, best_deployable_local_baseline: baseline } = scorecard.winner_selection;
+  const gate = scorecard.winner_selection.gate_vs_best_deployable_local;
+  const bootstrap = scorecard.pairwise_comparisons_kulambo_tl_d0[SELECTED_ENTRY_KEY].circular_block_bootstrap_h1_4;
+  const chronos = entries.find((row) => row.model === "chronos2");
+  const gateRows = [
+    {
+      rule: "At least 5% lower WIS than the best simpler model",
+      result: `${formatSigned(gate.wis_reduction_pct, 2)}% (${candidate.wis_h1_4.toFixed(2)} against ${baseline.wis_h1_4.toFixed(2)})`,
+      passed: gate.wis_reduction_pct >= 5,
+    },
+    {
+      rule: "Improvement clear of chance (95% interval entirely below zero)",
+      result: `${formatSigned(bootstrap.mean_diff, 2)} [${bootstrap.ci95_low.toFixed(2)}, ${bootstrap.ci95_high.toFixed(2)}]`,
+      passed: gate.ci95_excludes_zero && bootstrap.mean_diff < 0,
+    },
+    { rule: "80% range holds 74% to 86% of weeks", result: formatPercent(candidate.cov80_h1_4), passed: gate.cov80_within_6pp },
+    { rule: "90% range holds 84% to 96% of weeks", result: formatPercent(candidate.cov90_h1_4), passed: gate.cov90_within_6pp },
+    {
+      rule: "No more false epidemic alarms than the simpler model",
+      result: `${candidate.false_alarms_per_year_std.toFixed(3)} a year against ${baseline.false_alarms_per_year_std.toFixed(3)}`,
+      passed: gate.false_alarms_not_worse,
+    },
+  ];
 
   return (
     <section aria-labelledby="benchmark-heading">
-      <div className="section-header">
-        <div className="section-title-group">
-          <span className="status-badge teal">SINGLE-SHOT 2024-2025 HOLDOUT</span>
-          <h1 id="benchmark-heading" className="page-title">
-            Frozen holdout benchmark &amp; reporting-delay sensitivity
-          </h1>
-          <p className="page-subtitle">
-            Evaluated once with zero hyperparameter tuning across{" "}
-            <span className="tabular">{scorecard.splits.holdout_start}</span> to{" "}
-            <span className="tabular">{scorecard.splits.holdout_end}</span> (protocol commit{" "}
-            <span className="inline-code">{scorecard.protocol_commit}</span>).
-          </p>
-        </div>
-      </div>
-
-      <div className="two-col-grid" style={{ marginBottom: 16 }}>
-        <div className="callout teal">
-          <strong>Binding Empirical Winner Gate outcome:</strong>{" "}
-          <strong>LightGBM@retrospective_zero</strong> (WIS{" "}
-          <span className="tabular">{winnerSel.best_deployable_local_baseline.wis_h1_4.toFixed(2)}</span>) is deployed
-          because <span className="inline-code">kulambo_tl@holdout_delay_0</span> (WIS{" "}
-          <span className="tabular">{winnerSel.candidate.wis_h1_4.toFixed(2)}</span>) failed all 5 pre-registered gate
-          criteria:
-          <ul style={{ margin: "6px 0 0", paddingLeft: 18 }}>
-            {winnerSel.deployment_winner.failed_kulambo_tl_criteria.map((c) => (
-              <li key={c} className="tabular">
-                <span className="inline-code">{c}</span>
-              </li>
-            ))}
-          </ul>
-          <div style={{ marginTop: 6 }}>
-            Paired circular block bootstrap (<span className="tabular">L=8, B=10,000</span>) vs LightGBM:{" "}
-            <strong className="tabular">
-              dWIS {lgbPair.circular_block_bootstrap_h1_4.mean_diff >= 0 ? "+" : ""}
-              {lgbPair.circular_block_bootstrap_h1_4.mean_diff.toFixed(2)} [
-              {lgbPair.circular_block_bootstrap_h1_4.ci95_low.toFixed(2)},{" "}
-              {lgbPair.circular_block_bootstrap_h1_4.ci95_high.toFixed(2)}]
-            </strong>
-            . Still, Kulambo-TL reliably beat BiLSTM (
-            <span className="tabular">
-              {bilstmPair.circular_block_bootstrap_h1_4.mean_diff.toFixed(2)} [
-              {bilstmPair.circular_block_bootstrap_h1_4.ci95_low.toFixed(2)},{" "}
-              {bilstmPair.circular_block_bootstrap_h1_4.ci95_high.toFixed(2)}]
-            </span>
-            ) and SeasonalNaive52 (
-            <span className="tabular">
-              {naivePair.circular_block_bootstrap_h1_4.mean_diff.toFixed(2)} [
-              {naivePair.circular_block_bootstrap_h1_4.ci95_low.toFixed(2)},{" "}
-              {naivePair.circular_block_bootstrap_h1_4.ci95_high.toFixed(2)}]
-            </span>
-            ).
-          </div>
-        </div>
-
-        <div className="callout amber">
-          <strong>Chronos-2 contamination audit disclosure:</strong> {scorecard.chronos2_contamination_audit}
-        </div>
-      </div>
-
-      <div className="card">
-        <h2 className="card-title">Primary d = 0 holdout leaderboard (8 models, 11 entries)</h2>
-        <p className="card-caption">
-          Click any numeric column header to sort. All metrics computed on matched{" "}
-          <span className="tabular">h = 1-4</span> (<span className="tabular">n = 416</span>) and{" "}
-          <span className="tabular">h = 5-8</span> (<span className="tabular">n = 416</span>) target pairs.
+      <div className="view-header">
+        <h1 id="benchmark-heading">
+          Which model forecast best <span className="serif">in 2024 and 2025</span>
+        </h1>
+        <p>
+          All models forecast {formatDate(scorecard.splits.holdout_start)} to {formatDate(scorecard.splits.holdout_end)}{" "}
+          once, under rules fixed beforehand.
         </p>
-        <div className="table-scroll">
-          <table className="data-table">
+      </div>
+
+      <div className="stage">
+        <aside className="summary panel" aria-label="How to read the score">
+          <h2>Reading the score</h2>
+          <p>
+            <strong>WIS</strong> (weighted interval score) rewards a range that is narrow and still contains the observed
+            count. It is measured in cases, and lower is better.
+          </p>
+          <p>
+            <strong>Score and eligibility are separate.</strong> {chronos && `Chronos-2 scored best at ${chronos.wis_h1_4.toFixed(2)},`}{" "}
+            but it is too large for a browser. LightGBM scored best among the models that can run here, at{" "}
+            {baseline.wis_h1_4.toFixed(2)}.
+          </p>
+          <p>
+            <strong>Kulambo-TL</strong>, the model built for this project, scored {candidate.wis_h1_4.toFixed(2)} and was
+            not selected.
+          </p>
+        </aside>
+        <div className="stage-main panel">
+          <h2 className="chart-heading">WIS, 1 to 4 weeks ahead, no reporting delay</h2>
+          <h3 id="bars-browser">Can run in the browser</h3>
+          <BarList items={barsFor(true)} max={maxWis} />
+          <h3 id="bars-server">Server only</h3>
+          <BarList items={barsFor(false)} max={maxWis} />
+        </div>
+      </div>
+
+      <Notice tone="warn" title="Chronos-2 may have seen this period during training">
+        <p>{CHRONOS_NOTE}</p>
+      </Notice>
+
+      <section className="block panel" aria-labelledby="gate-heading">
+        <h2 id="gate-heading">Why Kulambo-TL was not selected</h2>
+        <p className="block-intro">
+          It needed to pass every check below, all set before the test. It passed none. The interval for the difference includes
+          zero, so the exact size of the gap to LightGBM is uncertain.
+        </p>
+        <TableScroll label="Selection checks">
+          <table>
             <thead>
               <tr>
-                <th>Entry (model@regime)</th>
-                <th>Browser deployable</th>
-                <th className="num">
-                  <button type="button" className="sort-btn" onClick={() => handleSort("wis_h1_4")}>
-                    WIS(1-4) {sortKey === "wis_h1_4" ? (sortAsc ? "▲" : "▼") : ""}
-                  </button>
-                </th>
-                <th className="num">
-                  <button type="button" className="sort-btn" onClick={() => handleSort("wis_h5_8")}>
-                    WIS(5-8) {sortKey === "wis_h5_8" ? (sortAsc ? "▲" : "▼") : ""}
-                  </button>
-                </th>
-                <th className="num">
-                  <button type="button" className="sort-btn" onClick={() => handleSort("cov80_h1_4")}>
-                    Cov80 {sortKey === "cov80_h1_4" ? (sortAsc ? "▲" : "▼") : ""}
-                  </button>
-                </th>
-                <th className="num">
-                  <button type="button" className="sort-btn" onClick={() => handleSort("cov90_h1_4")}>
-                    Cov90 {sortKey === "cov90_h1_4" ? (sortAsc ? "▲" : "▼") : ""}
-                  </button>
-                </th>
-                <th className="num">
-                  <button type="button" className="sort-btn" onClick={() => handleSort("mase_h1_4")}>
-                    MASE {sortKey === "mase_h1_4" ? (sortAsc ? "▲" : "▼") : ""}
-                  </button>
-                </th>
-                <th className="num">PR-AUC (Std)</th>
-                <th className="num">
-                  <button type="button" className="sort-btn" onClick={() => handleSort("epi_fa_per_yr_std")}>
-                    Epi FA/yr {sortKey === "epi_fa_per_yr_std" ? (sortAsc ? "▲" : "▼") : ""}
-                  </button>
-                </th>
+                <th scope="col">Check</th>
+                <th scope="col">Kulambo-TL result</th>
+                <th scope="col">Passed</th>
               </tr>
             </thead>
             <tbody>
-              {sortedRows.map((row) => {
-                const isWinner = row.entry_key === "lightgbm@retrospective_zero";
-                const isChronos = row.model === "chronos2";
-                const prAuc =
-                  scorecard.results[row.model]?.[row.regime]?.outbreak_standard_5yr?.epidemic_h1_4_mean?.pr_auc;
-                return (
-                  <tr key={row.entry_key} className={isWinner ? "highlight-row" : undefined}>
-                    <td>
-                      <strong>{row.entry_key}</strong>
-                      {isWinner && (
-                        <span className="status-badge teal" style={{ marginLeft: 8, marginBottom: 0 }}>
-                          Winner
-                        </span>
-                      )}
-                      {isChronos && (
-                        <span className="status-badge amber" style={{ marginLeft: 8, marginBottom: 0 }}>
-                          Audit*
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      {row.is_browser_deployable ? (
-                        <span className="status-badge teal" style={{ marginBottom: 0 }}>
-                          Yes
-                        </span>
-                      ) : (
-                        <span className="status-badge" style={{ marginBottom: 0 }}>
-                          No ({isChronos ? "server-side" : "heavy"})
-                        </span>
-                      )}
-                    </td>
-                    <td className="num">
-                      <strong>{row.wis_h1_4.toFixed(2)}</strong>
-                    </td>
-                    <td className="num">{row.wis_h5_8.toFixed(2)}</td>
-                    <td className="num">{(row.cov80_h1_4 * 100).toFixed(1)}%</td>
-                    <td className="num">{(row.cov90_h1_4 * 100).toFixed(1)}%</td>
-                    <td className="num">{row.mase_h1_4.toFixed(3)}</td>
-                    <td className="num">{prAuc !== undefined ? prAuc.toFixed(3) : "-"}</td>
-                    <td className="num">{row.epi_fa_per_yr_std.toFixed(3)}</td>
-                  </tr>
-                );
-              })}
+              {gateRows.map((row) => (
+                <tr key={row.rule}>
+                  <th scope="row">{row.rule}</th>
+                  <td>{row.result}</td>
+                  <td>{row.passed ? "Yes" : "No"}</td>
+                </tr>
+              ))}
             </tbody>
           </table>
-        </div>
-      </div>
+        </TableScroll>
+      </section>
 
-      <div className="card stack-gap">
-        <div className="controls-bar" style={{ justifyContent: "space-between", marginBottom: 6 }}>
-          <div>
-            <h2 className="card-title">Reporting-delay sensitivity (d = 0, 1, 2 weeks)</h2>
-            <p className="card-caption" style={{ marginBottom: 0 }}>
-              Cutting LGU reporting lag from 2 weeks to 0 weeks saves{" "}
-              <strong className="tabular">{lgbLagCost.toFixed(2)} WIS</strong> for LightGBM, exceeding any swap between
-              local model families. Under 1-2 week lag, <strong>Ridge</strong> overtakes LightGBM (
-              <span className="tabular">
-                {ridgeD1.toFixed(2)} / {ridgeD2.toFixed(2)}
-              </span>{" "}
-              vs{" "}
-              <span className="tabular">
-                {lgbD1.toFixed(2)} / {lgbD2.toFixed(2)}
-              </span>
-              ).
-            </p>
-          </div>
-          <label className="control-group" style={{ cursor: "pointer" }}>
-            <input
-              type="checkbox"
-              checked={showNaiveOnDelay}
-              onChange={(e) => setShowNaiveOnDelay(e.target.checked)}
-            />
-            Include SeasonalNaive52 (63.7-64.4)
-          </label>
-        </div>
-
+      <section className="block panel" aria-labelledby="delay-heading">
+        <h2 id="delay-heading">Late reports make every forecast worse</h2>
+        <p className="block-intro">
+          Case reports often arrive a week or two late. A two-week delay raises LightGBM&apos;s score by{" "}
+          {(lgb2 - lgb0).toFixed(2)}. With one or two weeks of delay, Ridge does better ({ridge1.toFixed(2)} and{" "}
+          {ridge2.toFixed(2)}) than LightGBM ({lgb1.toFixed(2)} and {lgb2.toFixed(2)}).
+        </p>
         <DelayChart series={delaySeries} />
-      </div>
+        <TableScroll label="WIS by reporting delay">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col" className="num">No delay</th>
+                <th scope="col" className="num">1 week</th>
+                <th scope="col" className="num">2 weeks</th>
+                <th scope="col" className="num">Cost of 2 weeks</th>
+              </tr>
+            </thead>
+            <tbody>
+              {delaySeries.map((s) => (
+                <tr key={s.id}>
+                  <th scope="row">{s.label}</th>
+                  {s.values.map((value, i) => (
+                    <td key={i} className="num">
+                      {value.toFixed(2)}
+                    </td>
+                  ))}
+                  <td className="num">{formatSigned(s.values[2] - s.values[0], 2)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
+      </section>
+
+      <section className="block panel" aria-labelledby="results-heading">
+        <h2 id="results-heading">Full results with no reporting delay</h2>
+        <p className="block-intro">
+          Select a column heading to sort. Coverage is the share of weeks that fell inside the range, so 80% and 90% are
+          the targets. MASE compares the median with last year&apos;s count, and lower is better.
+        </p>
+        <TableScroll label="Full holdout results">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">Runs in browser</th>
+                <SortHeader label="WIS, 1-4 weeks" sortKey="wis_h1_4" active={sortKey} ascending={ascending} onSort={handleSort} />
+                <SortHeader label="WIS, 5-8 weeks" sortKey="wis_h5_8" active={sortKey} ascending={ascending} onSort={handleSort} />
+                <SortHeader label="80% coverage" sortKey="cov80_h1_4" active={sortKey} ascending={ascending} onSort={handleSort} />
+                <SortHeader label="90% coverage" sortKey="cov90_h1_4" active={sortKey} ascending={ascending} onSort={handleSort} />
+                <SortHeader label="MASE" sortKey="mase_h1_4" active={sortKey} ascending={ascending} onSort={handleSort} />
+                <SortHeader label="False alarms a year" sortKey="epi_fa_per_yr_std" active={sortKey} ascending={ascending} onSort={handleSort} />
+              </tr>
+            </thead>
+            <tbody>
+              {sortedRows.map((row) => (
+                <tr key={row.entry_key} data-selected={row.entry_key === SELECTED_ENTRY_KEY ? "" : undefined}>
+                  <th scope="row">
+                    {entryName(row)}
+                    <span className="cell-note">
+                      {regimeLabel(row.regime)}
+                      {row.entry_key === SELECTED_ENTRY_KEY && ". Selected browser model"}
+                    </span>
+                  </th>
+                  <td>{row.is_browser_deployable ? "Yes" : "No"}</td>
+                  <td className="num strong">{row.wis_h1_4.toFixed(2)}</td>
+                  <td className="num">{row.wis_h5_8.toFixed(2)}</td>
+                  <td className="num">{formatPercent(row.cov80_h1_4)}</td>
+                  <td className="num">{formatPercent(row.cov90_h1_4)}</td>
+                  <td className="num">{row.mase_h1_4.toFixed(3)}</td>
+                  <td className="num">{row.epi_fa_per_yr_std.toFixed(3)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </TableScroll>
+        <p className="block-note">
+          Two years held only two epidemic periods, so the alarm figures move in large steps. Coverage also weakens for
+          weeks further ahead, and in the busiest quarter of weeks LightGBM&apos;s 80% range held only{" "}
+          {formatPercent(scorecard.results.lightgbm.retrospective_zero.h1_4.cov80_top_quartile)}. Protocol commit {scorecard.protocol_commit}.
+        </p>
+      </section>
     </section>
   );
 }
