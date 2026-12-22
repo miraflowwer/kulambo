@@ -39,17 +39,20 @@ In early 2025, weekly dengue cases in Quezon City went from 291 to 622 in two we
 The demo shows an **archived** forecast made from data through December 31, 2025. It expired on February 25, 2026, and it is not a live warning.
 
 <p align="center">
-  <a href="https://kulambo.pages.dev"><img src="docs/public/kulambo-snapshot.png" width="860" alt="The Forecast Snapshot view. A chart shows cases falling through late 2025, then an eight-week forecast for 2026. A receipt-style panel beside it gives the median, 79.5 cases, its ranges, and a button to prepare a brief. An orange label marks the forecast as expired." /></a>
+  <a href="https://kulambo.pages.dev"><img src="docs/public/kulambo-snapshot.png" width="860" alt="Step 1 of the site, Forecast. A chart shows cases falling through late 2025, then an eight-week forecast for 2026. A panel beside it gives the best estimate for the first week, 80 cases, with a likely range of 63 to 134. An orange label marks the forecast as expired." /></a>
 </p>
 <p align="center"><em>The archived forecast, with its range and expiry in view.</em></p>
 
 ## What you can do with it
 
-- **Read a forecast with its uncertainty.** See the estimate for each week, its likely range, and the chance of passing the alert and epidemic levels.
-- **Prepare a brief.** Write a situation brief in English or Tagalog. Every number, date, and claim is checked against the data before you copy it.
-- **Replay the 2025 outbreak.** Step through the weeks and compare what was forecast with what happened.
-- **Change the inputs.** See how the forecast reacts to more cases, more rain, or warmer weather.
-- **Compare districts.** Load a file you create locally, because the source license keeps those tables out of this repository.
+The site is four short steps, and a guided tour walks you through them on the real controls.
+
+1. **Forecast.** Pick a week to see the best estimate, its likely range, and the chance of passing the alert level.
+2. **Outbreak.** Go back to early 2025 and compare what was forecast with what happened.
+3. **What if.** See how the forecast reacts to more cases, more rain, or warmer weather.
+4. **Brief.** Copy a situation brief in English or Tagalog, with every number, date, and claim checked against the data.
+
+Model choices, exact figures, and technical notes are folded under each step. The More menu holds the test results for every model and a district view, which needs a file you create locally because the source license keeps those tables out of this repository.
 
 Everything runs in your browser. There is no server, and nothing you type or load leaves your device.
 
@@ -97,7 +100,7 @@ Reading the license inside the data archive also changed the design. The downloa
 
 - This is a test on past data. It has not been used to make live decisions, and real reports get revised in ways the delay test does not copy.
 - The two test years contain only two epidemic periods, so alarm results move in large steps.
-- Changing an input in the Sensitivity Lab shows how a model behaves. It does not show what causes dengue or whether fogging or cleanup works.
+- Changing an input in the What if step shows how a model behaves. It does not show what causes dengue or whether fogging or cleanup works.
 - I prepared the paper for review by the College of Computer Studies, Quezon City University. It has not been submitted, accepted, or endorsed, and Kulambo is not an official service of the city or the university.
 
 The [paper](docs/public/kulambo.pdf) covers these in Section 6. The [data governance policy](docs/DATA_GOVERNANCE.md) covers privacy.
