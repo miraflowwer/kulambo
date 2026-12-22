@@ -20,12 +20,39 @@ export function formatDateRange(startIso: string, endIso: string): string {
   return `${start} to ${formatDate(endIso)}`;
 }
 
+const DAY_MS = 86_400_000;
+
+/** First day of a surveillance week. Week 1 always starts on January 1. */
+function weekStart(year: number, week: number): Date {
+  return new Date(Date.UTC(year, 0, 1) + (week - 1) * 7 * DAY_MS);
+}
+
+/** Short axis label such as "Feb 19". */
+export function formatWeekStart(year: number, week: number): string {
+  return DAY_MONTH.format(weekStart(year, week));
+}
+
 export function formatWeek(week: number): string {
   return `W${String(week).padStart(2, "0")}`;
 }
 
 export function formatCases(value: number): string {
   return value.toFixed(1);
+}
+
+/** Whole cases, for the plain-language summaries. Tables and briefs keep the exact value. */
+export function formatWhole(value: number): string {
+  return String(Math.round(value));
+}
+
+/**
+ * The stored quantiles stop at 5% and 95%, so a chance beyond either end is only known to be past it.
+ * Tables and briefs keep the computed value.
+ */
+export function formatChance(fraction: number): string {
+  if (fraction < 0.05) return "Less than 5%";
+  if (fraction > 0.95) return "More than 95%";
+  return `${Math.round(fraction * 100)}%`;
 }
 
 export function formatPercent(fraction: number): string {

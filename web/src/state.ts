@@ -29,7 +29,7 @@ export const INITIAL_SELECTION: ViewSelection = {
   horizon: 1,
   pidsrMode: "std",
   briefLanguage: "en",
-  replayModel: "kulambo_tl",
+  replayModel: "lightgbm",
   replayHorizon: 2,
   replayWeekIndex: null,
   labTier: null,

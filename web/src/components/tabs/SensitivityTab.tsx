@@ -12,7 +12,15 @@ import {
 import { predictRidgeBundle, runRidgeGoldenParityCheck } from "../../engine/ridgeEngine.ts";
 import type { LazyResource } from "../../hooks/useLazyResource.ts";
 import { type Prediction, useScenarioRunner } from "../../hooks/useScenarioRunner.ts";
-import { formatCases, formatPercent, formatSigned, formatWeek, weeksAhead } from "../../lib/format.ts";
+import {
+  formatCases,
+  formatPercent,
+  formatSigned,
+  formatWeek,
+  formatWeekStart,
+  formatWhole,
+  weeksAhead,
+} from "../../lib/format.ts";
 import { modelLabel, seriesClass, THRESHOLD_WINDOWS } from "../../lib/models.ts";
 import { BASELINE_SCENARIO, type Scenario, type SelectionProps } from "../../state.ts";
 import type {
@@ -22,10 +30,13 @@ import type {
   SnapshotPidsrHorizon,
 } from "../../types/data.ts";
 import { FanChart, type FanChartPoint } from "../charts/FanChart.tsx";
+import { Disclosure } from "../ui/Disclosure.tsx";
+import { NextStep } from "../ui/NextStep.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { Reveal } from "../ui/Reveal.tsx";
 import { SegmentedControl } from "../ui/SegmentedControl.tsx";
 import { TableScroll } from "../ui/Table.tsx";
+import { ViewHeader } from "../ui/ViewHeader.tsx";
 
 interface SensitivityTabProps extends SelectionProps {
   lightgbm: LazyResource<LightGbmWinnerBundle>;
@@ -188,90 +199,132 @@ export function SensitivityTab({ lightgbm, ridge, onnx, selection, onChange }: S
 
   const points: FanChartPoint[] = rows.map((row) => ({
     id: String(row.horizon),
-    label: formatWeek(row.week),
+    label: formatWeekStart(row.year, row.week),
     year: row.year,
-    description: `${row.year} ${formatWeek(row.week)}, ${weeksAhead(row.horizon)}`,
     forecast: row.scenario,
     baseline: row.baseline[2],
     alert: row.alert,
-    epidemic: row.epidemic,
   }));
 
+  const change = selected ? Math.round(selected.scenario[2]) - Math.round(selected.baseline[2]) : 0;
+
   return (
-    <section aria-labelledby="lab-heading">
-      <div className="view-header">
-        <h1 id="lab-heading">
-          Test how the forecast reacts <span className="serif">to its inputs</span>
-        </h1>
-        <p>
-          Change the last weeks of data the model saw and compare the result with the archived forecast. These are
-          invented scenarios, not history.
-        </p>
+    <section aria-labelledby="view-heading">
+      <ViewHeader title="What if the last weeks" accent="had been different?">
+        Pick a change to the last weeks of data and watch the forecast move. These are pretend numbers, not history.
+      </ViewHeader>
+
+      <div className="stage">
+        <div className="toolbar panel">
+          <fieldset className="field">
+            <legend className="field-label">Pretend there had been</legend>
+            <div className="button-row" data-tour-target="sensitivity">
+              {PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  className="button"
+                  disabled={preset.isWeather && !usesWeather}
+                  aria-pressed={isSameScenario(scenario, preset.scenario)}
+                  onClick={() => onChange({ scenario: preset.scenario })}
+                >
+                  {preset.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                className="button button-quiet"
+                disabled={isBaseline}
+                onClick={() => onChange({ scenario: BASELINE_SCENARIO })}
+              >
+                <RotateCcw size={16} aria-hidden="true" />
+                Undo
+              </button>
+            </div>
+          </fieldset>
+        </div>
+
+        <div className="summary receipt panel">
+          <h2>
+            {isBaseline ? "Original forecast" : "With your change"}
+            <span className="summary-sub">{weeksAhead(selected?.horizon ?? horizon)}</span>
+          </h2>
+          <div className="lab-result" role="status">
+            {selected && !loadError && (
+              <>
+                <p className="figure-value">
+                  {formatWhole(selected.scenario[2])} <small>cases</small>
+                </p>
+                <p>
+                  {isBaseline
+                    ? "Nothing has been changed yet."
+                    : change === 0
+                      ? "The same as the original forecast."
+                      : `${Math.abs(change)} ${change > 0 ? "more" : "fewer"} than the original ${formatWhole(selected.baseline[2])}.`}
+                </p>
+              </>
+            )}
+          </div>
+          <p className="receipt-foot hint">
+            This shows how the model reacts, not what causes dengue. A lower number does not mean that fogging or
+            cleanup would lower real cases.
+          </p>
+        </div>
+
+        <div className="stage-main panel">
+          {loadError ? (
+            <Notice tone="bad" title={`${label} could not be loaded`} role="alert">
+              <p>{loadError}</p>
+              <div className="button-row">
+                {engine.resource.error && (
+                  <button type="button" className="button" onClick={load}>
+                    Try again
+                  </button>
+                )}
+                {tier !== "ridge" && (
+                  <button type="button" className="button" onClick={() => onChange({ labTier: "ridge" })}>
+                    Use Ridge instead
+                  </button>
+                )}
+              </div>
+            </Notice>
+          ) : !selected || !engine.parity ? (
+            <p className="empty chart-placeholder" role="status">
+              Loading the model ({TIER_DETAILS[tier].size})
+            </p>
+          ) : (
+            <>
+              {!engine.parity.passed && (
+                <Notice tone="bad" title="This model failed its self-check" role="alert">
+                  <p>Its results in this browser do not match the reference results, so do not rely on them.</p>
+                </Notice>
+              )}
+              <FanChart
+                points={points}
+                ariaLabel={`${label} forecast with your change compared with the original, eight weeks. Exact values are under Options and exact numbers.`}
+                seriesClassName={seriesClass(tier)}
+                medianLabel="With your change"
+                baselineLabel="Original forecast"
+                selectedIndex={rows.indexOf(selected)}
+                onSelect={(index) => setHorizon(rows[index].horizon)}
+              />
+            </>
+          )}
+        </div>
       </div>
 
-      <Notice tone="info" title="This shows how the model behaves, not what causes dengue">
-        <p>
-          A lower number after changing rain or cases does not mean that fogging, cleanup, or any other action would
-          lower real cases.
-        </p>
-      </Notice>
+      <NextStep to="briefing" title="Ready to share the forecast?">
+        Get a written summary with every number already checked.
+      </NextStep>
 
-      <div className="stage lab">
-        <div className="summary panel">
-          <fieldset className="tier-list">
-            <legend>Model</legend>
-            {(["lightgbm", "ridge", "kulambo_tl"] as const).map((key) => {
-              const unavailable = key === "kulambo_tl" && !capability.canRunOnnx;
-              return (
-                <label key={key} className="tier">
-                  <input
-                    type="radio"
-                    name="lab-model"
-                    checked={tier === key}
-                    disabled={unavailable}
-                    onChange={() => onChange({ labTier: key })}
-                  />
-                  <span>
-                    <strong>{modelLabel(key)}</strong> {TIER_DETAILS[key].size}
-                    <span className="tier-note">
-                      {unavailable ? "Unavailable: this browser has no WebAssembly." : TIER_DETAILS[key].note}
-                    </span>
-                  </span>
-                </label>
-              );
-            })}
-          </fieldset>
-          <p className="hint">{capability.summary}</p>
-          <Reveal show={capability.probe.saveData && tier === "kulambo_tl"}>
-            <Notice tone="warn" title="Data saver is on">
-              <p>Kulambo-TL downloads about 4.5 MB. Ridge needs 32.5 KB.</p>
-            </Notice>
-          </Reveal>
-
-          <div className="scenario-head">
-            <h2>Scenario</h2>
-            <button
-              type="button"
-              className="button"
-              disabled={isBaseline}
-              onClick={() => onChange({ scenario: BASELINE_SCENARIO })}
-            >
-              <RotateCcw size={16} aria-hidden="true" />
-              Reset
-            </button>
-          </div>
-          {selected && !loadError && (
-            <p className="lab-result" role="status">
-              <span className="figure-value">
-                {formatCases(selected.scenario[2])} <small>cases</small>
-              </span>{" "}
-              {weeksAhead(selected.horizon)} in this scenario,{" "}
-              {isBaseline
-                ? "the same as the archived data because nothing has changed"
-                : `${formatSigned(selected.scenario[2] - selected.baseline[2])} against the unchanged forecast`}
-              .
-            </p>
-          )}
+      <Disclosure label="Set your own change" hint="Move cases, rain, temperature, and humidity yourself.">
+        {selected && !loadError && (
+          <p>
+            <strong>{formatWhole(selected.scenario[2])} cases</strong> {weeksAhead(selected.horizon)}, originally{" "}
+            {formatWhole(selected.baseline[2])}
+          </p>
+        )}
+        <div className="sliders">
           {SLIDERS.map((spec) => {
             const disabled = spec.isWeather && !usesWeather;
             const value = scenario[spec.key];
@@ -295,136 +348,117 @@ export function SensitivityTab({ lightgbm, ridge, onnx, selection, onChange }: S
               </div>
             );
           })}
-          <div className="button-row" role="group" aria-label="Example scenarios">
-            {PRESETS.map((preset) => (
-              <button
-                key={preset.label}
-                type="button"
-                className="button"
-                disabled={preset.isWeather && !usesWeather}
-                aria-pressed={isSameScenario(scenario, preset.scenario)}
-                onClick={() => onChange({ scenario: preset.scenario })}
-              >
-                {preset.label}
-              </button>
-            ))}
+        </div>
+      </Disclosure>
+
+      <Disclosure label="Options and exact numbers" hint="Change the model, the week, or the alert level.">
+        <div className="split">
+          <fieldset className="tier-list">
+            <legend>Model</legend>
+            {(["lightgbm", "ridge", "kulambo_tl"] as const).map((key) => {
+              const unavailable = key === "kulambo_tl" && !capability.canRunOnnx;
+              return (
+                <label key={key} className="tier">
+                  <input
+                    type="radio"
+                    name="lab-model"
+                    checked={tier === key}
+                    disabled={unavailable}
+                    onChange={() => onChange({ labTier: key })}
+                  />
+                  <span>
+                    <strong>{modelLabel(key)}</strong> {TIER_DETAILS[key].size}
+                    <span className="tier-note">
+                      {unavailable ? "Unavailable: this browser has no WebAssembly." : TIER_DETAILS[key].note}
+                    </span>
+                  </span>
+                </label>
+              );
+            })}
+          </fieldset>
+          <div className="stack">
+            {selected && (
+              <SegmentedControl
+                label="Weeks ahead"
+                options={rows.map((row) => ({
+                  value: row.horizon,
+                  label: String(row.horizon),
+                  ariaLabel: weeksAhead(row.horizon),
+                }))}
+                value={selected.horizon}
+                onChange={setHorizon}
+              />
+            )}
+            <SegmentedControl
+              label="Alert level based on"
+              options={THRESHOLD_WINDOWS}
+              value={pidsrMode}
+              onChange={(value) => onChange({ pidsrMode: value })}
+            />
+            <p className="hint">{capability.summary}</p>
           </div>
         </div>
-
-        <div className="stage-main panel">
-          {loadError ? (
-            <Notice tone="bad" title={`${label} could not be loaded`} role="alert">
-              <p>{loadError}</p>
-              <div className="button-row">
-                {engine.resource.error && (
-                  <button type="button" className="button" onClick={load}>
-                    Try again
-                  </button>
-                )}
-                {tier !== "ridge" && (
-                  <button type="button" className="button" onClick={() => onChange({ labTier: "ridge" })}>
-                    Use Ridge instead
-                  </button>
-                )}
-              </div>
-            </Notice>
-          ) : !selected || !engine.parity ? (
-            <p className="empty chart-placeholder" role="status">
-              Loading {label} ({TIER_DETAILS[tier].size})
+        <Reveal show={capability.probe.saveData && tier === "kulambo_tl"}>
+          <Notice tone="warn" title="Data saver is on">
+            <p>Kulambo-TL downloads about 4.5 MB. Ridge needs 32.5 KB.</p>
+          </Notice>
+        </Reveal>
+        {rows.length > 0 && !loadError && (
+          <>
+            <TableScroll label="Scenario comparison table">
+              <table>
+                <thead>
+                  <tr>
+                    <th scope="col">Week</th>
+                    <th scope="col" className="num">Unchanged median</th>
+                    <th scope="col" className="num">Scenario median</th>
+                    <th scope="col" className="num">Difference</th>
+                    <th scope="col" className="num">Scenario 90% range</th>
+                    <th scope="col" className="num">Chance above alert level</th>
+                    <th scope="col" className="num">Chance above epidemic level</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((row) => (
+                    <tr key={row.horizon} data-selected={row === selected ? "" : undefined}>
+                      <th scope="row">
+                        {row.year} {formatWeek(row.week)}
+                      </th>
+                      <td className="num">{formatCases(row.baseline[2])}</td>
+                      <td className="num strong">{formatCases(row.scenario[2])}</td>
+                      <td className="num">{formatSigned(row.scenario[2] - row.baseline[2])}</td>
+                      <td className="num">
+                        {formatCases(row.scenario[0])} to {formatCases(row.scenario[4])}
+                      </td>
+                      <td className="num">
+                        {row.alert === undefined ? "n/a" : formatPercent(exceedanceProbFromQuantiles(row.scenario, row.alert))}
+                      </td>
+                      <td className="num">
+                        {row.epidemic === undefined
+                          ? "n/a"
+                          : formatPercent(exceedanceProbFromQuantiles(row.scenario, row.epidemic))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </TableScroll>
+            <p className="block-note">
+              {usesWeather
+                ? "The change applies to the last eight weeks of input, 2025 W45 to W52. Missing pressure and humidity readings are filled with training medians."
+                : "Kulambo-TL reads 26 weeks of cases and no weather, so the weather controls do not apply."}{" "}
+              {capability.offlineModelsNote}
             </p>
-          ) : (
-            <>
-              {!engine.parity.passed && (
-                <Notice tone="bad" title="This model failed its self-check" role="alert">
-                  <p>Its results in this browser do not match the reference results, so do not rely on them.</p>
-                </Notice>
-              )}
-              <div className="toolbar">
-                <SegmentedControl
-                  label="Weeks ahead"
-                  options={rows.map((row) => ({
-                    value: row.horizon,
-                    label: String(row.horizon),
-                    ariaLabel: weeksAhead(row.horizon),
-                  }))}
-                  value={selected.horizon}
-                  onChange={setHorizon}
-                />
-                <SegmentedControl
-                  label="Alert levels based on"
-                  options={THRESHOLD_WINDOWS}
-                  value={pidsrMode}
-                  onChange={(value) => onChange({ pidsrMode: value })}
-                />
-              </div>
-              <FanChart
-                points={points}
-                ariaLabel={`${label} scenario forecast compared with the forecast from unchanged data, eight weeks. Exact values are in the table below.`}
-                seriesClassName={seriesClass(tier)}
-                medianLabel="Scenario median"
-                baselineLabel="Unchanged data"
-                selectedIndex={rows.indexOf(selected)}
-                onSelect={(index) => setHorizon(rows[index].horizon)}
-              />
-              <p className="hint">
+            {engine.parity && engine.scenario && (
+              <p className="block-note">
                 Self-check {engine.parity.passed ? "passed" : "failed"}: {engine.parity.totalChecks} reference values,
                 largest difference {engine.parity.maxAbsDiff.toExponential(2)}. Last run took{" "}
-                {engine.scenario!.latencyMs.toFixed(2)} ms on this device.
+                {engine.scenario.latencyMs.toFixed(2)} ms on this device.
               </p>
-            </>
-          )}
-        </div>
-      </div>
-
-      {rows.length > 0 && !loadError && (
-        <section className="block panel" aria-labelledby="lab-table-heading">
-          <h2 id="lab-table-heading">Scenario against unchanged data</h2>
-          <TableScroll label="Scenario comparison table">
-            <table>
-              <thead>
-                <tr>
-                  <th scope="col">Week</th>
-                  <th scope="col" className="num">Unchanged median</th>
-                  <th scope="col" className="num">Scenario median</th>
-                  <th scope="col" className="num">Difference</th>
-                  <th scope="col" className="num">Scenario 90% range</th>
-                  <th scope="col" className="num">Chance above alert level</th>
-                  <th scope="col" className="num">Chance above epidemic level</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.horizon} data-selected={row === selected ? "" : undefined}>
-                    <th scope="row">
-                      {row.year} {formatWeek(row.week)}
-                    </th>
-                    <td className="num">{formatCases(row.baseline[2])}</td>
-                    <td className="num strong">{formatCases(row.scenario[2])}</td>
-                    <td className="num">{formatSigned(row.scenario[2] - row.baseline[2])}</td>
-                    <td className="num">
-                      {formatCases(row.scenario[0])} to {formatCases(row.scenario[4])}
-                    </td>
-                    <td className="num">
-                      {row.alert === undefined ? "n/a" : formatPercent(exceedanceProbFromQuantiles(row.scenario, row.alert))}
-                    </td>
-                    <td className="num">
-                      {row.epidemic === undefined
-                        ? "n/a"
-                        : formatPercent(exceedanceProbFromQuantiles(row.scenario, row.epidemic))}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </TableScroll>
-          <p className="block-note">
-            {usesWeather
-              ? "The scenario changes the last eight weeks of input, 2025 W45 to W52. Missing pressure and humidity readings are filled with training medians."
-              : "Kulambo-TL reads 26 weeks of cases and no weather, so the weather controls do not apply."}{" "}
-            {capability.offlineModelsNote}
-          </p>
-        </section>
-      )}
+            )}
+          </>
+        )}
+      </Disclosure>
     </section>
   );
 }

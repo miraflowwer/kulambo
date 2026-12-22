@@ -1,11 +1,12 @@
 import { useMemo, useState } from "react";
-import { formatDate, formatPercent, formatSigned } from "../../lib/format.ts";
+import { formatPercent, formatSigned } from "../../lib/format.ts";
 import { CHRONOS_NOTE, modelLabel, regimeLabel, SELECTED_ENTRY_KEY, seriesClass } from "../../lib/models.ts";
-import type { HoldoutScorecard, LeaderboardRow } from "../../types/data.ts";
+import type { ColabLlmScorecard, HoldoutScorecard, LeaderboardRow } from "../../types/data.ts";
 import { BarList } from "../charts/BarList.tsx";
 import { DelayChart, type DelaySeries } from "../charts/DelayChart.tsx";
-import { Notice } from "../ui/Notice.tsx";
+import { Disclosure } from "../ui/Disclosure.tsx";
 import { SortHeader, TableScroll } from "../ui/Table.tsx";
+import { ViewHeader } from "../ui/ViewHeader.tsx";
 
 type SortKey = "wis_h1_4" | "wis_h5_8" | "cov80_h1_4" | "cov90_h1_4" | "mase_h1_4" | "epi_fa_per_yr_std";
 
@@ -28,7 +29,12 @@ function barClass(row: LeaderboardRow): string {
   return row.entry_key === SELECTED_ENTRY_KEY || row.model === "kulambo_tl" ? seriesClass(row.model) : "series-other";
 }
 
-export function BenchmarkTab({ scorecard }: { scorecard: HoldoutScorecard }) {
+interface BenchmarkTabProps {
+  scorecard: HoldoutScorecard;
+  llmScorecard: ColabLlmScorecard;
+}
+
+export function BenchmarkTab({ scorecard, llmScorecard }: BenchmarkTabProps) {
   const [sortKey, setSortKey] = useState<SortKey>("wis_h1_4");
   const [ascending, setAscending] = useState(true);
   const entries = scorecard.primary_delay0_leaderboard;
@@ -94,36 +100,35 @@ export function BenchmarkTab({ scorecard }: { scorecard: HoldoutScorecard }) {
   ];
 
   return (
-    <section aria-labelledby="benchmark-heading">
-      <div className="view-header">
-        <h1 id="benchmark-heading">
-          Which model forecast best <span className="serif">in 2024 and 2025</span>
-        </h1>
-        <p>
-          All models forecast {formatDate(scorecard.splits.holdout_start)} to {formatDate(scorecard.splits.holdout_end)}{" "}
-          once, under rules fixed beforehand.
-        </p>
-      </div>
+    <section aria-labelledby="view-heading">
+      <ViewHeader title="Which model forecast best" accent="in 2024 and 2025">
+        Every model forecast the same two years once, under rules fixed beforehand. A shorter bar is better.
+      </ViewHeader>
 
       <div className="stage">
-        <aside className="summary panel" aria-label="How to read the score">
-          <h2>Reading the score</h2>
+        <div className="summary panel">
+          <h2>What the test found</h2>
           <p>
-            <strong>WIS</strong> (weighted interval score) rewards a range that is narrow and still contains the observed
-            count. It is measured in cases, and lower is better.
+            <strong>LightGBM</strong> scored best among the models that can run in a browser ({baseline.wis_h1_4.toFixed(2)}),
+            so this site uses it.
           </p>
+          {chronos && (
+            <p>
+              <strong>Chronos-2</strong> scored better ({chronos.wis_h1_4.toFixed(2)}) but is too large for a browser,
+              and it may have seen these years during training.
+            </p>
+          )}
           <p>
-            <strong>Score and eligibility are separate.</strong> {chronos && `Chronos-2 scored best at ${chronos.wis_h1_4.toFixed(2)},`}{" "}
-            but it is too large for a browser. LightGBM scored best among the models that can run here, at{" "}
-            {baseline.wis_h1_4.toFixed(2)}.
+            <strong>Kulambo-TL</strong>, built for this project, scored {candidate.wis_h1_4.toFixed(2)} and was not
+            selected.
           </p>
-          <p>
-            <strong>Kulambo-TL</strong>, the model built for this project, scored {candidate.wis_h1_4.toFixed(2)} and was
-            not selected.
-          </p>
-        </aside>
+        </div>
         <div className="stage-main panel">
-          <h2 className="chart-heading">WIS, 1 to 4 weeks ahead, no reporting delay</h2>
+          <h2 className="chart-heading">Forecast error, 1 to 4 weeks ahead</h2>
+          <p className="hint">
+            The score is the weighted interval score (WIS), measured in cases. It rewards a narrow range that still
+            holds the real count.
+          </p>
           <h3 id="bars-browser">Can run in the browser</h3>
           <BarList items={barsFor(true)} max={maxWis} />
           <h3 id="bars-server">Server only</h3>
@@ -131,12 +136,7 @@ export function BenchmarkTab({ scorecard }: { scorecard: HoldoutScorecard }) {
         </div>
       </div>
 
-      <Notice tone="warn" title="Chronos-2 may have seen this period during training">
-        <p>{CHRONOS_NOTE}</p>
-      </Notice>
-
-      <section className="block panel" aria-labelledby="gate-heading">
-        <h2 id="gate-heading">Why Kulambo-TL was not selected</h2>
+      <Disclosure label="Why Kulambo-TL was not selected" hint="The five checks it had to pass.">
         <p className="block-intro">
           It needed to pass every check below, all set before the test. It passed none. The interval for the difference includes
           zero, so the exact size of the gap to LightGBM is uncertain.
@@ -161,10 +161,9 @@ export function BenchmarkTab({ scorecard }: { scorecard: HoldoutScorecard }) {
             </tbody>
           </table>
         </TableScroll>
-      </section>
+      </Disclosure>
 
-      <section className="block panel" aria-labelledby="delay-heading">
-        <h2 id="delay-heading">Late reports make every forecast worse</h2>
+      <Disclosure label="Late reports make every forecast worse" hint="What happens when case reports arrive one or two weeks late.">
         <p className="block-intro">
           Case reports often arrive a week or two late. A two-week delay raises LightGBM&apos;s score by{" "}
           {(lgb2 - lgb0).toFixed(2)}. With one or two weeks of delay, Ridge does better ({ridge1.toFixed(2)} and{" "}
@@ -197,10 +196,9 @@ export function BenchmarkTab({ scorecard }: { scorecard: HoldoutScorecard }) {
             </tbody>
           </table>
         </TableScroll>
-      </section>
+      </Disclosure>
 
-      <section className="block panel" aria-labelledby="results-heading">
-        <h2 id="results-heading">Full results with no reporting delay</h2>
+      <Disclosure label="Full results" hint="Every score for every model, in a table you can sort.">
         <p className="block-intro">
           Select a column heading to sort. Coverage is the share of weeks that fell inside the range, so 80% and 90% are
           the targets. MASE compares the median with last year&apos;s count, and lower is better.
@@ -242,11 +240,86 @@ export function BenchmarkTab({ scorecard }: { scorecard: HoldoutScorecard }) {
           </table>
         </TableScroll>
         <p className="block-note">
-          Two years held only two epidemic periods, so the alarm figures move in large steps. Coverage also weakens for
+          {CHRONOS_NOTE} Two years held only two epidemic periods, so the alarm figures move in large steps. Coverage also weakens for
           weeks further ahead, and in the busiest quarter of weeks LightGBM&apos;s 80% range held only{" "}
           {formatPercent(scorecard.results.lightgbm.retrospective_zero.h1_4.cov80_top_quartile)}. Protocol commit {scorecard.protocol_commit}.
         </p>
-      </section>
+      </Disclosure>
+
+      <Disclosure
+        label="Templates against language models"
+        hint="Why the brief is filled from a template instead of written by a language model."
+      >
+        <LanguageModelResults scorecard={llmScorecard} />
+      </Disclosure>
     </section>
+  );
+}
+
+function LanguageModelResults({ scorecard }: { scorecard: ColabLlmScorecard }) {
+  return (
+    <>
+      <p className="block-intro">
+        I compared fixed templates with open language models on 24 made-up bulletins and six briefs. The templates passed
+        every English and Tagalog check, took under a millisecond, and need no server.
+      </p>
+      <h3>Reading bulletins</h3>
+      <TableScroll label="Bulletin reading results">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Method</th>
+              <th scope="col" className="num">Field F1</th>
+              <th scope="col" className="num">Exact numbers</th>
+              <th scope="col" className="num">Correctly left blank</th>
+              <th scope="col" className="num">Time per bulletin</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(scorecard.extraction_leaderboard).map(([name, m]) => (
+              <tr key={name}>
+                <th scope="row">{name}</th>
+                <td className="num">{m.field_f1.toFixed(4)}</td>
+                <td className="num">{m.numeric_exact_match.toFixed(4)}</td>
+                <td className="num">{m.null_abstention_precision.toFixed(4)}</td>
+                <td className="num">{m.avg_latency_ms.toFixed(2)} ms</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </TableScroll>
+      <h3>Writing briefs</h3>
+      <TableScroll label="Brief writing results">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Method</th>
+              <th scope="col" className="num">English pass rate</th>
+              <th scope="col" className="num">Tagalog pass rate</th>
+              <th scope="col" className="num">Time per brief</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(scorecard.briefing_leaderboard).map(([name, m]) => {
+              const byLanguage = scorecard.briefing_by_language[name];
+              return (
+                <tr key={name}>
+                  <th scope="row">{name}</th>
+                  <td className="num">{byLanguage?.en.overall_pass_rate.toFixed(3) ?? "n/a"}</td>
+                  <td className="num">{byLanguage?.tl.overall_pass_rate.toFixed(3) ?? "n/a"}</td>
+                  <td className="num">{m.avg_latency_ms.toFixed(2)} ms</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
+      <p className="block-note">
+        The 30B model failed the health wording check because it repeated the word &quot;dosage&quot; inside a
+        disclaimer. That is partly a limit of the check, which looks for blocked words and does not understand
+        negation. A third language model returned a server
+        error and was not scored.
+      </p>
+    </>
   );
 }

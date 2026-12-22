@@ -1,22 +1,18 @@
-import { type PointerEvent, useRef, useState } from "react";
+import { type PointerEvent, useRef } from "react";
 import { useElementWidth } from "../../hooks/useElementWidth.ts";
-import { formatCases } from "../../lib/format.ts";
 import type { Quantile5 } from "../../types/data.ts";
-import { linePath, niceMax, spreadLabels } from "./scale.ts";
+import { linePath, niceMax } from "./scale.ts";
 
 export interface FanChartPoint {
   id: string;
-  /** Short axis label such as W01. */
+  /** Short axis label such as Jan 1. */
   label: string;
   year: number;
-  /** Full description for the readout below the plot. */
-  description: string;
   /** q05, q10, q50, q90, q95. Omitted for weeks that only have an observation. */
   forecast?: Quantile5;
   observed?: number;
   baseline?: number;
   alert?: number;
-  epidemic?: number;
 }
 
 interface FanChartProps {
@@ -32,8 +28,7 @@ interface FanChartProps {
 }
 
 const NARROW_WIDTH = 560;
-const MIN_TICK_GAP = 44;
-const THRESHOLD_LABEL_GAP = 17;
+const MIN_TICK_GAP = 56;
 /** Below this spacing, a dot on every week would hide the line, so only the selected week gets one. */
 const MIN_DOT_GAP = 16;
 const Y_TICKS = 4;
@@ -51,10 +46,9 @@ export function FanChart({
 }: FanChartProps) {
   const frameRef = useRef<HTMLDivElement | null>(null);
   const width = useElementWidth(frameRef);
-  const [hoverIndex, setHoverIndex] = useState<number | null>(null);
 
   const isNarrow = width < NARROW_WIDTH;
-  const height = isNarrow ? 300 : 380;
+  const height = isNarrow ? 300 : 340;
   const pad = { top: 48, right: 16, bottom: 48, left: 44 };
   const plotWidth = Math.max(80, width - pad.left - pad.right);
   const plotHeight = height - pad.top - pad.bottom;
@@ -62,7 +56,7 @@ export function FanChart({
 
   const yMax = niceMax(
     Math.max(
-      ...points.flatMap((p) => [p.forecast?.[4] ?? 0, p.observed ?? 0, p.baseline ?? 0, p.alert ?? 0, p.epidemic ?? 0])
+      ...points.flatMap((p) => [p.forecast?.[3] ?? 0, p.observed ?? 0, p.baseline ?? 0, p.alert ?? 0])
     )
   );
   const step = plotWidth / Math.max(1, points.length);
@@ -76,11 +70,11 @@ export function FanChart({
         return value === undefined ? null : ([xFor(i), yFor(value)] as const);
       })
     );
-  const band = (low: 0 | 1, high: 3 | 4) => {
+  const likelyRange = () => {
     const rows = points.flatMap((p, i) => (p.forecast ? [{ x: xFor(i), q: p.forecast }] : []));
     if (rows.length === 0) return "";
-    const upper = rows.map((r) => `${r.x.toFixed(1)} ${yFor(r.q[high]).toFixed(1)}`);
-    const lower = rows.map((r) => `${r.x.toFixed(1)} ${yFor(r.q[low]).toFixed(1)}`).reverse();
+    const upper = rows.map((r) => `${r.x.toFixed(1)} ${yFor(r.q[3]).toFixed(1)}`);
+    const lower = rows.map((r) => `${r.x.toFixed(1)} ${yFor(r.q[1]).toFixed(1)}`).reverse();
     return `M${[...upper, ...lower].join("L")}Z`;
   };
 
@@ -90,26 +84,14 @@ export function FanChart({
   };
   const handleMove = (event: PointerEvent<SVGSVGElement>) => {
     const index = indexAt(event);
-    if (event.pointerType === "mouse" && event.buttons === 0) setHoverIndex(index);
-    else if (index !== selectedIndex) onSelect(index);
+    if (event.buttons !== 0 && index !== selectedIndex) onSelect(index);
   };
 
-  const shown = points[hoverIndex ?? selectedIndex] ?? points[0];
   const hasObserved = points.some((p) => p.observed !== undefined);
   const hasBaseline = points.some((p) => p.baseline !== undefined);
-  const thresholds = (["epidemic", "alert"] as const).flatMap((key) => {
-    const last = [...points].reverse().find((p) => p[key] !== undefined);
-    const value = last?.[key];
-    return value === undefined ? [] : [{ key, value }];
-  });
-  // Labels sit at the right edge, so leave them to the legend and readout when observed data is there.
+  const alertAtEnd = [...points].reverse().find((p) => p.alert !== undefined)?.alert;
+  // The label sits at the right edge, so leave it to the legend when observed data is there.
   const endsWithObserved = points[points.length - 1]?.observed !== undefined;
-  const thresholdLabelY = spreadLabels(
-    thresholds.map(({ value }) => yFor(value) - 7),
-    THRESHOLD_LABEL_GAP,
-    pad.top + 10,
-    plotBottom - 5
-  );
   const tickEvery = Math.max(1, Math.ceil(MIN_TICK_GAP / step));
   const eventX = eventIndex === null ? null : xFor(eventIndex);
 
@@ -121,12 +103,8 @@ export function FanChart({
           height={height}
           role="img"
           aria-label={ariaLabel}
-          onPointerDown={(event) => {
-            setHoverIndex(null);
-            onSelect(indexAt(event));
-          }}
+          onPointerDown={(event) => onSelect(indexAt(event))}
           onPointerMove={handleMove}
-          onPointerLeave={() => setHoverIndex(null)}
         >
           <text className="chart-axis-title" x={0} y={14}>
             Weekly dengue cases
@@ -147,9 +125,6 @@ export function FanChart({
             width={step}
             height={plotHeight}
           />
-          {hoverIndex !== null && (
-            <line className="chart-crosshair" x1={xFor(hoverIndex)} x2={xFor(hoverIndex)} y1={pad.top} y2={plotBottom} />
-          )}
           {eventX !== null && (
             <g>
               <line className="chart-event" x1={eventX} x2={eventX} y1={pad.top - 8} y2={plotBottom} />
@@ -165,10 +140,8 @@ export function FanChart({
           )}
 
           <g key={`${seriesClassName}-${medianLabel}`} className="chart-series">
-            <path className="fan-90" d={band(0, 4)} />
-            <path className="fan-80" d={band(1, 3)} />
-            <path className="line-threshold" data-level="alert" d={series((p) => p.alert)} />
-            <path className="line-threshold" data-level="epidemic" d={series((p) => p.epidemic)} />
+            <path className="fan" d={likelyRange()} />
+            <path className="line-threshold" d={series((p) => p.alert)} />
             <path className="line-baseline" d={series((p) => p.baseline)} />
             <path className="line-observed" d={series((p) => p.observed)} />
             <path className="line-median" d={series((p) => p.forecast?.[2])} />
@@ -184,17 +157,16 @@ export function FanChart({
             ))}
           </g>
 
-          {!endsWithObserved && thresholds.map(({ key, value }, i) => (
+          {!endsWithObserved && alertAtEnd !== undefined && (
             <text
-              key={key}
               className="chart-threshold-label"
               x={width - pad.right - 4}
-              y={thresholdLabelY[i]}
+              y={Math.max(pad.top + 10, yFor(alertAtEnd) - 7)}
               textAnchor="end"
             >
-              {key === "alert" ? "Alert" : "Epidemic"} level {value.toFixed(0)}
+              Alert level {alertAtEnd.toFixed(0)}
             </text>
-          ))}
+          )}
 
           <line className="chart-baseline" x1={pad.left} x2={width - pad.right} y1={plotBottom} y2={plotBottom} />
           {points.map((p, i) => {
@@ -218,63 +190,12 @@ export function FanChart({
       </div>
 
       <figcaption className="chart-caption">
-        <dl className="readout">
-          <div className="readout-lead">
-            <dt className="sr-only">Week</dt>
-            <dd>{shown.description}</dd>
-          </div>
-          {shown.observed !== undefined && (
-            <div>
-              <dt>Observed</dt>
-              <dd>{shown.observed.toFixed(0)}</dd>
-            </div>
-          )}
-          {shown.forecast && (
-            <>
-              <div>
-                <dt>Median</dt>
-                <dd>{formatCases(shown.forecast[2])}</dd>
-              </div>
-              {shown.baseline !== undefined && (
-                <div>
-                  <dt>{baselineLabel}</dt>
-                  <dd>{formatCases(shown.baseline)}</dd>
-                </div>
-              )}
-              <div>
-                <dt>80% range</dt>
-                <dd>
-                  {formatCases(shown.forecast[1])} to {formatCases(shown.forecast[3])}
-                </dd>
-              </div>
-              <div>
-                <dt>90% range</dt>
-                <dd>
-                  {formatCases(shown.forecast[0])} to {formatCases(shown.forecast[4])}
-                </dd>
-              </div>
-            </>
-          )}
-          {shown.alert !== undefined && (
-            <div>
-              <dt>Alert level</dt>
-              <dd>{formatCases(shown.alert)}</dd>
-            </div>
-          )}
-          {shown.epidemic !== undefined && (
-            <div>
-              <dt>Epidemic level</dt>
-              <dd>{formatCases(shown.epidemic)}</dd>
-            </div>
-          )}
-        </dl>
         <ul className="legend">
-          {hasObserved && <LegendItem className="line-observed" label="Observed" />}
+          {hasObserved && <LegendItem className="line-observed" label="What happened" />}
           <LegendItem className="line-median" label={medianLabel} />
           {hasBaseline && baselineLabel && <LegendItem className="line-baseline" label={baselineLabel} />}
-          <LegendItem className="fan-80" label="80% range" area />
-          <LegendItem className="fan-90" label="90% range" area />
-          {thresholds.length > 0 && <LegendItem className="line-threshold" label="Alert and epidemic levels" />}
+          <LegendItem className="fan" label="Likely range" area />
+          {alertAtEnd !== undefined && <LegendItem className="line-threshold" label="Alert level" />}
         </ul>
       </figcaption>
     </figure>

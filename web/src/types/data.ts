@@ -565,5 +565,4 @@ export interface ColabLlmScorecard {
 }
 
 export type ForecasterTier = "ridge" | "lightgbm" | "kulambo_tl";
-export type TabId = "snapshot" | "replay" | "sensitivity" | "benchmark" | "barangay" | "briefing";
 export type PidsrMode = "std" | "covid_excl";

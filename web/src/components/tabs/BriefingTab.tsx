@@ -2,17 +2,18 @@ import { CircleCheck, CircleX, Copy } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { extractLguBulletin, generateDeterministicBrief, verifyBriefClaims } from "../../engine/briefingEngine.ts";
 import { BRIEF_MODELS, isBriefModel, modelLabel, THRESHOLD_WINDOWS } from "../../lib/models.ts";
+import { viewHref } from "../../lib/views.ts";
 import type { SelectionProps } from "../../state.ts";
-import type { ColabLlmScorecard, HoldoutSnapshot } from "../../types/data.ts";
+import type { HoldoutSnapshot } from "../../types/data.ts";
 import { Disclosure } from "../ui/Disclosure.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { Reveal } from "../ui/Reveal.tsx";
 import { SegmentedControl } from "../ui/SegmentedControl.tsx";
-import { TableScroll } from "../ui/Table.tsx";
+import { ViewHeader } from "../ui/ViewHeader.tsx";
 
 interface BriefingTabProps extends SelectionProps {
   snapshot: HoldoutSnapshot;
-  llmScorecard: ColabLlmScorecard;
+  onCopied: () => void;
 }
 
 const COPY_FEEDBACK_MS = 2400;
@@ -53,6 +54,15 @@ const SAMPLES = [
   },
 ];
 
+const TERMS = [
+  ["h=1", "One week ahead. h=2 is two weeks ahead, and so on."],
+  ["Median", "The best estimate. The real count is as likely to be above it as below it."],
+  ["80% PI", "The likely range. The model gave it an 80% chance of holding the real count."],
+  ["Alert threshold", "A count above what is usual for that week, based on past years."],
+  ["Epidemic threshold", "A higher count than the alert threshold, based on the same years."],
+  ["PIDSR", "Philippine Integrated Disease Surveillance and Response, the national reporting system."],
+] as const;
+
 const PII_LABELS = {
   ph_mobile_number: "a mobile number",
   personal_email: "an email address",
@@ -62,49 +72,22 @@ const PII_LABELS = {
 
 type CopyState = "idle" | "copied" | "blocked";
 
-export function BriefingTab({ snapshot, llmScorecard, selection, onChange }: BriefingTabProps) {
+export function BriefingTab({ snapshot, selection, onChange, onCopied }: BriefingTabProps) {
   const { modelKey, pidsrMode, briefLanguage } = selection;
   const supportedModel = isBriefModel(modelKey) ? modelKey : null;
 
   return (
-    <section aria-labelledby="briefing-heading">
-      <div className="view-header">
-        <h1 id="briefing-heading">
-          Prepare a checked <span className="serif">situation brief</span>
-        </h1>
-        <p>
-          The brief is filled from the archived snapshot, then every number, date, and claim in it is checked against
-          the same data.
-        </p>
-      </div>
-
-      <div className="toolbar panel">
-        <SegmentedControl
-          label="Model"
-          options={BRIEF_MODELS}
-          value={supportedModel}
-          onChange={(value) => onChange({ modelKey: value })}
-        />
-        <SegmentedControl
-          label="Alert levels based on"
-          options={THRESHOLD_WINDOWS}
-          value={pidsrMode}
-          onChange={(value) => onChange({ pidsrMode: value })}
-        />
-        <SegmentedControl
-          label="Language"
-          options={LANGUAGES}
-          value={briefLanguage}
-          onChange={(value) => onChange({ briefLanguage: value })}
-        />
-      </div>
+    <section aria-labelledby="view-heading">
+      <ViewHeader title="A summary you can share," accent="already checked">
+        Choose a language, read the brief, then copy it. Every number and date comes from the forecast.
+      </ViewHeader>
 
       <Reveal show={supportedModel === null}>
         <Notice tone="warn" title={`Briefs are not available for ${modelLabel(modelKey)}`} role="status">
-          <p>
-            You were viewing {modelLabel(modelKey)} on the snapshot. Choose LightGBM, Ridge, or Kulambo-TL above to
-            generate a brief. Its numbers will differ from the ones you were looking at.
-          </p>
+          <p>You chose {modelLabel(modelKey)} in step 1. A brief from LightGBM will have different numbers.</p>
+          <button type="button" className="button" onClick={() => onChange({ modelKey: "lightgbm" })}>
+            Use LightGBM
+          </button>
         </Notice>
       </Reveal>
       <Reveal show={supportedModel !== null}>
@@ -114,12 +97,50 @@ export function BriefingTab({ snapshot, llmScorecard, selection, onChange }: Bri
             modelKey={supportedModel}
             pidsrMode={pidsrMode}
             language={briefLanguage}
+            onLanguageChange={(value) => onChange({ briefLanguage: value })}
+            onCopied={onCopied}
           />
         )}
       </Reveal>
 
-      <BulletinScreen />
-      <LanguageModelResults scorecard={llmScorecard} />
+      <Disclosure label="What the terms mean" hint="The brief is written for health staff, so some words are technical.">
+        <dl className="glossary">
+          {TERMS.map(([term, meaning]) => (
+            <div key={term}>
+              <dt>{term}</dt>
+              <dd>{meaning}</dd>
+            </div>
+          ))}
+        </dl>
+      </Disclosure>
+      <Disclosure label="Check someone else’s bulletin" hint="Pull the dates and counts out of any bulletin text.">
+        <BulletinScreen />
+      </Disclosure>
+      <Disclosure label="Options" hint="Change the model or the alert level used in the brief.">
+        <div className="toolbar">
+          <SegmentedControl
+            label="Model"
+            options={BRIEF_MODELS}
+            value={supportedModel}
+            onChange={(value) => onChange({ modelKey: value })}
+          />
+          <SegmentedControl
+            label="Alert level based on"
+            options={THRESHOLD_WINDOWS}
+            value={pidsrMode}
+            onChange={(value) => onChange({ pidsrMode: value })}
+          />
+        </div>
+        <p className="block-note">
+          The brief fills a fixed template. No language model writes it.{" "}
+          <a href={viewHref("benchmark")}>See how templates compared with language models</a>
+        </p>
+      </Disclosure>
+
+      <p className="path-end">
+        That was the last step. <a href={viewHref("benchmark")}>See how the models scored</a> or{" "}
+        <a href={viewHref("start")}>go back to the start</a>.
+      </p>
     </section>
   );
 }
@@ -129,9 +150,11 @@ interface BriefProps {
   modelKey: string;
   pidsrMode: "std" | "covid_excl";
   language: "en" | "tl";
+  onLanguageChange: (language: "en" | "tl") => void;
+  onCopied: () => void;
 }
 
-function Brief({ snapshot, modelKey, pidsrMode, language }: BriefProps) {
+function Brief({ snapshot, modelKey, pidsrMode, language, onLanguageChange, onCopied }: BriefProps) {
   const [copyState, setCopyState] = useState<CopyState>("idle");
   const textRef = useRef<HTMLPreElement | null>(null);
   const copyRequest = useRef(0);
@@ -158,7 +181,9 @@ function Brief({ snapshot, modelKey, pidsrMode, language }: BriefProps) {
     const request = copyRequest.current;
     try {
       await navigator.clipboard.writeText(text);
-      if (request === copyRequest.current) setCopyState("copied");
+      if (request !== copyRequest.current) return;
+      setCopyState("copied");
+      onCopied();
     } catch {
       if (request !== copyRequest.current || !textRef.current) return;
       window.getSelection()?.selectAllChildren(textRef.current);
@@ -168,11 +193,11 @@ function Brief({ snapshot, modelKey, pidsrMode, language }: BriefProps) {
 
   const checks = [
     {
-      label: "Numbers match the snapshot",
+      label: "Numbers match the forecast",
       detail: `${audit.numericFidelity.supportedCount} of ${audit.numericFidelity.checkedCount} supported`,
       passed: audit.numericFidelity.passed,
     },
-    { label: "Data cutoff and expiry are stated", passed: audit.dateCutoffFidelity.passed },
+    { label: "Data date and expiry are stated", passed: audit.dateCutoffFidelity.passed },
     { label: "No claims about what caused a change", passed: audit.causalGuardPassed },
     { label: "Safe health wording, with referral", passed: audit.medicalSafetyPassed },
     { label: `Written in ${language === "en" ? "English" : "Tagalog"}`, passed: audit.languageCheckPassed },
@@ -181,7 +206,10 @@ function Brief({ snapshot, modelKey, pidsrMode, language }: BriefProps) {
 
   return (
     <div className="stage">
-      <aside className="summary receipt panel" aria-label="Claim checks">
+      <div className="toolbar panel">
+        <SegmentedControl label="Language" options={LANGUAGES} value={language} onChange={onLanguageChange} />
+      </div>
+      <div className="summary receipt panel">
         <h2>
           {allPassed ? "All checks passed" : "Do not use this brief yet"}
           <span className="summary-sub">
@@ -203,7 +231,7 @@ function Brief({ snapshot, modelKey, pidsrMode, language }: BriefProps) {
             );
           })}
         </ul>
-        <div className="receipt-foot">
+        <div className="receipt-foot" data-tour-target="briefing">
           <button type="button" className="button button-primary" onClick={() => void handleCopy()}>
             <Copy size={18} aria-hidden="true" />
             Copy brief
@@ -218,7 +246,7 @@ function Brief({ snapshot, modelKey, pidsrMode, language }: BriefProps) {
             </p>
           </Reveal>
         </div>
-      </aside>
+      </div>
       <div className="stage-main panel">
         <pre ref={textRef} className="brief" lang={language} tabIndex={0} aria-label="Situation brief text">
           {text}
@@ -254,11 +282,10 @@ function BulletinScreen() {
     : [];
 
   return (
-    <section className="block panel" aria-labelledby={`${id}-heading`}>
-      <h2 id={`${id}-heading`}>Screen a bulletin</h2>
+    <>
       <p className="block-intro">
-        Paste bulletin text to pull out its dates and counts. Text with personal details or barangay counts below 5 is
-        refused. It stays on this device and is cleared when you leave this view.
+        Paste the text, or try a made-up example. Text with personal details or barangay counts below 5 is
+        refused. It stays on this device and is cleared when you close this panel.
       </p>
       <div className="split">
         <div>
@@ -317,77 +344,6 @@ function BulletinScreen() {
           )}
         </div>
       </div>
-    </section>
-  );
-}
-
-function LanguageModelResults({ scorecard }: { scorecard: ColabLlmScorecard }) {
-  return (
-    <section className="block panel" aria-labelledby="llm-heading">
-      <h2 id="llm-heading">Why this view uses templates</h2>
-      <p className="block-intro">
-        I compared fixed templates with open language models on 24 made-up bulletins and six briefs. The templates passed
-        every English and Tagalog check, took under a millisecond, and need no server.
-      </p>
-      <Disclosure label="Show the comparison">
-        <h3>Reading bulletins</h3>
-        <TableScroll label="Bulletin reading results">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Method</th>
-                <th scope="col" className="num">Field F1</th>
-                <th scope="col" className="num">Exact numbers</th>
-                <th scope="col" className="num">Correctly left blank</th>
-                <th scope="col" className="num">Time per bulletin</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(scorecard.extraction_leaderboard).map(([name, m]) => (
-                <tr key={name}>
-                  <th scope="row">{name}</th>
-                  <td className="num">{m.field_f1.toFixed(4)}</td>
-                  <td className="num">{m.numeric_exact_match.toFixed(4)}</td>
-                  <td className="num">{m.null_abstention_precision.toFixed(4)}</td>
-                  <td className="num">{m.avg_latency_ms.toFixed(2)} ms</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </TableScroll>
-        <h3>Writing briefs</h3>
-        <TableScroll label="Brief writing results">
-          <table>
-            <thead>
-              <tr>
-                <th scope="col">Method</th>
-                <th scope="col" className="num">English pass rate</th>
-                <th scope="col" className="num">Tagalog pass rate</th>
-                <th scope="col" className="num">Time per brief</th>
-              </tr>
-            </thead>
-            <tbody>
-              {Object.entries(scorecard.briefing_leaderboard).map(([name, m]) => {
-                const byLanguage = scorecard.briefing_by_language[name];
-                return (
-                  <tr key={name}>
-                    <th scope="row">{name}</th>
-                    <td className="num">{byLanguage?.en.overall_pass_rate.toFixed(3) ?? "n/a"}</td>
-                    <td className="num">{byLanguage?.tl.overall_pass_rate.toFixed(3) ?? "n/a"}</td>
-                    <td className="num">{m.avg_latency_ms.toFixed(2)} ms</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </TableScroll>
-        <p className="block-note">
-          The 30B model failed the health wording check because it repeated the word &quot;dosage&quot; inside a
-          disclaimer. That is partly a limit of the check, which looks for blocked words and does not understand
-          negation. A third language model returned a server
-          error and was not scored.
-        </p>
-      </Disclosure>
-    </section>
+    </>
   );
 }

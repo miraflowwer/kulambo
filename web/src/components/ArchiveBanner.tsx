@@ -2,12 +2,7 @@ import type { ArchiveGuardResult } from "../engine/archiveGuard.ts";
 import { formatDate } from "../lib/format.ts";
 import { StatusPill } from "./ui/StatusPill.tsx";
 
-interface ArchiveBannerProps {
-  guard: ArchiveGuardResult;
-  dataCutoff: string;
-}
-
-export function ArchiveBanner({ guard, dataCutoff }: ArchiveBannerProps) {
+export function ArchiveBanner({ guard }: { guard: ArchiveGuardResult }) {
   if (!guard.isArchiveMode) return null;
 
   return (
@@ -15,11 +10,8 @@ export function ArchiveBanner({ guard, dataCutoff }: ArchiveBannerProps) {
       <div className="container">
         <StatusPill>{guard.isExpired ? "Expired" : "Archived"}</StatusPill>
         <p>
-          <strong>{guard.isExpired ? "Archived forecast." : "Archived test forecast."}</strong> Data through{" "}
-          <time dateTime={dataCutoff}>{formatDate(dataCutoff)}</time>.{" "}
-          {guard.isExpired ? "Validity ended" : "Valid until"}{" "}
-          <time dateTime={guard.validUntil}>{formatDate(guard.validUntil)}</time>.{" "}
-          <strong>Not a live warning.</strong>
+          <strong>Not a live warning.</strong> This archived forecast {guard.isExpired ? "ended" : "ends"}{" "}
+          <time dateTime={guard.validUntil}>{formatDate(guard.validUntil)}</time>.
         </p>
       </div>
     </aside>

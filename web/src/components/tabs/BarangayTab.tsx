@@ -9,6 +9,7 @@ import { Reveal } from "../ui/Reveal.tsx";
 import { SegmentedControl } from "../ui/SegmentedControl.tsx";
 import { SelectField } from "../ui/SelectField.tsx";
 import { SortHeader, TableScroll } from "../ui/Table.tsx";
+import { ViewHeader } from "../ui/ViewHeader.tsx";
 
 type SortKey = "barangay" | "district" | "case_count" | "population_2024" | "incidence_per_100k";
 type Metric = "per100k" | "cases";
@@ -68,13 +69,10 @@ export function BarangayTab({ selection, onChange }: SelectionProps) {
   };
 
   return (
-    <section aria-labelledby="barangay-heading">
-      <div className="view-header">
-        <h1 id="barangay-heading">
-          Compare past dengue cases <span className="serif">by district</span>
-        </h1>
-        <p>Yearly totals for Quezon City&apos;s 6 districts and 142 barangays. These are records, not forecasts.</p>
-      </div>
+    <section aria-labelledby="view-heading">
+      <ViewHeader title="Compare past dengue cases" accent="by district">
+        Yearly totals for Quezon City&apos;s 6 districts and 142 barangays. These are records, not forecasts.
+      </ViewHeader>
       {overlay ? (
         <OverlayExplorer overlay={overlay} onRemove={() => onChange({ overlay: null })} />
       ) : (

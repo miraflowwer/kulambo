@@ -4,22 +4,18 @@ import { readMotionMs } from "../../lib/motion.ts";
 interface ViewTransitionProps<K extends string> {
   activeKey: K;
   render: (key: K) => ReactNode;
-  /** Page scroll position at which a new view opens, if the reader had scrolled past it. */
-  getStartScroll: () => number;
 }
 
 /**
- * Swaps tab panels one at a time: the outgoing panel closes fully, then the most recently
- * requested panel opens. Every step runs on a timer, so nothing waits on an animation event.
+ * Swaps views one at a time: the outgoing view closes fully, then the most recently
+ * requested view opens and its heading takes focus. Every step runs on a timer, so nothing waits on an animation event.
  */
-export function ViewTransition<K extends string>({ activeKey, render, getStartScroll }: ViewTransitionProps<K>) {
+export function ViewTransition<K extends string>({ activeKey, render }: ViewTransitionProps<K>) {
   const [shownKey, setShownKey] = useState<K>(activeKey);
   const boundaryRef = useRef<HTMLDivElement | null>(null);
   const latestKey = useRef<K>(activeKey);
   const previousHeight = useRef<number | null>(null);
-  const startScroll = useRef(getStartScroll);
   latestKey.current = activeKey;
-  startScroll.current = getStartScroll;
   const isClosing = activeKey !== shownKey;
 
   useEffect(() => {
@@ -37,8 +33,8 @@ export function ViewTransition<K extends string>({ activeKey, render, getStartSc
     previousHeight.current = null;
     if (!boundary || from === null) return;
 
-    const start = startScroll.current();
-    if (window.scrollY > start) window.scrollTo({ top: start, behavior: "instant" });
+    window.scrollTo({ top: 0, behavior: "instant" });
+    boundary.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
 
     const enterMs = readMotionMs("--motion-enter");
     if (enterMs === 0) return;
@@ -65,10 +61,8 @@ export function ViewTransition<K extends string>({ activeKey, render, getStartSc
     <div className="view-boundary" ref={boundaryRef}>
       <div
         key={shownKey}
-        id={`panel-${shownKey}`}
+        data-view={shownKey}
         className="view"
-        role="tabpanel"
-        aria-labelledby={`tab-${shownKey}`}
         data-closing={isClosing ? "" : undefined}
         inert={isClosing}
         aria-hidden={isClosing ? true : undefined}
