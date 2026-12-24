@@ -1,8 +1,8 @@
 <div align="center">
 
-<h1>Kulambo</h1>
+<a href="https://kulambo.pages.dev"><img src="docs/public/kulambo-banner.png" width="100%" alt="Kulambo: dengue forecasts for Quezon City. A line of weekly cases rises to 622." /></a>
 
-<p>Dengue forecasts for Quezon City, eight weeks ahead, with the doubt left in.</p>
+<h3>Weekly case estimates, eight weeks ahead, that show how unsure they are.</h3>
 
 <p>
   <a href="https://kulambo.pages.dev"><img src="https://img.shields.io/badge/Open_the_live_demo-1D5FD1?style=for-the-badge" alt="Open the live demo" height="32" /></a>
@@ -34,10 +34,15 @@
 
 </div>
 
-<p align="center">
-  <a href="https://github.com/miraflowwer/kulambo/blob/main/web/public/demo/kulambo-demo.mp4"><img src="docs/public/kulambo-demo.jpg" width="860" alt="Watch the demo, 1 minute 52 seconds. The Forecast page shows week eight: a best estimate of 109 cases, with a likely range of 57 to 140." /></a>
-</p>
-<p align="center"><em>Watch the narrated demo (1:52, with sound and subtitles).</em></p>
+<div align="center">
+
+<!-- VIDEO: drag kulambo-demo.mp4 onto the empty line below, then delete this comment. -->
+
+
+
+<em>Narrated demo, 1:52, with subtitles. You can also <a href="https://kulambo.pages.dev">watch it on the site</a>.</em>
+
+</div>
 
 In early 2025, dengue cases in Quezon City went from 291 a week to 622 in two weeks. That is very little time to prepare beds, test kits, and people.
 
