@@ -30,7 +30,9 @@ Quezon City experiences recurring seasonal and epidemic dengue transmission acro
 
 Public-health utility depends less on minimizing historical point error than on providing calibrated uncertainty intervals (q05, q10, q50, q90, q95) before epidemic thresholds are crossed, quantifying how surveillance lag erodes lead time, and delivering concise English and Tagalog situation summaries without sending restricted local records to third-party servers.
 
-Kulambo follows the author's earlier solo Grade 12 STEM capstone on measles compartmental (SVEIR) modeling at Lagro High School. It retires that approach entirely in favor of a testable, probabilistic forecasting problem for dengue. The corrections made since then are documented in `docs/GRADE12_AUDIT.md`.
+Kulambo began with a student project. As a Grade 12 STEM student at Lagro High School, the author completed a solo capstone, *Simulation-Based Evaluation of Measles Vaccination Using the SVEIR Model in Quezon City*, which was nominated for Best Research. Kulambo keeps that project's purpose, using computation to help Quezon City prepare for infectious disease, and its solo authorship.
+
+The disease and the method are new. The capstone simulated measles vaccination and did not test its results on data the model had not seen. This study asks a question that can be tested that way: how many dengue cases will be reported in the coming weeks, and how certain is that number? The flaws found in the capstone, and how this study addresses each one, are documented in `docs/GRADE12_AUDIT.md`.
 
 ### 1.2 Research Question and Objectives
 

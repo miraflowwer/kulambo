@@ -44,7 +44,9 @@ https://github.com/user-attachments/assets/dabf1a59-3d82-487d-86bf-483363221a6f
 
 In early 2025, dengue cases in Quezon City went from 291 a week to 622 in two weeks. That is very little time to prepare beds, test kits, and people.
 
-I built Kulambo to see what a forecast could have told the city beforehand. It estimates weekly cases for each of the next eight weeks, shows how unsure each estimate is, and says where it has been wrong.
+Kulambo grew out of my solo Grade 12 STEM capstone at Lagro High School, a measles simulation that was nominated for Best Research. For this project I moved to dengue and to forecasts that can be checked against real counts.
+
+I built it to see what a forecast could have told the city beforehand. It estimates weekly cases for each of the next eight weeks, shows how unsure each estimate is, and says where it has been wrong.
 
 > [!IMPORTANT]
 > Kulambo is a research prototype, not a live warning. The forecast on the site uses data up to December 31, 2025, and expired on February 25, 2026.
