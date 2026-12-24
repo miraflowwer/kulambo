@@ -3,8 +3,6 @@ import { ArchiveBanner } from "./components/ArchiveBanner.tsx";
 import { Footer } from "./components/Footer.tsx";
 import { Masthead } from "./components/Masthead.tsx";
 import { StartView } from "./components/StartView.tsx";
-import { StepNav } from "./components/StepNav.tsx";
-import { Tour } from "./components/Tour.tsx";
 import { BarangayTab } from "./components/tabs/BarangayTab.tsx";
 import { BenchmarkTab } from "./components/tabs/BenchmarkTab.tsx";
 import { BriefingTab } from "./components/tabs/BriefingTab.tsx";
@@ -19,8 +17,7 @@ import { loadKulamboOnnxSession, runKulamboGoldenParityCheck } from "./engine/ku
 import { useHashView } from "./hooks/useHashView.ts";
 import { useLazyResource } from "./hooks/useLazyResource.ts";
 import { fetchJson } from "./lib/fetchJson.ts";
-import { isReplayWeek, REPLAY_AFTER_PEAK_WEEK } from "./lib/replayWeeks.ts";
-import { isStep, type StepId, type ViewId, viewHref, viewLabel } from "./lib/views.ts";
+import { type ViewId, viewLabel } from "./lib/views.ts";
 import { INITIAL_SELECTION, type ViewSelection } from "./state.ts";
 import type {
   ColabLlmScorecard,
@@ -35,7 +32,6 @@ import type {
 const BASE_URL = import.meta.env.BASE_URL;
 const DATA_URL = `${BASE_URL}data/`;
 const ONNX_PARITY_TOLERANCE = 1e-2;
-const LAST_HORIZON = 8;
 
 async function loadCoreData() {
   const [snapshot, replay, scorecard, llmScorecard] = await Promise.all([
@@ -54,17 +50,10 @@ async function loadOnnxModel() {
   return { handle, parity };
 }
 
-function focusViewHeading() {
-  window.scrollTo({ top: 0, behavior: "instant" });
-  document.getElementById("view-heading")?.focus({ preventScroll: true });
-}
-
 export function App() {
   const mainRef = useRef<HTMLElement | null>(null);
   const activeView = useHashView();
   const [selection, setSelection] = useState<ViewSelection>(INITIAL_SELECTION);
-  /** Finished tour tasks, or null while the tour is closed. */
-  const [tour, setTour] = useState<ReadonlySet<StepId> | null>(null);
   const core = useLazyResource(loadCoreData);
   // The 33 KB Ridge bundle also holds the eight observed weeks before the cutoff.
   const ridge = useLazyResource(() => fetchJson<RidgeLiteBundle>(`${DATA_URL}ridge_lite_bundle.json`));
@@ -97,39 +86,12 @@ export function App() {
     [core.data]
   );
 
-  const finishTask = useCallback((step: StepId) => {
-    setTour((done) => (done && !done.has(step) ? new Set([...done, step]) : done));
-  }, []);
-
-  const replayWeek =
-    selection.replayWeekIndex === null ? undefined : core.data?.replay.weeks[selection.replayWeekIndex];
-  const tourOpen = tour !== null;
-  useEffect(() => {
-    if (!tourOpen) return;
-    if (activeView === "snapshot" && selection.horizon === LAST_HORIZON) finishTask("snapshot");
-    if (activeView === "replay" && isReplayWeek(replayWeek, REPLAY_AFTER_PEAK_WEEK)) finishTask("replay");
-    if (activeView === "sensitivity" && selection.scenario.casePct !== 0) finishTask("sensitivity");
-  }, [tourOpen, activeView, selection.horizon, selection.scenario.casePct, replayWeek, finishTask]);
-
-  const startTour = () => {
-    // The instructions describe the default view, so begin from it. A loaded district file is kept.
-    setSelection((prev) => ({ ...INITIAL_SELECTION, briefLanguage: prev.briefLanguage, overlay: prev.overlay }));
-    setTour(new Set());
-    if (activeView === "snapshot") focusViewHeading();
-    else window.location.hash = viewHref("snapshot");
-  };
-  const endTour = () => {
-    setTour(null);
-    focusViewHeading();
-  };
-
-  const tourStep = tour && core.data && isStep(activeView) ? activeView : null;
-
   const renderView = (view: ViewId) => {
-    if (view === "start") return <StartView onStartTour={startTour} />;
     if (!core.data) return null;
     const shared = { selection, onChange: updateSelection };
     switch (view) {
+      case "start":
+        return <StartView replay={core.data.replay} scorecard={core.data.scorecard} />;
       case "snapshot":
         return (
           <SnapshotTab
@@ -144,7 +106,7 @@ export function App() {
       case "sensitivity":
         return <SensitivityTab {...shared} lightgbm={lightgbm} ridge={ridge} onnx={onnx} />;
       case "briefing":
-        return <BriefingTab {...shared} snapshot={core.data.snapshot} onCopied={() => finishTask("briefing")} />;
+        return <BriefingTab {...shared} snapshot={core.data.snapshot} />;
       case "benchmark":
         return <BenchmarkTab scorecard={core.data.scorecard} llmScorecard={core.data.llmScorecard} />;
       case "barangay":
@@ -159,18 +121,12 @@ export function App() {
   };
 
   return (
-    <div
-      className="app"
-      data-tour={tourStep ?? undefined}
-      data-tour-done={tourStep && tour?.has(tourStep) ? "" : undefined}
-    >
+    <div className="app">
       <a className="skip-link" href="#main" onClick={skipToContent}>
         Skip to content
       </a>
-      <Masthead activeView={activeView} tourOpen={tourStep !== null} onStartTour={startTour} />
-      <StepNav activeView={activeView} />
+      <Masthead activeView={activeView} />
       {guard && <ArchiveBanner guard={guard} />}
-      {tourStep && tour && <Tour step={tourStep} isDone={tour.has(tourStep)} onEnd={endTour} />}
 
       <main id="main" ref={mainRef} className="container" tabIndex={-1}>
         {core.status === "error" ? (

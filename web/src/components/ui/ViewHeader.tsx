@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 interface ViewHeaderProps {
   title: string;
-  /** The second half of the title, set in the serif italic. */
+  /** The second half of the title, set in the serif face. */
   accent: string;
   children: ReactNode;
 }

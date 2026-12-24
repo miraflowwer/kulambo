@@ -1,4 +1,6 @@
 import type { HoldoutSnapshot, PidsrMode } from "../types/data.ts";
+import { formatChance, formatDate, formatWhole } from "../lib/format.ts";
+import { modelLabel } from "../lib/models.ts";
 import { getTodayManilaIso } from "./archiveGuard.ts";
 
 // Pure TypeScript port of policy/ph_health_guidance.yaml (kept synchronized with Python Phase 4A).
@@ -374,88 +376,161 @@ export function extractLguBulletin(rawText: string): {
   };
 }
 
-export function generateDeterministicBrief(
-  snapshot: HoldoutSnapshot,
-  opts: {
-    lang: "en" | "tl";
-    modelKey: string;
-    pidsrMode: PidsrMode;
-    asOfDate?: string;
-  }
-): string {
-  const { lang, modelKey, pidsrMode } = opts;
-  const block = snapshot.models[modelKey] ?? snapshot.models.lightgbm;
-  const modelId = `${modelKey}@${block.regime}`;
-  const todayManila = opts.asOfDate ?? getTodayManilaIso();
-  const isExpired = todayManila > snapshot.valid_until;
-  const isRetro = Boolean(snapshot.is_retrospective_backtest);
+export type BriefLanguage = "en" | "tl";
 
-  const thrByH = new Map(
-    snapshot.causal_pidsr_thresholds.map((row) => [
-      row.horizon,
-      pidsrMode === "std" ? row.pidsr_standard_5yr : row.pidsr_covid_excl_2020_2021,
-    ])
+interface BriefOptions {
+  lang: BriefLanguage;
+  modelKey: string;
+  pidsrMode: PidsrMode;
+  asOfDate?: string;
+}
+
+/** One brief. The page lays it out and briefToText() writes it for copying, so both always say the same thing. */
+export interface BriefDocument {
+  title: string;
+  status: string;
+  forecastTitle: string;
+  columns: { week: string; estimate: string; range: string; alert: string; chance: string };
+  rows: Array<{ id: number; week: string; estimate: string; range: string; alert: string; chance: string }>;
+  epidemicNote: string;
+  sections: Array<{ title: string; items: string[] }>;
+  footer: string[];
+}
+
+const TL_MONTHS = [
+  "Enero", "Pebrero", "Marso", "Abril", "Mayo", "Hunyo",
+  "Hulyo", "Agosto", "Setyembre", "Oktubre", "Nobyembre", "Disyembre",
+];
+
+function briefDate(iso: string, lang: BriefLanguage): string {
+  if (lang === "en") return formatDate(iso);
+  const [year, month, day] = iso.split("-").map(Number);
+  return `${TL_MONTHS[month - 1]} ${day}, ${year}`;
+}
+
+/** "Jan 1 to 7, 2026", repeating the month and year only when they change. */
+function briefWeek(startIso: string, endIso: string, lang: BriefLanguage): string {
+  const to = lang === "en" ? "to" : "hanggang";
+  const [startDay, startYear] = briefDate(startIso, lang).split(", ");
+  const [endDay, endYear] = briefDate(endIso, lang).split(", ");
+  const start = startYear === endYear ? startDay : `${startDay}, ${startYear}`;
+  const isSameMonth = startIso.slice(0, 7) === endIso.slice(0, 7);
+  return `${start} ${to} ${isSameMonth ? endDay.split(" ")[1] : endDay}, ${endYear}`;
+}
+
+function briefChance(fraction: number, lang: BriefLanguage): string {
+  const chance = formatChance(fraction);
+  return lang === "en" ? chance : chance.replace("Less than", "Mas mababa sa").replace("More than", "Higit sa");
+}
+
+const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1);
+
+export function buildBrief(snapshot: HoldoutSnapshot, opts: BriefOptions): BriefDocument {
+  const { lang, modelKey, pidsrMode } = opts;
+  const isStandard = pidsrMode === "std";
+  const model = snapshot.models[modelKey] ? modelKey : "lightgbm";
+  const isExpired = (opts.asOfDate ?? getTodayManilaIso()) > snapshot.valid_until;
+  const cutoff = briefDate(snapshot.data_cutoff, lang);
+  const validUntil = briefDate(snapshot.valid_until, lang);
+
+  const weeks = snapshot.models[model].forecasts.filter((r) => r.horizon >= 1 && r.horizon <= 4);
+  const rows = weeks.map((r) => {
+    const thresholds = snapshot.causal_pidsr_thresholds.find((row) => row.horizon === r.horizon)!;
+    const { alert_threshold } = isStandard ? thresholds.pidsr_standard_5yr : thresholds.pidsr_covid_excl_2020_2021;
+    return {
+      id: r.horizon,
+      week: briefWeek(r.target_period_start, r.target_period_end, lang),
+      estimate: formatWhole(r.q50),
+      range: `${formatWhole(r.q10)} ${lang === "en" ? "to" : "hanggang"} ${formatWhole(r.q90)}`,
+      alert: formatWhole(alert_threshold),
+      chance: briefChance(isStandard ? r.prob_exceed_alert_std : r.prob_exceed_alert_covid_excl, lang),
+    };
+  });
+  const epidemicChance = lowerFirst(
+    briefChance(
+      Math.max(...weeks.map((r) => (isStandard ? r.prob_exceed_epidemic_std : r.prob_exceed_epidemic_covid_excl))),
+      lang
+    )
   );
-  const primary = block.forecasts.filter((r) => r.horizon >= 1 && r.horizon <= 4);
-  const fmt = (v: number) => v.toFixed(1);
 
   if (lang === "en") {
-    const lines = [
-      "QUEZON CITY DENGUE SITUATION BRIEF (ENGLISH)",
-      `Status: ${isExpired ? "RETROSPECTIVE ARCHIVE / EXPIRED" : "RETROSPECTIVE BACKTEST"} (not a live operational warning).`,
-      `Model: ${modelId} | Data cutoff: ${snapshot.data_cutoff} | Valid until: ${snapshot.valid_until} | Retrospective flag: ${String(isRetro)}.`,
-      `PIDSR baseline window: ${pidsrMode === "std" ? "standard 5-year rolling" : "2020-2021 excluded"}.`,
-      "",
-      "Primary 4-week probabilistic forecast (h = 1 to 4):",
-    ];
-    for (const r of primary) {
-      const thr = thrByH.get(r.horizon)!;
-      const pAlert = (pidsrMode === "std" ? r.prob_exceed_alert_std : r.prob_exceed_alert_covid_excl) * 100;
-      const pEpi = (pidsrMode === "std" ? r.prob_exceed_epidemic_std : r.prob_exceed_epidemic_covid_excl) * 100;
-      lines.push(
-        `- h=${r.horizon} (${r.target_yr} W${String(r.target_wn).padStart(2, "0")}, ${r.target_period_start} to ${r.target_period_end}): median ${fmt(r.q50)}, 80% PI ${fmt(r.q10)} to ${fmt(r.q90)}, 90% PI ${fmt(r.q05)} to ${fmt(r.q95)}; Alert threshold ${fmt(thr.alert_threshold)} (prob ${fmt(pAlert)}%), Epidemic threshold ${fmt(thr.epidemic_threshold)} (prob ${fmt(pEpi)}%).`
-      );
-    }
-    lines.push(
-      "",
-      "General DOH and QCESD public-health guidance (not causal model predictions):",
-      "Warning signs requiring prompt medical evaluation:",
-      ...HEALTH_GUIDANCE.warning_signs_en.map((w) => `- ${w}`),
-      `Referral: ${HEALTH_GUIDANCE.referral_guidance_en}`,
-      "Community vector-control reminder (4S/5S):",
-      ...HEALTH_GUIDANCE.vector_control_4s_en.map((v) => `- ${v}`),
-      "Scope note: This brief summarizes statistical forecast quantiles only and does not claim causal intervention effects."
-    );
-    return lines.join("\n");
+    return {
+      title: "Dengue brief: Quezon City",
+      status: isExpired
+        ? `Archived forecast, not a live warning. It expired on ${validUntil}.`
+        : `Retrospective test, not a live warning. It is valid until ${validUntil}.`,
+      forecastTitle: "Forecast for 4 weeks",
+      columns: {
+        week: "Week",
+        estimate: "Best estimate",
+        range: "Likely range",
+        alert: "Alert level",
+        chance: "Chance of passing it",
+      },
+      rows,
+      epidemicNote: `The highest chance of passing the epidemic level in any of these weeks: ${epidemicChance}.`,
+      sections: [
+        { title: "Get medical help for any of these", items: [...HEALTH_GUIDANCE.warning_signs_en] },
+        { title: "Where to go", items: [HEALTH_GUIDANCE.referral_guidance_en] },
+        { title: "Prevention at home and in the community", items: [...HEALTH_GUIDANCE.vector_control_4s_en] },
+      ],
+      footer: [
+        "Health guidance follows DOH and QCESD. It does not come from the forecast.",
+        `Forecast by ${modelLabel(model)}, with data up to ${cutoff}. The likely range has an 80% chance of holding the real count.`,
+        `Alert levels use ${isStandard ? "the past 5 years" : "past years without 2020 and 2021"}. This forecast does not show what causes a change in cases.`,
+      ],
+    };
   }
 
-  const lines = [
-    "ULAT SA SITWASYON NG DENGUE SA QUEZON CITY (TAGALOG)",
-    `Katayuan: ${isExpired ? "RETROSPECTIVE ARCHIVE / EXPIRED" : "RETROSPECTIVE BACKTEST"} (hindi ito live na babala sa operasyon).`,
-    `Modelo: ${modelId} | Data cutoff: ${snapshot.data_cutoff} | Valid until: ${snapshot.valid_until} | Retrospective flag: ${String(isRetro)}.`,
-    `PIDSR batayan: ${pidsrMode === "std" ? "karaniwang 5-taong window" : "hindi kasama ang 2020-2021"}.`,
+  return {
+    title: "Ulat sa dengue: Quezon City",
+    status: isExpired
+      ? `Naka-archive na forecast. Hindi ito live na babala. Nag-expire ito noong ${validUntil}.`
+      : `Pagsubok sa lumang datos. Hindi ito live na babala. May bisa hanggang ${validUntil}.`,
+    forecastTitle: "Tantiya para sa 4 na linggo",
+    columns: {
+      week: "Linggo",
+      estimate: "Tantiyang kaso",
+      range: "Malamang na saklaw",
+      alert: "Antas ng alerto",
+      chance: "Tsansang lumampas",
+    },
+    rows,
+    epidemicNote: `Pinakamataas na tsansang lumampas sa antas ng epidemya sa mga linggong ito: ${epidemicChance}.`,
+    sections: [
+      { title: "Magpatingin agad kung may alinman sa mga ito", items: [...HEALTH_GUIDANCE.warning_signs_tl] },
+      { title: "Saan pupunta", items: [HEALTH_GUIDANCE.referral_guidance_tl] },
+      { title: "Pag-iwas sa bahay at komunidad", items: [...HEALTH_GUIDANCE.vector_control_4s_tl] },
+    ],
+    footer: [
+      "Ang gabay sa kalusugan ay mula sa DOH at QCESD, hindi sa forecast.",
+      `Forecast ng ${modelLabel(model)}, gamit ang datos hanggang ${cutoff}. May 80% tsansa na nasa malamang na saklaw ang totoong bilang.`,
+      `Ang antas ng alerto ay batay sa ${isStandard ? "nakaraang 5 taon" : "mga nakaraang taon, hindi kasama ang 2020 at 2021"}. Hindi ipinapakita ng forecast kung ano ang dahilan ng pagbabago sa bilang ng kaso.`,
+    ],
+  };
+}
+
+/** Plain text that stays readable when pasted into an email or a chat. */
+export function briefToText(brief: BriefDocument): string {
+  const { columns } = brief;
+  return [
+    brief.title,
+    brief.status,
     "",
-    "Pangunahing 4-linggong probabilistic na forecast para sa mga kaso ng dengue (h = 1 hanggang 4):",
-  ];
-  for (const r of primary) {
-    const thr = thrByH.get(r.horizon)!;
-    const pAlert = (pidsrMode === "std" ? r.prob_exceed_alert_std : r.prob_exceed_alert_covid_excl) * 100;
-    const pEpi = (pidsrMode === "std" ? r.prob_exceed_epidemic_std : r.prob_exceed_epidemic_covid_excl) * 100;
-    lines.push(
-      `- h=${r.horizon} (${r.target_yr} W${String(r.target_wn).padStart(2, "0")}, ${r.target_period_start} hanggang ${r.target_period_end}): median ${fmt(r.q50)}, 80% PI ${fmt(r.q10)} hanggang ${fmt(r.q90)}, 90% PI ${fmt(r.q05)} hanggang ${fmt(r.q95)}; Alert threshold ${fmt(thr.alert_threshold)} (tsansa ${fmt(pAlert)}%), Epidemic threshold ${fmt(thr.epidemic_threshold)} (tsansa ${fmt(pEpi)}%).`
-    );
-  }
-  lines.push(
+    brief.forecastTitle,
+    ...brief.rows.map(
+      (row) =>
+        `- ${row.week}: ${row.estimate} (${lowerFirst(columns.range)}: ${row.range}). ${columns.alert}: ${row.alert}. ${columns.chance}: ${lowerFirst(row.chance)}.`
+    ),
+    brief.epidemicNote,
+    ...brief.sections.flatMap(({ title, items }) => ["", title, ...items.map((item) => (items.length > 1 ? `- ${item}` : item))]),
     "",
-    "Pangkalahatang gabay ng DOH at QCESD sa kalusugan (hindi causal na hula ng modelo):",
-    "Mga babala na nangangailangan ng agarang pagsusuri:",
-    ...HEALTH_GUIDANCE.warning_signs_tl.map((w) => `- ${w}`),
-    `Referral: ${HEALTH_GUIDANCE.referral_guidance_tl}`,
-    "Paalala para sa komunidad (4S/5S):",
-    ...HEALTH_GUIDANCE.vector_control_4s_tl.map((v) => `- ${v}`),
-    "Tandaan: Ang ulat na ito ay batay lamang sa forecast quantiles at hindi nagsasabi ng sanhi o epekto ng interbensyon."
-  );
-  return lines.join("\n");
+    ...brief.footer,
+  ].join("\n");
+}
+
+export function generateDeterministicBrief(snapshot: HoldoutSnapshot, opts: BriefOptions): string {
+  return briefToText(buildBrief(snapshot, opts));
 }
 
 const EN_MARKERS = new Set([
@@ -556,8 +631,9 @@ export function verifyBriefClaims(
   const numericPassed = unsupported.length === 0 && checkedCount > 0;
 
   // 2. Date cutoff & retrospective status
-  const hasDataCutoff = Boolean(snapshot.data_cutoff) && text.includes(snapshot.data_cutoff);
-  const hasValidUntil = Boolean(snapshot.valid_until) && text.includes(snapshot.valid_until);
+  const states = (iso: string) => Boolean(iso) && (text.includes(iso) || text.includes(briefDate(iso, lang)));
+  const hasDataCutoff = states(snapshot.data_cutoff);
+  const hasValidUntil = states(snapshot.valid_until);
   const hasRetro =
     !snapshot.is_retrospective_backtest ||
     ["retrospective", "archive", "expired", "backtest", "hindi ito live"].some((tok) => lowered.includes(tok));

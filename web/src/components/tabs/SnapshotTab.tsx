@@ -24,7 +24,7 @@ import type { SelectionProps } from "../../state.ts";
 import type { HoldoutScorecard, HoldoutSnapshot, SeedTailRow } from "../../types/data.ts";
 import { FanChart, type FanChartPoint } from "../charts/FanChart.tsx";
 import { Disclosure } from "../ui/Disclosure.tsx";
-import { NextStep } from "../ui/NextStep.tsx";
+import { NextView } from "../ui/NextView.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { Reveal } from "../ui/Reveal.tsx";
 import { SegmentedControl } from "../ui/SegmentedControl.tsx";
@@ -99,7 +99,7 @@ export function SnapshotTab({ snapshot, scorecard, observedTail, selection, onCh
       </ViewHeader>
 
       <div className="stage">
-        <div className="toolbar panel" data-tour-target="snapshot">
+        <div className="toolbar panel">
           <SegmentedControl
             label="Weeks ahead"
             options={rows.map((row) => ({
@@ -161,9 +161,9 @@ export function SnapshotTab({ snapshot, scorecard, observedTail, selection, onCh
         </div>
       </div>
 
-      <NextStep to="replay" title="Could you have trusted it?">
+      <NextView to="replay" title="Could you have trusted it?">
         See how forecasts did when cases jumped in early 2025.
-      </NextStep>
+      </NextView>
 
       <Disclosure label="Options and exact numbers" hint="Change the model or the alert level, and see all eight weeks.">
         <div className="toolbar">

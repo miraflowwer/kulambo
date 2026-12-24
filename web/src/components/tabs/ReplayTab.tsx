@@ -15,7 +15,7 @@ import type { SelectionProps } from "../../state.ts";
 import type { Feb2025ReplayTrace } from "../../types/data.ts";
 import { FanChart, type FanChartPoint } from "../charts/FanChart.tsx";
 import { Disclosure } from "../ui/Disclosure.tsx";
-import { NextStep } from "../ui/NextStep.tsx";
+import { NextView } from "../ui/NextView.tsx";
 import { SegmentedControl } from "../ui/SegmentedControl.tsx";
 import { SelectField } from "../ui/SelectField.tsx";
 import { TableScroll } from "../ui/Table.tsx";
@@ -78,7 +78,7 @@ export function ReplayTab({ replay, selection, onChange }: ReplayTabProps) {
         <div className="toolbar panel">
           <fieldset className="field">
             <legend className="field-label">Jump to</legend>
-            <div className="button-row" data-tour-target="replay">
+            <div className="button-row">
               <button
                 type="button"
                 className="button"
@@ -161,9 +161,9 @@ export function ReplayTab({ replay, selection, onChange }: ReplayTabProps) {
         </div>
       </div>
 
-      <NextStep to="sensitivity" title="What makes the forecast move?">
+      <NextView to="sensitivity" title="What makes the forecast move?">
         Change recent cases or the weather and see what the model does.
-      </NextStep>
+      </NextView>
 
       <Disclosure
         label="Options and exact numbers"
@@ -243,7 +243,7 @@ export function ReplayTab({ replay, selection, onChange }: ReplayTabProps) {
             </li>
           )}
           <li>
-            LightGBM ran here without weather. That is a different setup from the one behind the forecast in step 1.
+            LightGBM ran here without weather. That is a different setup from the one on the Forecast page.
           </li>
           <li>
             The city declared an outbreak on {formatDate(replay.reference_event_date)}. No model saw that, and this

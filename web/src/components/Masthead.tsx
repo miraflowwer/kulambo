@@ -1,29 +1,43 @@
-import { ChevronDown } from "lucide-react";
-import { useEffect, useId, useRef, useState } from "react";
-import { MORE_VIEWS, type ViewId, viewHref } from "../lib/views.ts";
+import { Activity, ChartLine, ChevronDown, FileText, SlidersHorizontal } from "lucide-react";
+import { type CSSProperties, useEffect, useId, useRef, useState } from "react";
+import { MAIN_VIEWS, MORE_VIEWS, type MainViewId, type ViewId, viewHref } from "../lib/views.ts";
 
-interface MastheadProps {
-  activeView: ViewId;
-  tourOpen: boolean;
-  onStartTour: () => void;
-}
+const NAV_ICONS: Record<MainViewId, typeof Activity> = {
+  snapshot: ChartLine,
+  replay: Activity,
+  sensitivity: SlidersHorizontal,
+  briefing: FileText,
+};
 
-export function Masthead({ activeView, tourOpen, onStartTour }: MastheadProps) {
+export function Masthead({ activeView }: { activeView: ViewId }) {
+  const index = MAIN_VIEWS.findIndex((view) => view.id === activeView);
   return (
     <header className="masthead">
       <div className="container">
         <a className="wordmark" href={viewHref("start")}>
-          Kulambo <span className="serif">dengue forecasts</span>
-          <span className="sr-only">, start page</span>
+          Kulambo
+          <span className="wordmark-more" aria-hidden="true">
+            dengue forecasts
+          </span>
+          <span className="sr-only"> dengue forecasts, home page</span>
         </a>
-        <div className="masthead-actions">
-          {!tourOpen && activeView !== "start" && (
-            <button type="button" className="button" onClick={onStartTour}>
-              Tour
-            </button>
-          )}
-          <MoreMenu activeView={activeView} />
-        </div>
+        <nav className="main-nav" aria-label="Main">
+          <ul role="list" className="nav-list" style={{ "--nav-index": Math.max(0, index) } as CSSProperties}>
+            <li className="nav-thumb" data-hidden={index < 0 ? "" : undefined} aria-hidden="true" />
+            {MAIN_VIEWS.map((view, i) => {
+              const Icon = NAV_ICONS[view.id];
+              return (
+                <li key={view.id}>
+                  <a className="nav-link" href={viewHref(view.id)} aria-current={i === index ? "page" : undefined}>
+                    <Icon className="nav-icon" size={16} aria-hidden="true" />
+                    {view.label}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </nav>
+        <MoreMenu activeView={activeView} />
       </div>
     </header>
   );

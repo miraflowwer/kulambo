@@ -1,5 +1,5 @@
-export type StepId = "snapshot" | "replay" | "sensitivity" | "briefing";
-export type ViewId = "start" | StepId | "benchmark" | "barangay";
+export type MainViewId = "snapshot" | "replay" | "sensitivity" | "briefing";
+export type ViewId = "start" | MainViewId | "benchmark" | "barangay";
 
 interface ViewLink<K extends ViewId> {
   id: K;
@@ -8,8 +8,8 @@ interface ViewLink<K extends ViewId> {
   summary: string;
 }
 
-/** The guided path, in the order a first-time visitor should follow it. */
-export const STEPS: ReadonlyArray<ViewLink<StepId>> = [
+/** The main pages, in navigation order. */
+export const MAIN_VIEWS: ReadonlyArray<ViewLink<MainViewId>> = [
   { id: "snapshot", slug: "forecast", label: "Forecast", summary: "See how many cases were expected each week." },
   { id: "replay", slug: "outbreak", label: "Outbreak", summary: "Check forecasts against what happened in 2025." },
   { id: "sensitivity", slug: "what-if", label: "What if", summary: "Change recent cases or weather and watch it move." },
@@ -22,8 +22,8 @@ export const MORE_VIEWS: ReadonlyArray<ViewLink<ViewId>> = [
 ];
 
 const ALL: ReadonlyArray<ViewLink<ViewId>> = [
-  { id: "start", slug: "start", label: "Start", summary: "" },
-  ...STEPS,
+  { id: "start", slug: "start", label: "Home", summary: "" },
+  ...MAIN_VIEWS,
   ...MORE_VIEWS,
 ];
 
@@ -39,8 +39,4 @@ export function viewLabel(id: ViewId): string {
 export function viewFromHash(hash: string): ViewId | null {
   if (hash === "" || hash === "#") return "start";
   return ALL.find((view) => `#${view.slug}` === hash)?.id ?? null;
-}
-
-export function isStep(id: ViewId): id is StepId {
-  return STEPS.some((step) => step.id === id);
 }

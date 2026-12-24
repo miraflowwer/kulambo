@@ -1,6 +1,6 @@
 import { CircleCheck, CircleX, Copy } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
-import { extractLguBulletin, generateDeterministicBrief, verifyBriefClaims } from "../../engine/briefingEngine.ts";
+import { briefToText, buildBrief, extractLguBulletin, verifyBriefClaims } from "../../engine/briefingEngine.ts";
 import { BRIEF_MODELS, isBriefModel, modelLabel, THRESHOLD_WINDOWS } from "../../lib/models.ts";
 import { viewHref } from "../../lib/views.ts";
 import type { SelectionProps } from "../../state.ts";
@@ -9,11 +9,11 @@ import { Disclosure } from "../ui/Disclosure.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { Reveal } from "../ui/Reveal.tsx";
 import { SegmentedControl } from "../ui/SegmentedControl.tsx";
+import { TableScroll } from "../ui/Table.tsx";
 import { ViewHeader } from "../ui/ViewHeader.tsx";
 
 interface BriefingTabProps extends SelectionProps {
   snapshot: HoldoutSnapshot;
-  onCopied: () => void;
 }
 
 const COPY_FEEDBACK_MS = 2400;
@@ -55,12 +55,11 @@ const SAMPLES = [
 ];
 
 const TERMS = [
-  ["h=1", "One week ahead. h=2 is two weeks ahead, and so on."],
-  ["Median", "The best estimate. The real count is as likely to be above it as below it."],
-  ["80% PI", "The likely range. The model gave it an 80% chance of holding the real count."],
-  ["Alert threshold", "A count above what is usual for that week, based on past years."],
-  ["Epidemic threshold", "A higher count than the alert threshold, based on the same years."],
-  ["PIDSR", "Philippine Integrated Disease Surveillance and Response, the national reporting system."],
+  ["Best estimate", "The middle forecast. The real count is as likely to be above it as below it."],
+  ["Likely range", "The model gave it an 80% chance of holding the real count."],
+  ["Alert level", "A count above what is usual for that week, based on past years."],
+  ["Epidemic level", "A higher count than the alert level, based on the same years."],
+  ["DOH and QCESD", "The Department of Health, and the Quezon City Epidemiology and Surveillance Division."],
 ] as const;
 
 const PII_LABELS = {
@@ -72,7 +71,7 @@ const PII_LABELS = {
 
 type CopyState = "idle" | "copied" | "blocked";
 
-export function BriefingTab({ snapshot, selection, onChange, onCopied }: BriefingTabProps) {
+export function BriefingTab({ snapshot, selection, onChange }: BriefingTabProps) {
   const { modelKey, pidsrMode, briefLanguage } = selection;
   const supportedModel = isBriefModel(modelKey) ? modelKey : null;
 
@@ -84,7 +83,7 @@ export function BriefingTab({ snapshot, selection, onChange, onCopied }: Briefin
 
       <Reveal show={supportedModel === null}>
         <Notice tone="warn" title={`Briefs are not available for ${modelLabel(modelKey)}`} role="status">
-          <p>You chose {modelLabel(modelKey)} in step 1. A brief from LightGBM will have different numbers.</p>
+          <p>You chose {modelLabel(modelKey)} on the Forecast page. A brief from LightGBM will have different numbers.</p>
           <button type="button" className="button" onClick={() => onChange({ modelKey: "lightgbm" })}>
             Use LightGBM
           </button>
@@ -98,7 +97,6 @@ export function BriefingTab({ snapshot, selection, onChange, onCopied }: Briefin
             pidsrMode={pidsrMode}
             language={briefLanguage}
             onLanguageChange={(value) => onChange({ briefLanguage: value })}
-            onCopied={onCopied}
           />
         )}
       </Reveal>
@@ -138,8 +136,7 @@ export function BriefingTab({ snapshot, selection, onChange, onCopied }: Briefin
       </Disclosure>
 
       <p className="path-end">
-        That was the last step. <a href={viewHref("benchmark")}>See how the models scored</a> or{" "}
-        <a href={viewHref("start")}>go back to the start</a>.
+        Want to know how far to trust it? <a href={viewHref("benchmark")}>See how the models scored</a>.
       </p>
     </section>
   );
@@ -151,17 +148,17 @@ interface BriefProps {
   pidsrMode: "std" | "covid_excl";
   language: "en" | "tl";
   onLanguageChange: (language: "en" | "tl") => void;
-  onCopied: () => void;
 }
 
-function Brief({ snapshot, modelKey, pidsrMode, language, onLanguageChange, onCopied }: BriefProps) {
+function Brief({ snapshot, modelKey, pidsrMode, language, onLanguageChange }: BriefProps) {
   const [copyState, setCopyState] = useState<CopyState>("idle");
-  const textRef = useRef<HTMLPreElement | null>(null);
+  const textRef = useRef<HTMLDivElement | null>(null);
   const copyRequest = useRef(0);
 
-  const { text, audit } = useMemo(() => {
-    const generated = generateDeterministicBrief(snapshot, { lang: language, modelKey, pidsrMode });
-    return { text: generated, audit: verifyBriefClaims(generated, snapshot, language) };
+  const { brief, text, audit } = useMemo(() => {
+    const built = buildBrief(snapshot, { lang: language, modelKey, pidsrMode });
+    const written = briefToText(built);
+    return { brief: built, text: written, audit: verifyBriefClaims(written, snapshot, language) };
   }, [snapshot, language, modelKey, pidsrMode]);
 
   // A changed brief is a new document, so feedback about the previous copy no longer applies.
@@ -183,7 +180,6 @@ function Brief({ snapshot, modelKey, pidsrMode, language, onLanguageChange, onCo
       await navigator.clipboard.writeText(text);
       if (request !== copyRequest.current) return;
       setCopyState("copied");
-      onCopied();
     } catch {
       if (request !== copyRequest.current || !textRef.current) return;
       window.getSelection()?.selectAllChildren(textRef.current);
@@ -231,7 +227,7 @@ function Brief({ snapshot, modelKey, pidsrMode, language, onLanguageChange, onCo
             );
           })}
         </ul>
-        <div className="receipt-foot" data-tour-target="briefing">
+        <div className="receipt-foot">
           <button type="button" className="button button-primary" onClick={() => void handleCopy()}>
             <Copy size={18} aria-hidden="true" />
             Copy brief
@@ -248,9 +244,55 @@ function Brief({ snapshot, modelKey, pidsrMode, language, onLanguageChange, onCo
         </div>
       </div>
       <div className="stage-main panel">
-        <pre ref={textRef} className="brief" lang={language} tabIndex={0} aria-label="Situation brief text">
-          {text}
-        </pre>
+        <div ref={textRef} className="brief" lang={language}>
+          <h2>{brief.title}</h2>
+          <p className="brief-status">{brief.status}</p>
+          <h3>{brief.forecastTitle}</h3>
+          <TableScroll label={brief.forecastTitle}>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{brief.columns.week}</th>
+                  <th scope="col" className="num">{brief.columns.estimate}</th>
+                  <th scope="col" className="num">{brief.columns.range}</th>
+                  <th scope="col" className="num">{brief.columns.alert}</th>
+                  <th scope="col" className="num">{brief.columns.chance}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {brief.rows.map((row) => (
+                  <tr key={row.id}>
+                    <td className="dates">{row.week}</td>
+                    <td className="num strong">{row.estimate}</td>
+                    <td className="num">{row.range}</td>
+                    <td className="num">{row.alert}</td>
+                    <td className="num">{row.chance}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </TableScroll>
+          <p>{brief.epidemicNote}</p>
+          {brief.sections.map(({ title, items }) => (
+            <section key={title}>
+              <h3>{title}</h3>
+              {items.length > 1 ? (
+                <ul>
+                  {items.map((item) => (
+                    <li key={item}>{item}</li>
+                  ))}
+                </ul>
+              ) : (
+                <p>{items[0]}</p>
+              )}
+            </section>
+          ))}
+          <footer>
+            {brief.footer.map((line) => (
+              <p key={line}>{line}</p>
+            ))}
+          </footer>
+        </div>
       </div>
     </div>
   );

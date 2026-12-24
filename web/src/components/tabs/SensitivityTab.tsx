@@ -31,7 +31,7 @@ import type {
 } from "../../types/data.ts";
 import { FanChart, type FanChartPoint } from "../charts/FanChart.tsx";
 import { Disclosure } from "../ui/Disclosure.tsx";
-import { NextStep } from "../ui/NextStep.tsx";
+import { NextView } from "../ui/NextView.tsx";
 import { Notice } from "../ui/Notice.tsx";
 import { Reveal } from "../ui/Reveal.tsx";
 import { SegmentedControl } from "../ui/SegmentedControl.tsx";
@@ -218,7 +218,7 @@ export function SensitivityTab({ lightgbm, ridge, onnx, selection, onChange }: S
         <div className="toolbar panel">
           <fieldset className="field">
             <legend className="field-label">Pretend there had been</legend>
-            <div className="button-row" data-tour-target="sensitivity">
+            <div className="button-row">
               {PRESETS.map((preset) => (
                 <button
                   key={preset.label}
@@ -313,9 +313,9 @@ export function SensitivityTab({ lightgbm, ridge, onnx, selection, onChange }: S
         </div>
       </div>
 
-      <NextStep to="briefing" title="Ready to share the forecast?">
+      <NextView to="briefing" title="Ready to share the forecast?">
         Get a written summary with every number already checked.
-      </NextStep>
+      </NextView>
 
       <Disclosure label="Set your own change" hint="Move cases, rain, temperature, and humidity yourself.">
         {selected && !loadError && (

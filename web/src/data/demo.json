@@ -1,0 +1,66 @@
+{
+  "duration": 112.5,
+  "chapters": [
+    {
+      "label": "The outbreak",
+      "start": 0
+    },
+    {
+      "label": "Forecast",
+      "start": 14.65
+    },
+    {
+      "label": "What if",
+      "start": 32.55
+    },
+    {
+      "label": "Brief",
+      "start": 39.25
+    },
+    {
+      "label": "The model",
+      "start": 46.4
+    },
+    {
+      "label": "Its limits",
+      "start": 74
+    }
+  ],
+  "captions": [
+    "In early 2025, dengue cases in Quezon City went from 291 a week to 622.",
+    "It took just two weeks.",
+    "That's very little time to prepare beds, test kits and people.",
+    "So I built Kulambo.",
+    "It estimates the city's dengue cases for each of the next eight weeks, right in your browser.",
+    "Take week eight.",
+    "The best estimate is 109 cases.",
+    "The likely range is 57 to 140.",
+    "You see the number, and how unsure it is.",
+    "Now, what if recent cases had been 30% higher?",
+    "One click, and the whole forecast updates.",
+    "When you're ready to share, get a brief in English or Tagalog.",
+    "Every number is checked against the forecast before you copy it.",
+    "Under the hood is LightGBM.",
+    "That's 40 small models, with 4,000 decision trees.",
+    "They read past cases, weather and the time of year.",
+    "To test it fairly, I fixed the rules first.",
+    "Then I ran the test once, on 2024 and 2025.",
+    "Each forecast saw only the weeks before it.",
+    "I also built my own neural model.",
+    "It lost.",
+    "So the site runs LightGBM, the best scorer that fits in a browser.",
+    "So how far can you trust it?",
+    "Two weeks ahead, it missed the peak.",
+    "It said 266.",
+    "The real count was 622.",
+    "Two weeks after that, it came close.",
+    "348 forecast, 321 real.",
+    "That's why Kulambo supports a health officer's judgment.",
+    "It doesn't replace it.",
+    "What you see today is a research prototype, with data up to the end of 2025.",
+    "To run live, it needs current weekly case reports.",
+    "Kulambo.",
+    "See the estimate, see the doubt, and share both.",
+    "Try it at kulambo.pages.dev"
+  ]
+}
