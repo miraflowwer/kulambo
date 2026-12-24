@@ -1,0 +1,183 @@
+1
+00:00:00,500 --> 00:00:02,960
+In early 2025, dengue cases in Quezon City
+
+2
+00:00:03,800 --> 00:00:05,650
+went from 291 a week
+
+3
+00:00:05,650 --> 00:00:07,700
+to 622.
+
+4
+00:00:07,900 --> 00:00:09,350
+It took just two weeks.
+
+5
+00:00:09,900 --> 00:00:12,450
+That's very little time to prepare beds,
+
+6
+00:00:12,450 --> 00:00:14,050
+test kits and people.
+
+7
+00:00:14,850 --> 00:00:16,550
+So I built Kulambo.
+
+8
+00:00:16,650 --> 00:00:18,450
+It estimates the city's dengue cases
+
+9
+00:00:18,450 --> 00:00:21,350
+for each of the next eight weeks, right in your browser.
+
+10
+00:00:22,250 --> 00:00:23,100
+Take week eight.
+
+11
+00:00:23,400 --> 00:00:25,850
+The best estimate is 109 cases.
+
+12
+00:00:26,200 --> 00:00:29,050
+The likely range is 57 to 140.
+
+13
+00:00:29,400 --> 00:00:32,000
+You see the number, and how unsure it is.
+
+14
+00:00:32,700 --> 00:00:35,800
+Now, what if recent cases had been 30% higher?
+
+15
+00:00:36,150 --> 00:00:38,700
+One click, and the whole forecast updates.
+
+16
+00:00:39,450 --> 00:00:40,650
+When you're ready to share,
+
+17
+00:00:40,650 --> 00:00:42,750
+get a brief in English or Tagalog.
+
+18
+00:00:43,250 --> 00:00:46,000
+Every number is checked against the forecast before you copy it.
+
+19
+00:00:46,600 --> 00:00:48,600
+Under the hood is LightGBM.
+
+20
+00:00:48,900 --> 00:00:50,280
+That's 40 small models,
+
+21
+00:00:50,280 --> 00:00:52,450
+with 4,000 decision trees.
+
+22
+00:00:52,850 --> 00:00:55,700
+They read past cases, weather and the time of year.
+
+23
+00:00:56,550 --> 00:00:58,950
+To test it fairly, I fixed the rules first.
+
+24
+00:00:59,300 --> 00:01:00,750
+Then I ran the test once,
+
+25
+00:01:00,750 --> 00:01:02,950
+on 2024 and 2025.
+
+26
+00:01:03,450 --> 00:01:05,750
+Each forecast saw only the weeks before it.
+
+27
+00:01:06,450 --> 00:01:08,050
+I also built my own neural model.
+
+28
+00:01:08,550 --> 00:01:09,350
+It lost.
+
+29
+00:01:09,750 --> 00:01:11,450
+So the site runs LightGBM,
+
+30
+00:01:11,450 --> 00:01:13,400
+the best scorer that fits in a browser.
+
+31
+00:01:14,200 --> 00:01:15,800
+So how far can you trust it?
+
+32
+00:01:16,450 --> 00:01:18,450
+Two weeks ahead, it missed the peak.
+
+33
+00:01:18,600 --> 00:01:20,300
+It said 266.
+
+34
+00:01:20,600 --> 00:01:22,450
+The real count was 622.
+
+35
+00:01:23,200 --> 00:01:25,150
+Two weeks after that, it came close.
+
+36
+00:01:25,450 --> 00:01:28,400
+348 forecast, 321 real.
+
+37
+00:01:29,100 --> 00:01:31,850
+That's why Kulambo supports a health officer's judgment.
+
+38
+00:01:32,000 --> 00:01:33,050
+It doesn't replace it.
+
+39
+00:01:33,850 --> 00:01:36,050
+What you see today is a research prototype,
+
+40
+00:01:36,050 --> 00:01:38,200
+with data up to the end of 2025.
+
+41
+00:01:38,700 --> 00:01:41,300
+To run live, it needs current weekly case reports.
+
+42
+00:01:42,050 --> 00:01:42,750
+Kulambo.
+
+43
+00:01:43,050 --> 00:01:44,000
+See the estimate,
+
+44
+00:01:44,000 --> 00:01:44,850
+see the doubt,
+
+45
+00:01:44,850 --> 00:01:45,850
+and share both.
+
+46
+00:01:46,350 --> 00:01:48,900
+Try it at kulambo.pages.dev

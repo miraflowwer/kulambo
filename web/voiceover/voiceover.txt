@@ -1,0 +1,25 @@
+In early twenty twenty five, dengue cases in Quezon City went from two hundred ninety one a week to six hundred twenty two. It took just two weeks.
+
+That's very little time to prepare beds, test kits and people.
+
+So I built Kulambo. It estimates the city's dengue cases for each of the next eight weeks, right in your browser.
+
+Take week eight. The best estimate is one hundred nine cases. The likely range is fifty seven to one hundred forty. You see the number, and how unsure it is.
+
+Now, what if recent cases had been thirty percent higher? One click, and the whole forecast updates.
+
+When you're ready to share, get a brief in English or Tagalog. Every number is checked against the forecast before you copy it.
+
+Under the hood is Light G B M. That's forty small models, with four thousand decision trees. They read past cases, weather and the time of year.
+
+To test it fairly, I fixed the rules first. Then I ran the test once, on twenty twenty four and twenty twenty five. Each forecast saw only the weeks before it.
+
+I also built my own neural model. It lost. So the site runs Light G B M, the best scorer that fits in a browser.
+
+So how far can you trust it? Two weeks ahead, it missed the peak. It said two hundred sixty six. The real count was six hundred twenty two. Two weeks after that, it came close. Three hundred forty eight forecast, three hundred twenty one real.
+
+That's why Kulambo supports a health officer's judgment. It doesn't replace it.
+
+What you see today is a research prototype, with data up to the end of twenty twenty five. To run live, it needs current weekly case reports.
+
+Kulambo. See the estimate, see the doubt, and share both. Try it at kulambo dot pages dot dev.

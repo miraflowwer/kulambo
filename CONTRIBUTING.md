@@ -90,6 +90,16 @@ You need this only for training or for the districts view.
 - Keep uploads and pasted text in memory. They must not reach storage, URLs, logs, or the network.
 - Record the source and license of any font, icon, or image in the [licensing matrix](docs/LICENSING_MATRIX.md).
 
+The demo video shows the real pages, so film it again after a visible change. You need [ffmpeg](https://ffmpeg.org/) and a Python environment with NumPy. With `pnpm dev` running, run these in `web/`:
+
+```bash
+pnpm exec playwright-core install chromium
+pnpm film-demo
+python scripts/mix-demo.py film-work
+```
+
+The first script films the site to match the recorded voice. The second adds the voice, music, and sound effects, then writes `public/demo/kulambo-demo.mp4`. The words are in [`voiceover.txt`](web/voiceover/voiceover.txt) and the shots in [`visual_script.md`](web/voiceover/visual_script.md). If you record the voice again, update the times in `film-voiceover.mjs`.
+
 ## Report a problem
 
 Include:
