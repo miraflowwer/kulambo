@@ -36,9 +36,7 @@
 
 <div align="center">
 
-<!-- VIDEO: drag kulambo-demo.mp4 onto the empty line below, then delete this comment. -->
-
-
+https://github.com/user-attachments/assets/dabf1a59-3d82-487d-86bf-483363221a6f
 
 <em>Narrated demo, 1:52, with subtitles. You can also <a href="https://kulambo.pages.dev">watch it on the site</a>.</em>
 
