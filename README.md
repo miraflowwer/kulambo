@@ -2,14 +2,14 @@
 
 <h1>Kulambo</h1>
 
-<p>How many dengue cases should Quezon City expect in the coming weeks, and how sure can we be?</p>
+<p>Dengue forecasts for Quezon City, eight weeks ahead, with the doubt left in.</p>
 
 <p>
   <a href="https://kulambo.pages.dev"><img src="https://img.shields.io/badge/Open_the_live_demo-1D5FD1?style=for-the-badge" alt="Open the live demo" height="32" /></a>
 </p>
 
 <p>
-  <a href="#limits"><img src="https://img.shields.io/badge/status-research_prototype-7F4A00?style=flat" alt="Status: research prototype" /></a>
+  <a href="#how-far-can-you-trust-it"><img src="https://img.shields.io/badge/status-research_prototype-7F4A00?style=flat" alt="Status: research prototype" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/code-MIT-4B525D?style=flat" alt="Code license: MIT" /></a>
   <a href="docs/LICENSING_MATRIX.md"><img src="https://img.shields.io/badge/writing-CC_BY_4.0-4B525D?style=flat" alt="Writing license: CC BY 4.0" /></a>
 </p>
@@ -25,55 +25,68 @@
 </p>
 
 <p>
-  <a href="#what-you-can-do-with-it">What it does</a> &bull;
-  <a href="docs/public/kulambo.pdf">Paper (PDF)</a> &bull;
+  <a href="#what-you-can-do">What it does</a> &bull;
+  <a href="#how-far-can-you-trust-it">Results</a> &bull;
   <a href="#run-it-locally">Run it</a> &bull;
-  <a href="#limits">Limits</a> &bull;
+  <a href="docs/public/kulambo.pdf">Paper (PDF)</a> &bull;
   <a href="CONTRIBUTING.md">Contribute</a>
 </p>
 
 </div>
 
-In early 2025, weekly dengue cases in Quezon City went from 291 to 622 in two weeks. Kulambo is a solo research project that asks what a forecast could have told the city beforehand. It estimates cases one to eight weeks ahead, shows how wide the uncertainty is, and turns the result into a brief whose every number is checked.
-
-The demo shows an **archived** forecast made from data through December 31, 2025. It expired on February 25, 2026, and it is not a live warning.
-
 <p align="center">
-  <a href="https://kulambo.pages.dev"><img src="docs/public/kulambo-snapshot.png" width="860" alt="Step 1 of the site, Forecast. A chart shows cases falling through late 2025, then an eight-week forecast for 2026. A panel beside it gives the best estimate for the first week, 80 cases, with a likely range of 63 to 134. An orange label marks the forecast as expired." /></a>
+  <a href="https://github.com/miraflowwer/kulambo/blob/main/web/public/demo/kulambo-demo.mp4"><img src="docs/public/kulambo-demo.jpg" width="860" alt="Watch the demo, 1 minute 52 seconds. The Forecast page shows week eight: a best estimate of 109 cases, with a likely range of 57 to 140." /></a>
 </p>
-<p align="center"><em>The archived forecast, with its range and expiry in view.</em></p>
+<p align="center"><em>Watch the narrated demo (1:52, with sound and subtitles).</em></p>
 
-## What you can do with it
+In early 2025, dengue cases in Quezon City went from 291 a week to 622 in two weeks. That is very little time to prepare beds, test kits, and people.
 
-The site is four short steps, and a guided tour walks you through them on the real controls.
+I built Kulambo to see what a forecast could have told the city beforehand. It estimates weekly cases for each of the next eight weeks, shows how unsure each estimate is, and says where it has been wrong.
 
-1. **Forecast.** Pick a week to see the best estimate, its likely range, and the chance of passing the alert level.
-2. **Outbreak.** Go back to early 2025 and compare what was forecast with what happened.
-3. **What if.** See how the forecast reacts to more cases, more rain, or warmer weather.
-4. **Brief.** Copy a situation brief in English or Tagalog, with every number, date, and claim checked against the data.
+> [!IMPORTANT]
+> Kulambo is a research prototype, not a live warning. The forecast on the site uses data up to December 31, 2025, and expired on February 25, 2026.
 
-Model choices, exact figures, and technical notes are folded under each step. The More menu holds the test results for every model and a district view, which needs a file you create locally because the source license keeps those tables out of this repository.
+## What you can do
 
-Everything runs in your browser. There is no server, and nothing you type or load leaves your device.
+- **Forecast.** Pick a week to see the best estimate, its likely range, and the chance of passing the alert level.
+- **Outbreak.** Compare the forecasts for early 2025 with what happened.
+- **What if.** See how the forecast reacts to more cases, more rain, or warmer weather.
+- **Brief.** Copy a one-page summary in English or Tagalog, with every number checked against the forecast.
 
-## What the 2025 outbreak shows
+Everything runs in your browser. There is no server, and nothing you load leaves your device.
+
+## How it works
+
+The site runs LightGBM: 40 small models, one for each of the eight weeks ahead and five points in the range. Together they hold 4,000 decision trees. They read past cases, weather, and the time of year.
+
+I fixed the [test rules](docs/EVALUATION_PROTOCOL.md) first, then forecast 2024 and 2025 once. Each forecast saw only the weeks before it.
+
+<table align="center">
+  <thead>
+    <tr><th align="left">Model</th><th align="right">Error score</th><th align="left">Where it runs</th></tr>
+  </thead>
+  <tbody>
+    <tr><td>Chronos-2</td><td align="right">23.81</td><td>Needs a server</td></tr>
+    <tr><td><strong>LightGBM (on the site)</strong></td><td align="right"><strong>27.08</strong></td><td>Browser</td></tr>
+    <tr><td>Kulambo-TL, the neural model I built</td><td align="right">33.29</td><td>Browser</td></tr>
+    <tr><td>Same week last year</td><td align="right">63.72</td><td>Browser</td></tr>
+  </tbody>
+</table>
+<p align="center"><em>Weighted interval score, one to four weeks ahead. Lower is better. Four of the eight models tested; see the <a href="paper/tables/table1_holdout_leaderboard.md">full results</a>.</em></p>
+
+## How far can you trust it?
 
 <p align="center">
   <a href="paper/figures/fig1_feb2025_outbreak_replay.svg"><img src="paper/figures/fig1_feb2025_outbreak_replay.svg" width="820" alt="Weekly dengue cases and two-week-ahead forecasts, January to early April 2025. Cases peak at 622 in week 8 and fall to 321 in week 10. For week 10, LightGBM forecast 348 and Kulambo-TL forecast 616." /></a>
 </p>
-<p align="center"><em>Neither forecast saw the week 8 peak coming two weeks ahead.</em></p>
+<p align="center"><em>Forecasts made two weeks ahead. LightGBM ran without weather data here, unlike on the Forecast page. The February 15 line marks the city's outbreak declaration, which no model saw.</em></p>
 
-- **Sudden peaks are the hard part.** Both forecasts missed the jump to 622 cases. Two weeks later, one had carried the spike forward to 616 while actual cases fell to 321.
-- **Ranges are too narrow when it matters most.** Across 2024 and 2025, the demo model's 80% range held the real count 75.5% of the time, but only 31% in the busiest quarter of weeks.
-- **Late reports make every forecast worse.** When case reports arrive two weeks late, the demo model's error score rises from 27.08 to 37.90.
+- **It missed the peak.** Two weeks ahead, LightGBM said 266. The real count was 622. Two weeks later it came close: 348 forecast, 321 real.
+- **It is too sure when cases are high.** Its 80% range held the real count 75.5% of the time across 2024 and 2025, but only 31% in the busiest quarter of weeks.
+- **Late reports hurt.** When case reports arrive two weeks late, its error score rises from 27.08 to 37.90.
+- **The test is small.** The two years contain only two epidemic periods, and past data cannot copy how real reports get revised.
 
-The LightGBM line here ran without weather, a different setup from the one in the demo. The February 15 line marks the city's outbreak declaration for context only, and no model saw it. [Open the chart at full size](paper/figures/fig1_feb2025_outbreak_replay.svg).
-
-## How it was tested
-
-The years 2024 and 2025 were held back and forecast once, under [rules fixed beforehand](docs/EVALUATION_PROTOCOL.md). The demo runs LightGBM, which had the best score among the models small enough for a browser. The neural model I built for this project, Kulambo-TL, did not pass and stays in the site for comparison.
-
-Read the [paper](docs/public/kulambo.pdf) or its [Markdown source](paper/kulambo_whitepaper.md) for the methods, and the [full results](paper/tables/table1_holdout_leaderboard.md) for every model.
+That is why Kulambo supports a health officer's judgment and does not replace it. The What if page shows how a model behaves, not what causes dengue or whether fogging or cleanup works. Running live would need current weekly case reports.
 
 ## Run it locally
 
@@ -86,7 +99,7 @@ pnpm install
 pnpm dev
 ```
 
-Python setup, tests, and steps for rebuilding the figures and paper are in the [contribution guide](CONTRIBUTING.md).
+The [contribution guide](CONTRIBUTING.md) covers Python setup, tests, and rebuilding the figures, paper, and demo video.
 
 ## What I learned
 
@@ -94,19 +107,12 @@ My own model looked better during development, and I expected that to hold on ne
 
 The cause was specific. The model scales its output by recent case counts, so a peak gets multiplied into the weeks that follow. That is what a planner least wants just after an outbreak crests.
 
-Reading the license inside the data archive also changed the design. The download page says CC BY, but the archive itself carries a share-alike database license. I followed the stricter one, which is why the barangay view asks for a local file.
+Reading the license inside the data archive also changed the design. The download page says CC BY, but the archive itself carries a share-alike database license. I followed the stricter one, so the district view asks for a file you create locally.
 
-## Limits
+## Paper, data, and licenses
 
-- This is a test on past data. It has not been used to make live decisions, and real reports get revised in ways the delay test does not copy.
-- The two test years contain only two epidemic periods, so alarm results move in large steps.
-- Changing an input in the What if step shows how a model behaves. It does not show what causes dengue or whether fogging or cleanup works.
-- I prepared the paper for review by the College of Computer Studies, Quezon City University. It has not been submitted, accepted, or endorsed, and Kulambo is not an official service of the city or the university.
+The [paper](docs/public/kulambo.pdf) ([Markdown source](paper/kulambo_whitepaper.md)) covers the methods and limits in full. I prepared it for review by the College of Computer Studies, Quezon City University. It has not been submitted, accepted, or endorsed, and Kulambo is not an official service of the city or the university.
 
-The [paper](docs/public/kulambo.pdf) covers these in Section 6. The [data governance policy](docs/DATA_GOVERNANCE.md) covers privacy.
+Dengue and weather records come from [UPRI-NOAH v1.1.0](https://doi.org/10.5281/zenodo.21978184) (Pelitro et al., 2026), under ODC-ODbL 1.0. [Weather data by Open-Meteo.com](https://open-meteo.com/). Population counts come from the Philippine Statistics Authority. No raw records are in this repository, and the [data governance policy](docs/DATA_GOVERNANCE.md) covers privacy.
 
-## Data and licenses
-
-Dengue and weather records come from [UPRI-NOAH v1.1.0](https://doi.org/10.5281/zenodo.21978184) (Pelitro et al., 2026), under ODC-ODbL 1.0. [Weather data by Open-Meteo.com](https://open-meteo.com/). Population counts come from the Philippine Statistics Authority. No raw records are in this repository.
-
-Code is [MIT](LICENSE). Writing in `paper/`, `docs/`, and `grants/` is CC BY 4.0. The [licensing matrix](docs/LICENSING_MATRIX.md) lists every source, including the typeface and icons.
+Code is [MIT](LICENSE). Writing in `paper/`, `docs/`, and `grants/` is CC BY 4.0. The demo's music is [Another August](https://opengameart.org/content/another-august) by The Cynic Project. The [licensing matrix](docs/LICENSING_MATRIX.md) lists every source.
