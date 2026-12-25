@@ -26,10 +26,9 @@ For local public-health operations, **accelerating how quickly weekly case count
 
 ## Local Epidemiological Stakes
 
-Quezon City serves **`3,084,270` residents across `142` barangays** (PSA 2024 POPCEN). Recent verified QCESD matched-window surveillance highlights why calibrated, lag-aware early warning matters:
+Quezon City serves **`3,084,270` residents across `142` barangays** (PSA 2024 POPCEN). Recent surveillance shows why calibrated, lag-aware early warning matters:
 - **February 15, 2025 outbreak declaration:** weekly cases peaked at `622` in `2025 W08` (UPRI-NOAH v1.1.0 `DC_QC`).
-- **Jan 1 to Oct 7, 2025:** `8,729` cases (`+91%` YoY; `30` deaths).
-- **Jan 1 to Nov 19, 2026 vs. matched 2025:** `7,869` cases vs. `10,743` cases (`-27%` YoY).
+- **Jan 1 to Feb 14, 2025:** `1,769` cases, nearly 200% more than a year earlier ([Quezon City Government](https://quezoncity.gov.ph/quezon-city-declares-outbreak-amid-rise-of-dengue-cases/)).
 
 During fast rises, decision-makers need probabilistic intervals (`80%` and `90%` bands) and exceedance probabilities against Quezon City's own rolling 5-year PIDSR Alert (`mean + 1 SD`) and Epidemic (`mean + 2 SD`) thresholds, paired with transparent disclosure of COVID-era (`2020-2021`) baseline distortion.
 

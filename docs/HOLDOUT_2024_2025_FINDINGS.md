@@ -4,7 +4,7 @@ Verified single-shot evaluation of `src/kulambo/experiments/run_single_shot_hold
 
 - **Run ID:** `holdout_2024_2025_20261221T212739Z` (Compute Ledger entry `holdout_2024_2025_m3`)
 - **Date (UTC):** `2026-12-21T21:27:39Z`
-- **Protocol commit:** `377055b` (archived in `3bad6bb`)
+- **Commits:** protocol `5c2822b`, holdout code `377055b`, results `3bad6bb`
 - **Split manifest SHA-256:** `86135417a8742023e9a39ce52ce64ae531e7a384af53fb4430b46906ea2dc48d`
 - **Hardware & telemetry:** `Apple M3 16 GB CPU` (`device = "cpu"`), `wall_minutes = 30.243` (`30.24 min`), `0.00 Colab CU`, balance unchanged `334.26 CU`, Phases 1-2 remaining `88.18 / 90.00 CU`
 - **Pre-holdout naive MAE scale (`<= 2023-12-31`):** `59.535503`

@@ -61,7 +61,7 @@ Generated from direct local inspection of `dengue-environmental-dataset-main.zip
 ### Observed Causes & Hypotheses for Non-Zero Deltas
 1. **Reporting/extraction vintages and deduplication differences:** In 15 of 16 years (including **2017, 2019, 2024, and 2025** where all 142 barangays are non-null), the weekly `DC_QC` sum is lower than the annual barangay sum. Consistent causes include late-reported or retroactively reclassified cases captured in annual barangay rollups but absent from weekly snapshot extracts, plus probable-vs-confirmed filtering differences across QCESD/PIDSR exports (*inferred from discrepancy pattern; upstream raw linelist unavailable*).
 2. **Missing barangay cells in 2014:** The only year with `weekly > brgy` (`+72`, `+2.80%`) is 2014, which has **12 blank barangay cells** in `QC_YearlyData-Barangay(CSV).csv`—the highest missingness of any year.
-3. **2025 comparison with media/QCESD matched-window reporting:** The verified 2025 UPRI-NOAH weekly sum is `11,107` and annual barangay sum is `11,548` (full year 2025), broadly consistent with QCESD's matched-window Jan 1-Nov 19, 2025 figure of `10,743` cases.
+3. **2025 comparison with media/QCESD matched-window reporting:** The verified 2025 UPRI-NOAH weekly sum is `11,107` and annual barangay sum is `11,548` (full year 2025). Published city counts cover shorter windows, so they are not compared directly with these totals.
 4. **Modeling safeguard:** Weekly forecasting uses `DC_QC` exclusively; annual 142-barangay totals are strictly decoupled for descriptive historical mapping with PSA 2024 POPCEN per-100k incidence.
 
 ## 4. PSA 2024 Population Denominator Verification

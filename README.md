@@ -44,7 +44,7 @@ https://github.com/user-attachments/assets/dabf1a59-3d82-487d-86bf-483363221a6f
 
 In early 2025, dengue cases in Quezon City went from 291 a week to 622 in two weeks. That is very little time to prepare beds, test kits, and people.
 
-Kulambo grew out of my solo Grade 12 STEM capstone at Lagro High School, a measles simulation that was nominated for Best Research. For this project I moved to dengue and to forecasts that can be checked against real counts.
+Kulambo grew out of my senior high school research capstone at Lagro High School, a measles simulation I built on my own that was nominated for Best Research. I have since rebuilt the idea around dengue and forecasts that can be checked against real counts.
 
 I built it to see what a forecast could have told the city beforehand. It estimates weekly cases for each of the next eight weeks, shows how unsure each estimate is, and says where it has been wrong.
 
@@ -88,7 +88,7 @@ I fixed the [test rules](docs/EVALUATION_PROTOCOL.md) first, then forecast 2024 
 
 - **It missed the peak.** Two weeks ahead, LightGBM said 266. The real count was 622. Two weeks later it came close: 348 forecast, 321 real.
 - **It is too sure when cases are high.** Its 80% range held the real count 75.5% of the time across 2024 and 2025, but only 31% in the busiest quarter of weeks.
-- **Late reports hurt.** When case reports arrive two weeks late, its error score rises from 27.08 to 37.90.
+- **Late reports hurt.** When case reports arrive two weeks late, and weather data one week late, its error score rises from 27.08 to 37.90.
 - **The test is small.** The two years contain only two epidemic periods, and past data cannot copy how real reports get revised.
 
 That is why Kulambo supports a health officer's judgment and does not replace it. The What if page shows how a model behaves, not what causes dengue or whether fogging or cleanup works. Running live would need current weekly case reports.
@@ -110,13 +110,13 @@ The [contribution guide](CONTRIBUTING.md) covers Python setup, tests, and rebuil
 
 My own model looked better during development, and I expected that to hold on new data. It did not. Because the rules were already written down, there was no room to argue for the result I wanted.
 
-The cause was specific. The model scales its output by recent case counts, so a peak gets multiplied into the weeks that follow. That is what a planner least wants just after an outbreak crests.
+The likely cause is specific. The model scales its output by recent case counts, so a peak can get multiplied into the weeks that follow. That is what a planner least wants just after an outbreak crests.
 
 Reading the license inside the data archive also changed the design. The download page says CC BY, but the archive itself carries a share-alike database license. I followed the stricter one, so the district view asks for a file you create locally.
 
 ## Paper, data, and licenses
 
-The [paper](docs/public/kulambo.pdf) ([Markdown source](paper/kulambo_whitepaper.md)) covers the methods and limits in full. I prepared it for review by the College of Computer Studies, Quezon City University. It has not been submitted, accepted, or endorsed, and Kulambo is not an official service of the city or the university.
+The [paper](docs/public/kulambo.pdf) ([Markdown source](paper/kulambo_whitepaper.md)) covers the methods and limits in full. It is independent work for my portfolio. It has not been submitted, accepted, or endorsed, and Kulambo is not an official service of the city or the university.
 
 Dengue and weather records come from [UPRI-NOAH v1.1.0](https://doi.org/10.5281/zenodo.21978184) (Pelitro et al., 2026), under ODC-ODbL 1.0. [Weather data by Open-Meteo.com](https://open-meteo.com/). Population counts come from the Philippine Statistics Authority. No raw records are in this repository, and the [data governance policy](docs/DATA_GOVERNANCE.md) covers privacy.
 
