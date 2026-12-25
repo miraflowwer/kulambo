@@ -20,7 +20,7 @@ PAPER_DIR = REPO_ROOT / "paper"
 PDF_DIR = PAPER_DIR / "pdf"
 MANUSCRIPT = PAPER_DIR / "kulambo_whitepaper.md"
 OUTPUT = REPO_ROOT / "docs" / "public" / "kulambo.pdf"
-REVIEW_DATE = "December 2026"
+PAPER_DATE = "December 2026"
 # Pins PDF timestamps to the holdout freeze date so repeat builds are identical.
 SOURCE_DATE_EPOCH = "1797811200"
 PREFERRED_SERIF = "Times New Roman"
@@ -79,11 +79,13 @@ def main() -> int:
         work = Path(tmp)
         for svg in sorted((PAPER_DIR / "figures").glob("*.svg")):
             run([rsvg, "--format=pdf", "--output", str(work / f"{svg.stem}.pdf"), str(svg)], env=env)
+        for screenshot in (PAPER_DIR / "figures").glob("*.png"):
+            shutil.copy2(screenshot, work)
         tex = work / "kulambo.tex"
         run([
             pandoc, str(MANUSCRIPT), "--from=gfm+smart", "--to=latex", "--standalone", "--wrap=none",
             f"--template={PDF_DIR / 'template.tex'}", f"--lua-filter={PDF_DIR / 'filter.lua'}",
-            "-M", f"paper_dir={PAPER_DIR}", "-M", f"figure_dir={work}", "-V", f"date={REVIEW_DATE}",
+            "-M", f"paper_dir={PAPER_DIR}", "-M", f"figure_dir={work}", "-V", f"date={PAPER_DATE}",
             *font_args, "-o", str(tex),
         ])
         try:

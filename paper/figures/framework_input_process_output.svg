@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="722" height="440" viewBox="0 0 722 440" role="img" aria-labelledby="title desc">
+  <title id="title">Input, process, and output of the study</title>
+  <desc id="desc">Dengue counts, weather, and rules set in advance feed a five-step process. It yields forecasts with ranges, a model comparison, a selected browser model, and a static web prototype.</desc>
+  <style>
+    text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect x="0" y="0" width="722" height="440" fill="#FFFFFF"/>
+  <rect x="1" y="1" width="212" height="438" fill="none" stroke="#565D66" stroke-width="1"/>
+  <text x="107.0" y="30.0" font-size="18" font-weight="700" fill="#101214" text-anchor="middle">INPUT</text>
+  <rect x="11.0" y="94.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="107.0" y="117.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Weekly dengue counts,</text>
+  <text x="107.0" y="136.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Quezon City, 2010-2025</text>
+  <rect x="11.0" y="170.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="107.0" y="193.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Weekly weather from</text>
+  <text x="107.0" y="212.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">the same archive</text>
+  <rect x="11.0" y="246.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="107.0" y="269.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Dengue counts from 16</text>
+  <text x="107.0" y="288.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">regions, 7 other settings</text>
+  <rect x="11.0" y="322.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="107.0" y="345.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Data splits and selection</text>
+  <text x="107.0" y="364.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">rule, set in advance</text>
+  <rect x="255" y="1" width="212" height="438" fill="none" stroke="#565D66" stroke-width="1"/>
+  <text x="361.0" y="30.0" font-size="18" font-weight="700" fill="#101214" text-anchor="middle">PROCESS</text>
+  <rect x="265.0" y="56.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="361.0" y="79.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Align weeks</text>
+  <text x="361.0" y="98.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">and mark gaps</text>
+  <rect x="265.0" y="132.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="361.0" y="155.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Build past-only inputs</text>
+  <text x="361.0" y="174.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">for each reporting delay</text>
+  <path d="M 361.0 112.0 L 361.0 125.0" fill="none" stroke="#101214" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M 361.0 132.0 L 356.0 123.0 L 366.0 123.0 Z" fill="#101214"/>
+  <rect x="265.0" y="208.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="361.0" y="231.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Train on 2010-2020,</text>
+  <text x="361.0" y="250.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">tune on 2021-2023</text>
+  <path d="M 361.0 188.0 L 361.0 201.0" fill="none" stroke="#101214" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M 361.0 208.0 L 356.0 199.0 L 366.0 199.0 Z" fill="#101214"/>
+  <rect x="265.0" y="284.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="361.0" y="307.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Score once on</text>
+  <text x="361.0" y="326.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">2024 and 2025</text>
+  <path d="M 361.0 264.0 L 361.0 277.0" fill="none" stroke="#101214" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M 361.0 284.0 L 356.0 275.0 L 366.0 275.0 Z" fill="#101214"/>
+  <rect x="265.0" y="360.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="361.0" y="393.0" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Apply the selection rule</text>
+  <path d="M 361.0 340.0 L 361.0 353.0" fill="none" stroke="#101214" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M 361.0 360.0 L 356.0 351.0 L 366.0 351.0 Z" fill="#101214"/>
+  <path d="M 216.0 220.0 L 245.0 220.0" fill="none" stroke="#101214" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M 252 220.0 L 243 215.0 L 243 225.0 Z" fill="#101214"/>
+  <rect x="509" y="1" width="212" height="438" fill="none" stroke="#565D66" stroke-width="1"/>
+  <text x="615.0" y="30.0" font-size="18" font-weight="700" fill="#101214" text-anchor="middle">OUTPUT</text>
+  <rect x="519.0" y="94.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="615.0" y="117.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Weekly forecasts with</text>
+  <text x="615.0" y="136.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">80% and 90% ranges</text>
+  <rect x="519.0" y="170.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="615.0" y="193.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Model and reporting-</text>
+  <text x="615.0" y="212.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">delay comparison</text>
+  <rect x="519.0" y="246.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="615.0" y="279.0" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Selected browser model</text>
+  <rect x="519.0" y="322.0" width="192.0" height="56.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="615.0" y="355.0" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Static web prototype</text>
+  <path d="M 470.0 220.0 L 499.0 220.0" fill="none" stroke="#101214" stroke-width="1.5" stroke-linejoin="round"/>
+  <path d="M 506 220.0 L 497 215.0 L 497 225.0 Z" fill="#101214"/>
+</svg>

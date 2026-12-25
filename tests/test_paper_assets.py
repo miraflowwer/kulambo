@@ -21,12 +21,16 @@ EXPECTED_TABLES = [
     "table2_reporting_delay.md",
     "table3_phase2_transfer_ablation.md",
     "table4_phase4_llm_benchmark.md",
+    "table5_outbreak_warning.md",
 ]
 
 EXPECTED_FIGURES = [
     "fig1_feb2025_outbreak_replay.svg",
     "fig2_reporting_delay_curves.svg",
     "fig3_holdout_wis_comparison.svg",
+    "framework_input_process_output.svg",
+    "procedure_flowchart.svg",
+    "data_splits.svg",
 ]
 
 

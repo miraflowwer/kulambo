@@ -1,14 +1,8 @@
--- Maps the review manuscript onto the paper layout. Prose and numbers stay in
+-- Maps the manuscript onto the paper layout. Prose and numbers stay in
 -- paper/kulambo_whitepaper.md and paper/tables/; this file only places them.
 
 local REPO = "https://github.com/miraflowwer/kulambo/blob/main/"
-local CHAPTERS = {
-  ["1"] = { "I", "Introduction" },
-  ["3"] = { "II", "Data and Methods" },
-  ["5"] = { "III", "Results" },
-  ["6"] = { "IV", "Limitations, Conclusions, and Recommendations" },
-}
-local LANDSCAPE_COLUMNS = 8
+local LANDSCAPE_COLUMNS = 9
 
 local paper_dir, figure_dir
 
@@ -55,10 +49,10 @@ local function link_references(inlines)
     if a.t == "Str" then prefix, kind = a.text:match("^(%(?)(%a+)$") end
     local spaced = b and (b.t == "Space" or b.t == "SoftBreak") and c and c.t == "Str"
     local key, tail
-    if spaced and (kind == "Table" or kind == "Figure") then
+    if spaced and (kind == "Table" or kind == "Figure" or kind == "Equation") then
       key, tail = c.text:match("^(%d+)(%p*)$")
     elseif spaced and kind == "Appendix" then
-      key, tail = c.text:match("^([AB])(%p*)$")
+      key, tail = c.text:match("^(%u)(%p*)$")
     end
     if key then
       out:insert(pandoc.RawInline("latex", string.format(
@@ -70,6 +64,13 @@ local function link_references(inlines)
     end
   end
   return out
+end
+
+-- Typographic minus signs and number ranges. Identifiers in links are left alone.
+local function number_dashes(el)
+  if el.text:match("doi:") or el.text:match("arXiv:") then return nil end
+  local text = el.text:gsub("^(%(?)%-(%d)", "%1\u{2212}%2"):gsub("(%d)%-(%d)", "%1\u{2013}%2")
+  return pandoc.Str(text)
 end
 
 local body_filter = {
@@ -85,6 +86,7 @@ local body_filter = {
       end
       return el
     end },
+  { Str = number_dashes },
   { Inlines = link_references },
 }
 
@@ -92,7 +94,7 @@ local body_filter = {
 local function caption_parts(block)
   if not block or block.t ~= "Para" or block.content[1].t ~= "Strong" then return nil end
   local kind, number = pandoc.utils.stringify(block.content[1]):match("^(%a+) (%d+)%.$")
-  if kind ~= "Figure" and kind ~= "Table" then return nil end
+  if kind ~= "Figure" and kind ~= "Table" and kind ~= "Equation" then return nil end
   local text, source = pandoc.List(), nil
   for i = 2, #block.content do
     local el = block.content[i]
@@ -104,6 +106,8 @@ local function caption_parts(block)
   end
   while text[1] and text[1].t == "Space" do text:remove(1) end
   while text[#text] and text[#text].t == "Space" do text:remove(#text) end
+  -- The period separates the caption from its data link on the web version only.
+  if source and text[#text].t == "Str" then text[#text] = pandoc.Str((text[#text].text:gsub("%.$", ""))) end
   return kind, tonumber(number), text, source
 end
 
@@ -116,7 +120,7 @@ local function short_caption(text)
   return inlines_tex(out):gsub("%.$", "")
 end
 
-local counters = { Figure = 0, Table = 0 }
+local counters = { Figure = 0, Table = 0, Equation = 0 }
 local function check_number(kind, number)
   counters[kind] = counters[kind] + 1
   if counters[kind] ~= number then
@@ -125,11 +129,12 @@ local function check_number(kind, number)
 end
 
 local function figure_tex(image, number, text)
-  local file = image.src:match("([^/]+)%.svg$")
+  local name, kind = image.src:match("([^/]+)%.(%a+)$")
+  local file = name .. "." .. (kind == "svg" and "pdf" or kind)
   local alt = pandoc.utils.stringify(image.caption):gsub("[{}\\%%#&_$]", "")
   return raw(table.concat({
     "\\begin{figure}[H]\\setstretch{1}\\centering",
-    string.format("\\includegraphics[width=\\linewidth,alt={%s}]{%s/%s.pdf}", alt, figure_dir, file),
+    string.format("\\includegraphics[width=\\linewidth,height=%s\\textheight,keepaspectratio,alt={%s}]{%s/%s}", kind == "svg" and "0.62" or "0.36", alt, figure_dir, file),
     string.format("\\caption[%s]{%s}\\label{figure:%d}", short_caption(text), inlines_tex(text), number),
     "\\end{figure}",
   }, "\n"))
@@ -137,7 +142,7 @@ end
 
 local function cell_tex(cell)
   local blocks = pandoc.Blocks(cell.contents):walk(body_filter[1])
-  return latex(blocks)
+  return latex(blocks:walk(body_filter[2]))
 end
 
 local function cell_text(cell)
@@ -171,35 +176,39 @@ local function table_tex(tbl, caption, number)
     local numeric = tostring(tbl.colspecs[c][1]) == "AlignRight"
     spec[c] = string.format(">{\\%s\\arraybackslash}p{\\dimexpr %.4f\\linewidth-2\\tabcolsep\\relax}",
       numeric and "raggedleft" or "raggedright", weight[c] / total)
-    headers[c] = "\\bfseries " .. cell_tex(head[c])
+    headers[c] = "\\centering\\arraybackslash\\bfseries " .. cell_tex(head[c])
   end
-  local lines = { string.format("\\begin{longtable}{@{\\hspace{\\tabcolsep}}%s@{\\hspace{\\tabcolsep}}}", table.concat(spec)) }
+  local lines = { string.format("\\begin{longtable}{|%s|}", table.concat(spec, "|")) }
   if caption then
     lines[#lines + 1] = string.format("\\caption[%s]{%s}\\label{table:%d}\\\\", short_caption(caption), inlines_tex(caption), number)
   end
-  local header = "\\toprule\n" .. table.concat(headers, " & ") .. "\\\\\n\\midrule\n"
-  lines[#lines + 1] = header .. "\\endfirsthead\n" .. header .. "\\endhead\n\\bottomrule\\endfoot"
+  local header = "\\hline\n" .. table.concat(headers, " & ") .. "\\\\\n\\hline\n"
+  lines[#lines + 1] = header .. "\\endfirsthead\n" .. header .. "\\endhead"
   for _, row in ipairs(rows) do
     local cells = {}
     for c = 1, n do cells[c] = cell_tex(row.cells[c]) end
-    lines[#lines + 1] = table.concat(cells, " & ") .. "\\\\[2pt]"
+    lines[#lines + 1] = table.concat(cells, " & ") .. "\\\\\\hline"
   end
   lines[#lines + 1] = "\\end{longtable}"
   return table.concat(lines, "\n")
 end
 
-local function included_table(source, number, caption)
+local function read_table(source)
   local handle = assert(io.open(paper_dir .. "/" .. source, "r"))
   local blocks = pandoc.read(handle:read("a"), "gfm+smart").blocks
   handle:close()
+  return blocks
+end
+
+local function place_table(blocks, number, caption)
   local widest, panels = 0, 0
   for _, b in ipairs(blocks) do
     if b.t == "Table" then widest, panels = math.max(widest, #b.colspecs), panels + 1 end
   end
   local wide = widest > LANDSCAPE_COLUMNS
   local out = { wide and "\\begin{landscape}" or "\\par",
-    "\\begingroup\\setstretch{1.05}\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{5pt}\\setlength{\\tabcolsep}{3pt}\\setlength{\\LTcapwidth}{\\linewidth}\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{0pt}"
-      .. (wide and "\\fontsize{8.5}{10.5}\\selectfont" or "\\fontsize{9.5}{12}\\selectfont\\Needspace{12\\baselineskip}") }
+    "\\begingroup\\setstretch{1.05}\\setlength{\\parindent}{0pt}\\setlength{\\parskip}{4pt}\\setlength{\\tabcolsep}{4pt}\\renewcommand{\\arraystretch}{1.25}\\setlength{\\LTcapwidth}{\\linewidth}\\setlength{\\LTleft}{0pt}\\setlength{\\LTright}{0pt}"
+      .. (wide and "\\fontsize{8.5}{10.5}\\selectfont" or "" .. (widest > 6 and "\\fontsize{9}{11}" or "\\fontsize{10.5}{13}") .. "\\selectfont\\Needspace{16\\baselineskip}") }
   local notes = {}
   local first = true
   if panels > 1 then
@@ -217,21 +226,17 @@ local function included_table(source, number, caption)
       out[#out + 1] = "\\Needspace{8\\baselineskip}{\\bfseries " .. inlines_tex(b.content) .. "\\par}"
     elseif b.t ~= "Header" then
       -- Notes that precede the first table move below it so the caption leads.
-      local note = latex({ b:walk(body_filter[1]) }) .. "\\par"
+      local note = latex({ b:walk(body_filter[1]):walk(body_filter[2]) }) .. "\\par"
       if first then notes[#notes + 1] = note else out[#out + 1] = note end
     end
   end
-  out[#out + 1] = "\\endgroup" .. (wide and "\n\\end{landscape}" or "\\vspace{10pt}")
+  out[#out + 1] = "\\endgroup" .. (wide and "\n\\end{landscape}" or "\\vspace{12pt}")
   return raw(table.concat(out, "\n"))
 end
 
-local function reference_list(list)
-  local out = { "{\\setstretch{1.15}\\setlength{\\parskip}{9pt}\\raggedright" }
-  for _, item in ipairs(list.content) do
-    out[#out + 1] = "\\noindent\\hangindent=0.5in\\hangafter=1 " .. latex(pandoc.Blocks(item)) .. "\\par"
-  end
-  out[#out + 1] = "}"
-  return raw(table.concat(out, "\n"))
+local function reference_entry(block)
+  return raw("{\\setstretch{1.25}\\raggedright\\noindent\\hangindent=0.5in\\hangafter=1 "
+    .. latex({ block }) .. "\\par}\\vspace{9pt}")
 end
 
 local function manuscript_field(blocks, name)
@@ -260,35 +265,26 @@ function Pandoc(doc)
   local i = 2
   while i <= #blocks do
     local b = blocks[i]
-    if b.t == "Header" and b.level == 2 then
+    if b.t == "Header" then
       local title = pandoc.utils.stringify(b.content)
-      local number, name = title:match("^(%d+)%. (.+)$")
-      local letter, appendix = title:match("^Appendix (%u)%. (.+)$")
-      if title == "Abstract" then
-        zone, target = "abstract", front
-        front:insert(raw("\\matterhead{Abstract}{\\setstretch{1.35}"))
-      elseif number then
-        if zone == "abstract" then front:insert(raw("}")) end
+      local tex = inlines_tex(b.content)
+      local chapter, name = title:match("^Chapter (%u+)%. (.+)$")
+      local letter = title:match("^Appendix (%u)%. ")
+      if chapter then
         zone, target = "body", body
-        local chapter = CHAPTERS[number]
-        if chapter then body:insert(raw(string.format("\\chapteropen{%s}{%s}", chapter[1], chapter[2]))) end
-        if not (chapter and chapter[2] == name) then
-          body:insert(raw("\\sectionhead{" .. inlines_tex(b.content) .. "}"))
-        end
+        body:insert(raw(string.format("\\chapteropen{%s}{%s}", chapter, name)))
+      elseif b.level == 2 then
+        zone = title
+        target = (title == "Abstract" or title == "Acknowledgement") and front or body
+        target:insert(raw("\\matterhead{" .. tex .. "}"))
       elseif letter then
-        zone = "appendix"
-        body:insert(raw(string.format("\\matterhead{Appendix %s. %s}\\label{appendix:%s}", letter, appendix, letter)))
+        body:insert(raw(string.format("\\appendixhead{%s}\\label{appendix:%s}", tex, letter)))
       else
-        zone = "references"
-        body:insert(raw("\\matterhead{" .. title .. "}"))
+        assert(title:match("^%d+%.%d"), "heading without a section number: " .. title)
+        body:insert(raw((b.level == 3 and "\\sectionhead{" or "\\subsectionhead{") .. tex .. "}"))
       end
-    elseif not target or b.t == "HorizontalRule" then
-      -- Title-block fields are typeset on the cover; rules only separate the web version.
-    elseif b.t == "Header" then
-      local walked = pandoc.Inlines(b.content)
-      target:insert(raw("\\subsectionhead{" .. inlines_tex(walked) .. "}"))
-    elseif b.t == "OrderedList" and zone == "references" then
-      target:insert(reference_list(b))
+    elseif not target then
+      -- Title-block fields are typeset on the cover.
     else
       local kind, number, text, source = caption_parts(b)
       local image = b.t == "Figure" and b.content[1].content[1]
@@ -301,14 +297,28 @@ function Pandoc(doc)
         i = i + 1
       elseif kind == "Table" then
         check_number(kind, number)
-        target:insert(included_table(assert(source, "table caption has no source"), number, text))
+        local content = source and read_table(source)
+        if not content then
+          i = i + 1
+          assert(blocks[i].t == "Table", "table caption without a table")
+          content = { blocks[i] }
+        end
+        target:insert(place_table(content, number, text))
+      elseif kind == "Equation" then
+        check_number(kind, number)
+        i = i + 1
+        target:insert(raw(string.format("\\equationhead{%s}\\label{equation:%d}", inlines_tex(text), number)))
+        target:insert(raw("{\\setstretch{1.2}" .. latex({ blocks[i] }) .. "\\par}\\vspace{6pt}"))
+      elseif b.t == "Table" then
+        target:insert(place_table({ b }))
       else
         for _, step in ipairs(body_filter) do b = pandoc.Blocks({ b }):walk(step)[1] end
-        if zone == "abstract" and pandoc.utils.stringify(b):match("^Keywords:") then
-          doc.meta.keywords = pandoc.MetaString((pandoc.utils.stringify(b):gsub("^Keywords:%s*", "")))
+        local plain = pandoc.utils.stringify(b)
+        if zone == "Abstract" and plain:match("^Key Concepts:") then
+          doc.meta.keywords = pandoc.MetaString((plain:gsub("^Key Concepts:%s*", "")))
           target:insert(raw("\\vspace{8pt}\\noindent"))
         end
-        target:insert(b)
+        target:insert(zone == "Bibliography" and reference_entry(b) or b)
       end
     end
     i = i + 1

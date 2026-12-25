@@ -5,6 +5,7 @@
     text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
   </style>
   <rect x="0" y="0" width="840" height="480" fill="#FFFFFF"/>
+  <defs><pattern id="bar" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="7" height="7" fill="#FFFFFF"/><line x1="2" y1="0" x2="2" y2="7" stroke="#C4560B" stroke-width="4"/></pattern></defs>
   <line x1="206.0" y1="36" x2="206.0" y2="426" stroke="#E3E6EA" stroke-width="1"/>
   <text x="206.0" y="446.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">0</text>
   <line x1="287.1" y1="36" x2="287.1" y2="426" stroke="#E3E6EA" stroke-width="1"/>
@@ -21,7 +22,7 @@
   <text x="692.9" y="446.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">60</text>
   <line x1="774.0" y1="36" x2="774.0" y2="426" stroke="#E3E6EA" stroke-width="1"/>
   <text x="774.0" y="446.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">70</text>
-  <text x="490.0" y="470.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">WIS, horizons 1-4 (lower is better)</text>
+  <text x="490.0" y="470.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">WIS, 1 to 4 weeks ahead (lower is better)</text>
   <text x="16.0" y="28.0" font-size="15" font-weight="700" fill="#101214" text-anchor="start">Can run in the browser</text>
   <text x="196.0" y="62.0" font-size="15" font-weight="700" fill="#101214" text-anchor="end">LightGBM (weather)</text>
   <rect x="206" y="48" width="219.8" height="19" fill="#008A6E"/>
@@ -42,12 +43,12 @@
   <rect x="206" y="198" width="262.8" height="19" fill="#9AA1AB"/>
   <text x="476.8" y="212" font-size="15" font-weight="400" fill="#101214" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">32.39</text>
   <text x="196.0" y="242.0" font-size="15" font-weight="400" fill="#101214" text-anchor="end">Kulambo-TL</text>
-  <rect x="206" y="228" width="270.1" height="19" fill="#C4560B"/>
+  <rect x="206" y="228" width="270.1" height="19" fill="url(#bar)"/>
   <text x="484.1" y="242" font-size="15" font-weight="400" fill="#101214" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">33.29</text>
   <text x="196.0" y="272.0" font-size="15" font-weight="400" fill="#101214" text-anchor="end">ETS</text>
   <rect x="206" y="258" width="309.6" height="19" fill="#9AA1AB"/>
   <text x="523.6" y="272" font-size="15" font-weight="400" fill="#101214" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">38.16</text>
-  <text x="196.0" y="302.0" font-size="15" font-weight="400" fill="#101214" text-anchor="end">SeasonalNaive52</text>
+  <text x="196.0" y="302.0" font-size="15" font-weight="400" fill="#101214" text-anchor="end">Same week last year</text>
   <rect x="206" y="288" width="517.1" height="19" fill="#9AA1AB"/>
   <text x="731.1" y="302" font-size="15" font-weight="400" fill="#101214" stroke="#FFFFFF" stroke-width="4" paint-order="stroke">63.72</text>
   <text x="16.0" y="346.0" font-size="15" font-weight="700" fill="#101214" text-anchor="start">Server only</text>

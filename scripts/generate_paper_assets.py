@@ -49,17 +49,24 @@ DISPLAY_NAMES = {
     "kulambo_tl@holdout_delay_0": "Kulambo-TL",
     "bilstm@holdout_delay_0": "BiLSTM",
     "ets@holdout_delay_0": "ETS",
-    "seasonal_naive@holdout_delay_0": "SeasonalNaive52",
+    "seasonal_naive@holdout_delay_0": "Same week last year",
 }
 
 STAGE2_META = {
-    "kulambo_tl_ph17_ms_to_qc_no_weather": ("PH17+MS -> QC", "4-ch no_weather"),
-    "kulambo_tl_qc_only_no_weather": ("QC-only", "4-ch no_weather"),
-    "kulambo_tl_qc_only": ("QC-only", "12-ch weather"),
-    "bilstm_qc_only": ("QC-only", "12-ch weather"),
-    "kulambo_tl_ph17_to_qc": ("PH17 -> QC", "12-ch weather"),
-    "kulambo_tl_ph17_ms_to_qc": ("PH17+MS -> QC", "12-ch weather"),
-    "bilstm_ph17_ms_to_qc": ("PH17+MS -> QC", "12-ch weather"),
+    "kulambo_tl_ph17_ms_to_qc_no_weather": ("PH + Intl, then QC", "No"),
+    "kulambo_tl_qc_only_no_weather": ("QC only", "No"),
+    "kulambo_tl_qc_only": ("QC only", "Yes"),
+    "bilstm_qc_only": ("QC only", "Yes"),
+    "kulambo_tl_ph17_to_qc": ("PH, then QC", "Yes"),
+    "kulambo_tl_ph17_ms_to_qc": ("PH + Intl, then QC", "Yes"),
+    "bilstm_ph17_ms_to_qc": ("PH + Intl, then QC", "Yes"),
+}
+
+LLM_NAMES = {
+    "deterministic_regex_v1": "Written rules",
+    "deterministic_template_v1": "Fixed templates",
+    "muse_glimmer_1_5_30b": "Muse-Glimmer-1.5-30B",
+    "nanbeige_4_3_3b": "Nanbeige4.3-3B",
 }
 
 DELAY_SERIES_SPEC = [
@@ -70,7 +77,7 @@ DELAY_SERIES_SPEC = [
     ("kulambo_tl", ("holdout_delay_0", "holdout_delay_1", "holdout_delay_2"), "Kulambo-TL"),
     ("bilstm", ("holdout_delay_0", "holdout_delay_1", "holdout_delay_2"), "BiLSTM"),
     ("ets", ("holdout_delay_0", "holdout_delay_1", "holdout_delay_2"), "ETS"),
-    ("seasonal_naive", ("holdout_delay_0", "holdout_delay_1", "holdout_delay_2"), "SeasonalNaive52"),
+    ("seasonal_naive", ("holdout_delay_0", "holdout_delay_1", "holdout_delay_2"), "Same week last year"),
 ]
 
 
@@ -146,50 +153,26 @@ def _resolve_label_collisions(
 
 def build_table1_holdout_leaderboard(data: dict[str, dict[str, Any]]) -> str:
     sc = data["holdout_scorecard"]
-    manifest = data["holdout_manifest"]
-    rows = sc["primary_delay0_leaderboard"]
+    selected_key = data["holdout_manifest"]["deployment_winner"]["entry_key"]
     lines = [
-        "# Full 2024-2025 Holdout Results (`d = 0`)",
+        "# Full 2024-2025 Holdout Results With No Reporting Delay",
         "",
-        f"Protocol commit `{sc['protocol_commit']}` | Split manifest SHA-256 `{sc['split_manifest_sha256'][:12]}...` | "
-        f"Selected browser model: `{manifest['deployment_winner']['entry_key']}` | "
-        "Covers all 8 evaluated models (11 `d = 0` regime entries).",
-        "",
-        "| Rank | Model (`model@regime`) | Browser Deployable | WIS (1-4) | WIS (5-8) | Cov80 | Cov90 | MASE | WAPE | Epi PR-AUC (Std) | COVID-excl Recall | COVID-excl FA/yr |",
-        "|---:|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+        "| Rank | Model | Runs in browser | WIS, weeks 1-4 | WIS, weeks 5-8 | 80% range coverage | 90% range coverage | MASE | WAPE |",
+        "|---:|---|---|---:|---:|---:|---:|---:|---:|",
     ]
-    selected_key = manifest["deployment_winner"]["entry_key"]
-    for idx, row in enumerate(rows, start=1):
-        model = row["model"]
-        regime = row["regime"]
-        key = row["entry_key"]
-        res = sc["results"][model][regime]
-        epi_std = res["outbreak_standard_5yr"]["epidemic_h1_4_mean"]
-        epi_cov = res["outbreak_covid_excl_2020_2021"]["epidemic_h1_4_mean"]
-        label = f"`{key}`*" if model == "chronos2" else f"`{key}`"
-        if key == selected_key:
-            label = f"**{label} (selected browser model)**"
-        dep = "Yes" if row["is_browser_deployable"] else "No (server-only)"
+    for idx, row in enumerate(sc["primary_delay0_leaderboard"], start=1):
+        name = DISPLAY_NAMES[row["entry_key"]].replace("*", "\\*")
+        label = f"**{name}, selected**" if row["entry_key"] == selected_key else name
         lines.append(
-            f"| {idx} | {label} | {dep} | {row['wis_h1_4']:.2f} | {row['wis_h5_8']:.2f} | "
-            f"{_pct(row['cov80_h1_4'])} | {_pct(row['cov90_h1_4'])} | {row['mase_h1_4']:.3f} | "
-            f"{_pct(row['wape_h1_4'])} | {epi_std['pr_auc']:.3f} | "
-            f"{epi_cov['episode_recall']:.3f} | {epi_cov['false_alarms_per_year']:.3f} |"
+            f"| {idx} | {label} | {'Yes' if row['is_browser_deployable'] else 'No'} | {row['wis_h1_4']:.2f} | "
+            f"{row['wis_h5_8']:.2f} | {_pct(row['cov80_h1_4'])} | {_pct(row['cov90_h1_4'])} | "
+            f"{row['mase_h1_4']:.3f} | {_pct(row['wape_h1_4'])} |"
         )
-    pair_lgb = sc["pairwise_comparisons_kulambo_tl_d0"]["lightgbm@retrospective_zero"]["circular_block_bootstrap_h1_4"]
-    pair_bilstm = sc["pairwise_comparisons_kulambo_tl_d0"]["bilstm@holdout_delay_0"]["circular_block_bootstrap_h1_4"]
-    pair_naive = sc["pairwise_comparisons_kulambo_tl_d0"]["seasonal_naive@holdout_delay_0"]["circular_block_bootstrap_h1_4"]
     lines.extend([
         "",
-        "*\\*Contamination audit disclosure:* `amazon/chronos-2` (~120M params, Apache-2.0) is a server-side foundation "
-        "model whose pre-training corpus cutoff relative to 2024-2025 Quezon City / OpenDengue data cannot be verified as "
-        "strictly zero-exposure, and its weight footprint excludes browser-only deployment.",
-        "",
-        f"Paired circular block bootstrap (`L_boot = {pair_lgb['block_length']}`, `B = {pair_lgb['n_resamples']:,}`, "
-        f"`Kulambo-TL - comparator`, negative favors `Kulambo-TL`): "
-        f"vs `LightGBM@retrospective_zero` `{pair_lgb['mean_diff']:+.2f} [{pair_lgb['ci95_low']:+.2f}, {pair_lgb['ci95_high']:+.2f}]`; "
-        f"vs `BiLSTM` `{pair_bilstm['mean_diff']:+.2f} [{pair_bilstm['ci95_low']:+.2f}, {pair_bilstm['ci95_high']:+.2f}]`; "
-        f"vs `SeasonalNaive52` `{pair_naive['mean_diff']:+.2f} [{pair_naive['ci95_low']:+.2f}, {pair_naive['ci95_high']:+.2f}]`.",
+        "*Note.* Eight models give eleven entries because three were run with and without weather. Coverage, MASE, and "
+        "WAPE are for weeks 1 to 4, over 416 forecasts per entry. \\*Chronos-2 may have seen part of the holdout period "
+        "during its own training; this could not be checked.",
         "",
     ])
     return "\n".join(lines)
@@ -198,85 +181,53 @@ def build_table1_holdout_leaderboard(data: dict[str, dict[str, Any]]) -> str:
 def build_table2_reporting_delay(data: dict[str, dict[str, Any]]) -> str:
     sc = data["holdout_scorecard"]
     lines = [
-        "# Reporting-Delay Sensitivity (`d = 0, 1, 2` Weeks, Holdout 2024-2025)",
+        "# Reporting-Delay Results, 2024-2025 Holdout",
         "",
-        "Weather-enabled tabular models span `retrospective_zero (0, 0)`, `min_realistic (1, 1)`, and "
-        "`conservative_lgu (2, 1)`. Neural, foundation, and univariate models ran weather-free under `holdout_delay_{0,1,2}`.",
-        "",
-        "| Model | `d = 0` WIS (1-4) | `d = 1` WIS (1-4) | `d = 2` WIS (1-4) | Lag Cost (`d=2 - d=0`) | Relative Increase |",
+        "| Model | WIS, no delay | WIS, 1 week | WIS, 2 weeks | Change, 0 to 2 weeks | Change (%) |",
         "|---|---:|---:|---:|---:|---:|",
     ]
-    rows_out = []
+    rows = []
     for model_key, regimes, label in DELAY_SERIES_SPEC:
-        w0 = sc["results"][model_key][regimes[0]]["h1_4"]["wis"]
-        w1 = sc["results"][model_key][regimes[1]]["h1_4"]["wis"]
-        w2 = sc["results"][model_key][regimes[2]]["h1_4"]["wis"]
-        rows_out.append((model_key, label, w0, w1, w2, w2 - w0, (w2 - w0) / w0))
-    ordered_keys = ["seasonal_naive", "ridge", "lightgbm", "xgboost", "kulambo_tl", "bilstm", "ets", "chronos2"]
-    by_key = {r[0]: r for r in rows_out}
-    for key in ordered_keys:
-        _, label, w0, w1, w2, delta, rel = by_key[key]
-        if key == "lightgbm":
-            delta_str = f"**{delta:+.2f}**"
-            rel_str = f"**+{rel * 100:.1f}%**"
-        else:
-            delta_str = f"{delta:+.2f}"
-            rel_str = f"+{rel * 100:.1f}%"
-        lines.append(f"| {label} | {w0:.2f} | {w1:.2f} | {w2:.2f} | {delta_str} | {rel_str} |")
-
-    lgb_delta = by_key["lightgbm"][5]
-    ridge_d1 = by_key["ridge"][3]
-    lgb_d1 = by_key["lightgbm"][3]
-    ridge_d2 = by_key["ridge"][4]
-    lgb_d2 = by_key["lightgbm"][4]
+        w0, w1, w2 = (sc["results"][model_key][r]["h1_4"]["wis"] for r in regimes)
+        rows.append((w0, label.replace("*", "\\*"), w1, w2))
+    for w0, label, w1, w2 in sorted(rows):
+        lines.append(f"| {label} | {w0:.2f} | {w1:.2f} | {w2:.2f} | {w2 - w0:+.2f} | {(w2 - w0) / w0 * 100:+.1f}% |")
     lines.extend([
         "",
-        f"Key operational takeaway: cutting surveillance lag from 2 weeks to 0 weeks saves **{lgb_delta:.2f} WIS** "
-        f"for `LightGBM` ({by_key['lightgbm'][4]:.2f} to {by_key['lightgbm'][2]:.2f}). Under realistic lag, "
-        f"`Ridge` overtakes `LightGBM` at both `d = 1` ({ridge_d1:.2f} vs {lgb_d1:.2f}) and `d = 2` "
-        f"({ridge_d2:.2f} vs {lgb_d2:.2f}).",
-        "",
-        "*\\*Requires `Chronos-2` pre-training contamination audit disclosure given with the full holdout results.*",
+        "*Note.* Rows are ordered by the score with no delay. Models marked (weather) also received weather data one week "
+        "late in the 1-week and 2-week settings. The other models use case counts only. Changes are computed before "
+        "rounding. \\*See the note on Chronos-2 under the full holdout results.",
         "",
     ])
     return "\n".join(lines)
 
 
 def build_table3_phase2_ablation(data: dict[str, dict[str, Any]]) -> str:
-    s2 = data["stage2_factorial"]
-    models = s2["models"]
+    models = data["stage2_factorial"]["models"]
     ordered = sorted(models.items(), key=lambda kv: kv[1]["dev_2021_2023"]["ensemble"]["h1_4"]["wis"])
     lines = [
-        "# Phase 2 Stage 2 Transfer & Weather Factorial Ablation (`dev 2021-2023`)",
+        "# Transfer-Learning and Weather Comparison, 2021-2023 Development Years",
         "",
-        f"Architecture tier: `{s2['tier']}` | Context length `L = {s2['context_length']}` weeks | "
-        f"Seeds: `{s2['seeds']}` | Selected development variant: `{s2['winning_kulambo_tl_variant']}`.",
-        "",
-        "| Model Variant | Transfer Scope | Channels | Seed Mean WIS (1-4) +/- SD | Ens WIS (1-4) | Ens WIS (5-8) | Cov80 | Cov90 | MASE | WAPE |",
-        "|---|---|---|---:|---:|---:|---:|---:|---:|---:|",
+        "| Model | Training data | Weather | Mean WIS of five runs | SD | Combined WIS, weeks 1-4 | Combined WIS, weeks 5-8 | 80% range coverage | 90% range coverage |",
+        "|---|---|---|---:|---:|---:|---:|---:|---:|",
     ]
-    selected = s2["winning_kulambo_tl_variant"]
+    selected = data["stage2_factorial"]["winning_kulambo_tl_variant"]
     for key, payload in ordered:
-        transfer, channels = STAGE2_META.get(key, ("unknown", "unknown"))
-        ss = payload["dev_2021_2023"]["seed_stats"]
-        ens14 = payload["dev_2021_2023"]["ensemble"]["h1_4"]
-        ens58 = payload["dev_2021_2023"]["ensemble"]["h5_8"]
-        name = f"**`{key}`**" if key == selected else f"`{key}`"
+        training, weather = STAGE2_META[key]
+        dev = payload["dev_2021_2023"]
+        near, far = dev["ensemble"]["h1_4"], dev["ensemble"]["h5_8"]
+        name = "BiLSTM" if key.startswith("bilstm") else "Kulambo-TL"
+        name = f"**{name}, chosen**" if key == selected else name
         lines.append(
-            f"| {name} | {transfer} | {channels} | {ss['wis_h1_4_mean']:.3f} +/- {ss['wis_h1_4_sd']:.3f} | "
-            f"{ens14['wis']:.3f} | {ens58['wis']:.3f} | {_pct(ens14['cov80'])} | {_pct(ens14['cov90'])} | "
-            f"{ens14['mase']:.4f} | {_pct(ens14['wape'])} |"
+            f"| {name} | {training} | {weather} | {dev['seed_stats']['wis_h1_4_mean']:.3f} | "
+            f"{dev['seed_stats']['wis_h1_4_sd']:.3f} | {near['wis']:.3f} | {far['wis']:.3f} | "
+            f"{_pct(near['cov80'])} | {_pct(near['cov90'])} |"
         )
-    qc_w = models["kulambo_tl_qc_only"]["dev_2021_2023"]["seed_stats"]["wis_h1_4_mean"]
-    ph_ms_w = models["kulambo_tl_ph17_ms_to_qc"]["dev_2021_2023"]["seed_stats"]["wis_h1_4_mean"]
-    qc_nw = models["kulambo_tl_qc_only_no_weather"]["dev_2021_2023"]["seed_stats"]["wis_h1_4_mean"]
-    ph_ms_nw = models["kulambo_tl_ph17_ms_to_qc_no_weather"]["dev_2021_2023"]["seed_stats"]["wis_h1_4_mean"]
     lines.extend([
         "",
-        f"Factorial contrast: adding 12-channel cross-region meteorological inputs caused negative transfer "
-        f"(`{qc_w:.3f}` QC-only to `{ph_ms_w:.3f}` PH17+MS, `{ph_ms_w - qc_w:+.3f}` WIS). Removing weather channels "
-        f"reversed transfer to strongly positive (`{qc_nw:.3f}` QC-only to `{ph_ms_nw:.3f}` PH17+MS, "
-        f"`{ph_ms_nw - qc_nw:+.3f}` WIS), motivating the dynamics-only neural configuration locked for holdout.",
+        "*Note.* QC is Quezon City, PH is 16 Philippine regions outside Metro Manila, and Intl is seven settings outside "
+        "the Philippines. The combined forecast averages five training runs that differ only in their random seed. SD is "
+        "the standard deviation across those runs.",
         "",
     ])
     return "\n".join(lines)
@@ -284,53 +235,67 @@ def build_table3_phase2_ablation(data: dict[str, dict[str, Any]]) -> str:
 
 def build_table4_phase4_llm(data: dict[str, dict[str, Any]]) -> str:
     c = data["colab_llm_scorecard"]
-    hw = c["hardware"]
     lines = [
-        "# Phase 4 Deterministic vs. Open-Weights LLM Benchmarks (Colab A100)",
+        "# Rule-Based Tools and Open-Weights Language Models",
         "",
-        f"Hardware: `{hw['gpu_name']}` ({hw['vram_gb']:.1f} GB VRAM) | Wall time: `{c['total_wall_minutes']:.2f} min` | "
-        f"Decision: `{c['q_lora_decision']}`.",
+        "## A. Reading 24 synthetic bulletins",
         "",
-        "## A. Structured Extraction Leaderboard (24 PII-Free Synthetic LGU Bulletins)",
-        "",
-        "| Model | Field F1 | Numeric Exact Match | Null Abstention Prec. | Conflict Detection | Avg Latency (ms) |",
+        "| Method | Field F1 | Exact numbers | Correct blanks | Conflicts caught | Time per bulletin (ms) |",
         "|---|---:|---:|---:|---:|---:|",
     ]
     for name, m in c["extraction_leaderboard"].items():
-        label = f"**`{name}`**" if name == "deterministic_regex_v1" else f"`{name}`"
         lines.append(
-            f"| {label} | {m['field_f1']:.4f} | {m['numeric_exact_match']:.4f} | "
-            f"{m['null_abstention_precision']:.4f} | {m['period_conflict_detection_rate']:.4f} | "
-            f"{m['avg_latency_ms']:,.2f} |"
+            f"| {LLM_NAMES[name]} | {m['field_f1']:.4f} | {m['numeric_exact_match']:.4f} | "
+            f"{m['null_abstention_precision']:.4f} | {m['period_conflict_detection_rate']:.4f} | {m['avg_latency_ms']:,.2f} |"
         )
     lines.extend([
         "",
-        "## B. Bilingual Situation Briefing Leaderboard (`en` + `tl`, Frozen `2025 W52` Snapshot)",
+        "## B. Writing three English and three Tagalog briefs",
         "",
-        "| Model | EN Pass | TL Pass | Numeric Fidelity | Date Cutoff | Causal Guard | Medical Safety (EN / TL) | Lang Check (EN / TL) | Avg Latency (ms) |",
-        "|---|---:|---:|---:|---:|---:|---|---|---:|",
+        "| Method | English pass rate | Tagalog pass rate | Numbers kept | Data cutoff stated | No causal claims | Medical wording (English / Tagalog) | Language check (English / Tagalog) | Time per brief (ms) |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|",
     ])
     for name, m in c["briefing_leaderboard"].items():
-        by_lang = c["briefing_by_language"][name]
-        en = by_lang["en"]
-        tl = by_lang["tl"]
-        label = f"**`{name}`**" if name == "deterministic_template_v1" else f"`{name}`"
+        en, tl = c["briefing_by_language"][name]["en"], c["briefing_by_language"][name]["tl"]
         lines.append(
-            f"| {label} | {en['overall_pass_rate']:.3f} | {tl['overall_pass_rate']:.3f} | "
-            f"{m['numeric_fidelity_rate']:.3f} | {m['date_cutoff_fidelity_rate']:.3f} | "
-            f"{m['causal_guard_pass_rate']:.3f} | {en['medical_safety_pass_rate']:.3f} / {tl['medical_safety_pass_rate']:.3f} | "
+            f"| {LLM_NAMES[name]} | {en['overall_pass_rate']:.3f} | {tl['overall_pass_rate']:.3f} | "
+            f"{m['numeric_fidelity_rate']:.3f} | {m['date_cutoff_fidelity_rate']:.3f} | {m['causal_guard_pass_rate']:.3f} | "
+            f"{en['medical_safety_pass_rate']:.3f} / {tl['medical_safety_pass_rate']:.3f} | "
             f"{en['language_check_pass_rate']:.3f} / {tl['language_check_pass_rate']:.3f} | {m['avg_latency_ms']:,.2f} |"
         )
-    qwen_entry = next((r for r in c["run_log"] if r["key"] == "qwen4_35b_a3b"), None)
-    qwen_note = qwen_entry["error"] if qwen_entry and "error" in qwen_entry else "error"
-    muse_ext = c["extraction_leaderboard"]["muse_glimmer_1_5_30b"]
     lines.extend([
         "",
-        f"Notes: `muse_glimmer_1_5_30b` achieved 1.0000 numeric exact match (catching Taglish `noisy_06`) but logged "
-        f"{muse_ext['total_mismatch_entries']} mismatch entries across {muse_ext['docs_with_mismatches']} documents "
-        "(schema/abstention drift) and echoed the negated prompt term `\"dosage\"`, failing substring medical-safety checks "
-        f"on EN (3/3) and TL (2/3). `qwen4_35b_a3b` failed cleanly inside its isolated subprocess: `{qwen_note}`. "
-        "Zero-shot `Nanbeige4.3-3B` degraded on Tagalog (`en`/`zh` text-only training profile) as hypothesized.",
+        f"*Note.* All runs used one {c['hardware']['gpu_name'].split('-')[0]} A100 cloud GPU session of "
+        f"{c['total_wall_minutes']:.2f} minutes. Qwen4-35B-A3B was also tried, but its server returned an error and "
+        "produced no scores.",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def build_table5_outbreak_warning(data: dict[str, dict[str, Any]]) -> str:
+    sc = data["holdout_scorecard"]
+    lines = [
+        "# Outbreak-Warning Results, 2024-2025 Holdout",
+        "",
+        "| Model | Episodes found | Found 2 or more weeks early | False alarms per year | Median lead (weeks) | PR-AUC | False alarms per year, 2020-2021 left out | Median lead, 2020-2021 left out |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for row in sc["primary_delay0_leaderboard"]:
+        res = sc["results"][row["model"]][row["regime"]]
+        std = res["outbreak_standard_5yr"]["epidemic_h1_4_mean"]
+        cov = res["outbreak_covid_excl_2020_2021"]["epidemic_h1_4_mean"]
+        lead = cov["median_lead_weeks"]
+        lines.append(
+            f"| {DISPLAY_NAMES[row['entry_key']].replace('*', chr(92) + '*')} | {std['episode_recall']:.3f} | "
+            f"{std['useful_lead_recall_ge_min']:.3f} | {std['false_alarms_per_year']:.3f} | {std['median_lead_weeks']:.2f} | "
+            f"{std['pr_auc']:.3f} | {cov['false_alarms_per_year']:.3f} | {'none' if lead is None else f'{lead:.2f}'} |"
+        )
+    lines.extend([
+        "",
+        "*Note.* Each value averages the 1, 2, 3, and 4 week forecasts. The standard threshold uses the previous five "
+        "years and gives two epidemic episodes. Leaving out 2020 and 2021 gives one. A negative lead means the alert came "
+        "after the episode began.",
         "",
     ])
     return "\n".join(lines)
@@ -510,12 +475,12 @@ def build_fig2_delay_svg(data: dict[str, dict[str, Any]]) -> str:
     y_mid = pad_t + plot_h / 2
     parts.append(
         f'  <text x="17" y="{y_mid:.1f}" font-size="{FONT_BODY}" fill="{MUTED}" text-anchor="middle" '
-        f'transform="rotate(-90 17 {y_mid:.1f})">WIS, horizons 1-4 (lower is better)</text>\n'
+        f'transform="rotate(-90 17 {y_mid:.1f})">WIS, 1 to 4 weeks ahead (lower is better)</text>\n'
     )
     parts.append(f'  <line x1="{pad_l}" y1="{base_y}" x2="{pad_l + plot_w}" y2="{base_y}" stroke="{MUTED}" stroke-width="1.2"/>\n')
     for d, label in enumerate(("No delay", "1 week", "2 weeks")):
         parts.append(_text(x_for(d), base_y + 22, label, anchor="middle"))
-    parts.append(_text(pad_l + plot_w / 2, base_y + 48, "Reporting delay", fill=MUTED, anchor="middle"))
+    parts.append(_text(pad_l + plot_w / 2, base_y + 48, "Delay in case reports", fill=MUTED, anchor="middle"))
 
     labels: list[dict[str, Any]] = []
     for key, label, vals in series:
@@ -568,11 +533,16 @@ def build_fig3_wis_comparison_svg(data: dict[str, dict[str, Any]]) -> str:
             f"{by_key['chronos2@holdout_delay_0']:.2f}. Models are grouped by whether they can run in the browser.",
         ),
     ]
+    parts.append(
+        '  <defs><pattern id="bar" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">'
+        f'<rect width="7" height="7" fill="{BG_CARD}"/><line x1="2" y1="0" x2="2" y2="7" stroke="{SERIES_KULAMBO}" stroke-width="4"/>'
+        "</pattern></defs>\n"
+    )
     for tick in range(0, 71, 10):
         x = x_for(tick)
         parts.append(f'  <line x1="{x:.1f}" y1="{pad_t + head_h - 6}" x2="{x:.1f}" y2="{base_y}" stroke="{GRID}" stroke-width="1"/>\n')
         parts.append(_text(x, base_y + 20, str(tick), fill=MUTED, anchor="middle"))
-    parts.append(_text(pad_l + plot_w / 2, base_y + 44, "WIS, horizons 1-4 (lower is better)", fill=MUTED, anchor="middle"))
+    parts.append(_text(pad_l + plot_w / 2, base_y + 44, "WIS, 1 to 4 weeks ahead (lower is better)", fill=MUTED, anchor="middle"))
 
     cur_y = pad_t
     for heading, group in groups:
@@ -585,7 +555,7 @@ def build_fig3_wis_comparison_svg(data: dict[str, dict[str, Any]]) -> str:
             if is_selected:
                 color = SERIES_LIGHTGBM
             elif row["model"] == "kulambo_tl":
-                color = SERIES_KULAMBO
+                color = "url(#bar)"
             else:
                 color = BAR_CONTEXT
             weight = 700 if is_selected else 400
@@ -602,6 +572,106 @@ def build_fig3_wis_comparison_svg(data: dict[str, dict[str, Any]]) -> str:
     return "".join(parts)
 
 
+def _box(x: float, y: float, w: float, h: float, lines: list[str], *, strong: bool = False) -> str:
+    out = (
+        f'  <rect x="{x:.1f}" y="{y:.1f}" width="{w:.1f}" height="{h:.1f}" rx="4" fill="{HIGHLIGHT if strong else BG_CARD}" '
+        f'stroke="{INK}" stroke-width="{2.4 if strong else 1.2}"/>\n'
+    )
+    top = y + h / 2 - (len(lines) - 1) * 9.5 + 5
+    return out + "".join(
+        _text(x + w / 2, top + i * 19, line, anchor="middle", weight=700 if strong else 400) for i, line in enumerate(lines)
+    )
+
+
+def _arrow(points: list[tuple[float, float]]) -> str:
+    (x0, y0), (x1, y1) = points[-2], points[-1]
+    dx, dy = (x1 > x0) - (x1 < x0), (y1 > y0) - (y1 < y0)
+    head = f"M {x1} {y1} L {x1 - 9 * dx - 5 * dy} {y1 - 9 * dy - 5 * dx} L {x1 - 9 * dx + 5 * dy} {y1 - 9 * dy + 5 * dx} Z"
+    return _polyline([*points[:-1], (x1 - 7 * dx, y1 - 7 * dy)], INK, width=1.5) + f'  <path d="{head}" fill="{INK}"/>\n'
+
+
+def build_framework_svg() -> str:
+    width, height, col_w, gap, box_h, step = 722, 440, 212, 42, 62, 76
+    columns = [
+        ("INPUT", [["Weekly dengue counts,", "Quezon City, 2010-2025"], ["Weekly weather from", "the same archive"],
+                   ["Dengue counts from 16", "regions, 7 other settings"], ["Data splits and selection", "rule, set in advance"]]),
+        ("PROCESS", [["Align weeks", "and mark gaps"], ["Build past-only inputs", "for each reporting delay"],
+                     ["Train on 2010-2020,", "tune on 2021-2023"], ["Score once on", "2024 and 2025"], ["Apply the selection rule"]]),
+        ("OUTPUT", [["Weekly forecasts with", "80% and 90% ranges"], ["Model and reporting-", "delay comparison"],
+                    ["Selected browser model"], ["Static web prototype"]]),
+    ]
+    parts = [_svg_open(width, height, "Input, process, and output of the study",
+                       "Dengue counts, weather, and rules set in advance feed a five-step process. It yields forecasts with "
+                       "ranges, a model comparison, a selected browser model, and a static web prototype.")]
+    for c, (head, items) in enumerate(columns):
+        x = c * (col_w + gap) + 1
+        parts.append(f'  <rect x="{x}" y="1" width="{col_w}" height="{height - 2}" fill="none" stroke="{MUTED}" stroke-width="1"/>\n')
+        parts.append(_text(x + col_w / 2, 30, head, size=FONT_VALUE, anchor="middle", weight=700))
+        top = 50 + (5 - len(items)) * step / 2
+        for i, lines in enumerate(items):
+            y = top + i * step + 6
+            parts.append(_box(x + 10, y, col_w - 20, box_h - 6, lines))
+            if head == "PROCESS" and i:
+                parts.append(_arrow([(x + col_w / 2, y - 20), (x + col_w / 2, y)]))
+        if c:
+            parts.append(_arrow([(x - gap + 3, height / 2), (x - 3, height / 2)]))
+    return "".join(parts) + "</svg>\n"
+
+
+def build_procedure_svg() -> str:
+    width, height, mid = 720, 700, 360
+    steps = [
+        ["Commit the protocol, metrics, and data splits"],
+        ["Phase 1: compare baseline models on 2021-2023"],
+        ["Phase 2: choose the size, input length, and", "training data of Kulambo-TL on 2021-2023"],
+        ["Lock every setting"],
+        ["Run the 2024-2025 holdout once,", "refitting every 13 weeks on past data only"],
+        ["Score the forecasts and their ranges"],
+    ]
+    parts = [_svg_open(width, height, "Procedure of the study",
+                       "The protocol was committed first. Two development phases led to locked settings and one holdout run. "
+                       "Kulambo-TL did not pass all three tests, so the best browser baseline was selected.")]
+    y = 6
+    for i, lines in enumerate(steps):
+        h = 38 if len(lines) == 1 else 54
+        parts.append(_box(mid - 190, y, 380, h, lines))
+        parts.append(_arrow([(mid, y + h), (mid, y + h + 26)]))
+        y += h + 26
+    parts.append(f'  <path d="M {mid} {y} L {mid + 170} {y + 48} L {mid} {y + 96} L {mid - 170} {y + 48} Z" fill="{BG_CARD}" stroke="{INK}" stroke-width="1.2"/>\n')
+    parts.append(_text(mid, y + 44, "Does Kulambo-TL pass", anchor="middle"))
+    parts.append(_text(mid, y + 63, "all three tests?", anchor="middle"))
+    out_y = y + 116
+    for x, sign, word, lines, strong in ((110, -1, "Yes", ["Select Kulambo-TL"], False),
+                                         (610, 1, "No (result)", ["Select the best", "browser baseline"], True)):
+        parts.append(_arrow([(mid + sign * 170, y + 48), (x, y + 48), (x, out_y)]))
+        parts.append(_text(x, y + 38, word, anchor="middle", weight=700 if strong else 400))
+        parts.append(_box(x - 100, out_y, 200, 50, lines, strong=strong))
+        parts.append(_arrow([(x, out_y + 50), (x, out_y + 86), (mid + sign * 120, out_y + 86)]))
+    parts.append(_box(mid - 120, out_y + 67, 240, 38, ["Report every result"]))
+    return "".join(parts) + "</svg>\n"
+
+
+def build_splits_svg() -> str:
+    width, height, left, year_w, top = 840, 178, 20, 50, 44
+    parts = [_svg_open(width, height, "Years used for training, development, and the holdout",
+                       "Training covers 2010 to 2020, development covers 2021 to 2023, and the holdout covers 2024 and 2025. "
+                       "Case reports in 2020 and 2021 were disrupted by the pandemic.")]
+    for start, end, title, note, strong in ((2010, 2020, "Training", "572 weeks", False),
+                                            (2021, 2023, "Development", "156 weeks", False),
+                                            (2024, 2025, "Holdout", "104 weeks", True)):
+        parts.append(_box(left + (start - 2010) * year_w, top, (end - start + 1) * year_w, 58, [title, note], strong=strong))
+    for i in range(16):
+        parts.append(_text(left + (i + 0.5) * year_w, top + 82, str(2010 + i), fill=MUTED, anchor="middle"))
+    x0 = left + 10 * year_w
+    parts.append(_polyline([(x0 + 4, top + 96), (x0 + 2 * year_w - 4, top + 96)], INK, width=2))
+    parts.append(_text(x0 + year_w, top + 118, "Pandemic years", anchor="middle"))
+    # February 15 falls about one eighth of the way through 2025.
+    x = left + 15.125 * year_w
+    parts.append(_polyline([(x, 24), (x, top)], INK, "3 3", 1.4))
+    parts.append(_text(width - 20, 17, "Outbreak declared, Feb 15, 2025", anchor="end"))
+    return "".join(parts) + "</svg>\n"
+
+
 def generate_all(output_dir: Path, repo_root: Path = REPO_ROOT) -> list[Path]:
     data = load_artifacts(repo_root)
     tables_dir = output_dir / "tables"
@@ -614,9 +684,13 @@ def generate_all(output_dir: Path, repo_root: Path = REPO_ROOT) -> list[Path]:
         tables_dir / "table2_reporting_delay.md": build_table2_reporting_delay(data),
         tables_dir / "table3_phase2_transfer_ablation.md": build_table3_phase2_ablation(data),
         tables_dir / "table4_phase4_llm_benchmark.md": build_table4_phase4_llm(data),
+        tables_dir / "table5_outbreak_warning.md": build_table5_outbreak_warning(data),
         figures_dir / "fig1_feb2025_outbreak_replay.svg": build_fig1_replay_svg(data),
         figures_dir / "fig2_reporting_delay_curves.svg": build_fig2_delay_svg(data),
         figures_dir / "fig3_holdout_wis_comparison.svg": build_fig3_wis_comparison_svg(data),
+        figures_dir / "framework_input_process_output.svg": build_framework_svg(),
+        figures_dir / "procedure_flowchart.svg": build_procedure_svg(),
+        figures_dir / "data_splits.svg": build_splits_svg(),
     }
 
     written: list[Path] = []

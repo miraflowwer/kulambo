@@ -26,7 +26,7 @@ The result is [`docs/public/kulambo.pdf`](../docs/public/kulambo.pdf). The build
 On macOS, `brew install pandoc librsvg` covers the first and third. Any TeX Live 2026 installation works for the second. A small one such as TinyTeX also needs these packages:
 
 ```bash
-tlmgr install setspace needspace booktabs pdflscape enumitem caption fancyhdr tocloft microtype xurl bookmark luaotfload fontspec tex-gyre lm babel-english etoolbox float
+tlmgr install setspace needspace amsmath pdflscape enumitem caption fancyhdr tocloft microtype xurl bookmark luaotfload fontspec tex-gyre lm babel-english etoolbox float
 ```
 
 The script looks on `PATH` and in the default TinyTeX folder. Use `--lualatex` to point elsewhere, and `--keep-tex` to keep the intermediate files.
@@ -41,6 +41,8 @@ All fonts are embedded as subsets.
 
 ## Layout
 
-US Letter portrait with one-inch side margins, 12 pt body text on 28 pt leading, a running header, and centered chapter openings. Wide tables turn to landscape. `pdf/filter.lua` maps manuscript sections to chapters, checks that figure and table numbers follow reading order, and turns relative links into repository links.
+US Letter portrait with one-inch margins, 12 pt double-spaced text, a running header, and four chapters in thesis order. Tables are ruled, and titles for figures, tables, and equations are centered. `pdf/filter.lua` places the manuscript in this layout, checks that figure, table, and equation numbers follow reading order, and turns relative links into repository links.
 
-The paper is an independent research manuscript prepared for review. It has not been submitted, accepted, or endorsed.
+The two prototype screenshots in `figures/` were taken from the live site in December 2026.
+
+The paper is independent research prepared for the author's portfolio. It has not been submitted, accepted, or endorsed.

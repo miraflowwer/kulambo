@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="178" viewBox="0 0 840 178" role="img" aria-labelledby="title desc">
+  <title id="title">Years used for training, development, and the holdout</title>
+  <desc id="desc">Training covers 2010 to 2020, development covers 2021 to 2023, and the holdout covers 2024 and 2025. Case reports in 2020 and 2021 were disrupted by the pandemic.</desc>
+  <style>
+    text { font-family: Helvetica Neue, Helvetica, Arial, sans-serif; font-variant-numeric: tabular-nums; }
+  </style>
+  <rect x="0" y="0" width="840" height="178" fill="#FFFFFF"/>
+  <rect x="20.0" y="44.0" width="550.0" height="58.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="295.0" y="68.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Training</text>
+  <text x="295.0" y="87.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">572 weeks</text>
+  <rect x="570.0" y="44.0" width="150.0" height="58.0" rx="4" fill="#FFFFFF" stroke="#101214" stroke-width="1.2"/>
+  <text x="645.0" y="68.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Development</text>
+  <text x="645.0" y="87.5" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">156 weeks</text>
+  <rect x="720.0" y="44.0" width="100.0" height="58.0" rx="4" fill="#F0F2F5" stroke="#101214" stroke-width="2.4"/>
+  <text x="770.0" y="68.5" font-size="15" font-weight="700" fill="#101214" text-anchor="middle">Holdout</text>
+  <text x="770.0" y="87.5" font-size="15" font-weight="700" fill="#101214" text-anchor="middle">104 weeks</text>
+  <text x="45.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2010</text>
+  <text x="95.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2011</text>
+  <text x="145.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2012</text>
+  <text x="195.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2013</text>
+  <text x="245.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2014</text>
+  <text x="295.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2015</text>
+  <text x="345.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2016</text>
+  <text x="395.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2017</text>
+  <text x="445.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2018</text>
+  <text x="495.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2019</text>
+  <text x="545.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2020</text>
+  <text x="595.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2021</text>
+  <text x="645.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2022</text>
+  <text x="695.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2023</text>
+  <text x="745.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2024</text>
+  <text x="795.0" y="126.0" font-size="15" font-weight="400" fill="#565D66" text-anchor="middle">2025</text>
+  <path d="M 524.0 140.0 L 616.0 140.0" fill="none" stroke="#101214" stroke-width="2" stroke-linejoin="round"/>
+  <text x="570.0" y="162.0" font-size="15" font-weight="400" fill="#101214" text-anchor="middle">Pandemic years</text>
+  <path d="M 776.2 24.0 L 776.2 44.0" fill="none" stroke="#101214" stroke-width="1.4" stroke-linejoin="round" stroke-dasharray="3 3"/>
+  <text x="820.0" y="17.0" font-size="15" font-weight="400" fill="#101214" text-anchor="end">Outbreak declared, Feb 15, 2025</text>
+</svg>
