@@ -106,13 +106,13 @@ pnpm dev
 
 The [contribution guide](CONTRIBUTING.md) covers Python setup, tests, and rebuilding the figures, paper, and demo video.
 
-## What I learned
+## Lessons learned
 
-My own model looked better during development, and I expected that to hold on new data. It did not. Because the rules were already written down, there was no room to argue for the result I wanted.
+**A good result in development can disappear on new data.** Kulambo-TL, the custom neural network, beat LightGBM on 2021 to 2023 data but lost to it on 2024 and 2025. The rule for choosing a model was written before training, so LightGBM became the default.
 
-The likely cause is specific. The model scales its output by recent case counts, so a peak can get multiplied into the weeks that follow. That is what a planner least wants just after an outbreak crests.
+**A model can overreact to an outbreak.** Cases peaked at 622 in one week of February 2025, then fell. Two weeks after the peak, Kulambo-TL forecast 616 cases when the real count was 321. It probably relied too much on the recent spike, though this cause has not been tested.
 
-Reading the license inside the data archive also changed the design. The download page says CC BY, but the archive itself carries a share-alike database license. I followed the stricter one, so the district view asks for a file you create locally.
+**Check the license inside the download.** The dengue archive's web page lists a CC BY license, but the file inside has stricter sharing terms. Kulambo follows the stricter terms, so the data is not included here and the District records page asks you to load your own file.
 
 ## Paper, data, and licenses
 
